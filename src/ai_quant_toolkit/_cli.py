@@ -41,6 +41,8 @@ def add_install_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--bundle", choices=BUNDLES)
     parser.add_argument("--scope", choices=SCOPES, default="user")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--no-input", action="store_true")
+    parser.add_argument("--tushare-token")
 
 
 def cmd_env(args: argparse.Namespace) -> int:
@@ -89,6 +91,8 @@ def cmd_install(args: argparse.Namespace) -> int:
         print('Fix: python -m pip install "ai-quant-toolkit[data]"', file=sys.stderr)
         print(f"Then re-run: python -m ai_quant_toolkit install --platform {platform} --bundle {bundle}", file=sys.stderr)
         return 1
+    from ai_quant_toolkit.installer.onboarding import maybe_onboard_tushare
+    maybe_onboard_tushare(no_input=args.no_input or args.dry_run, token_arg=args.tushare_token)
     if platform == "claude-code":
         from ai_quant_toolkit.installer.claude import install
         write_runtime_registry()

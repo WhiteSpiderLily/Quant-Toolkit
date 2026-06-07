@@ -48,3 +48,32 @@ def test_install_reports_importability_failure(monkeypatch) -> None:
     monkeypatch.setattr(cli, "verify_importable", fail_importable)
     result = cli.main(["install", "--platform", "codex", "--bundle", "signal-research"])
     assert result == 1
+
+
+def test_install_accepts_no_input_and_tushare_token(monkeypatch, tmp_path) -> None:
+    import ai_quant_toolkit._cli as cli
+
+    calls: list[tuple[bool, str | None]] = []
+
+    def fake_onboard(*, no_input: bool, token_arg: str | None) -> None:
+        calls.append((no_input, token_arg))
+
+    def fake_install(bundle, scope, dry_run=False):
+        return 0
+
+    monkeypatch.setenv("AIQT_HOME", str(tmp_path / "aiqt"))
+    monkeypatch.setattr("ai_quant_toolkit.installer.onboarding.maybe_onboard_tushare", fake_onboard)
+    monkeypatch.setattr("ai_quant_toolkit.installer.codex.install", fake_install)
+
+    result = cli.main(
+        [
+            "install",
+            "--platform", "codex",
+            "--bundle", "signal-research",
+            "--no-input",
+            "--tushare-token", "abc123",
+        ]
+    )
+
+    assert result == 0
+    assert calls == [(True, "abc123")]
