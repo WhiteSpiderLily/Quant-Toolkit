@@ -77,3 +77,14 @@ def test_install_accepts_no_input_and_tushare_token(monkeypatch, tmp_path) -> No
 
     assert result == 0
     assert calls == [(True, "abc123")]
+
+
+def test_data_source_is_accepted_install_bundle(tmp_path, monkeypatch) -> None:
+    import ai_quant_toolkit._cli as cli
+
+    monkeypatch.setenv("AIQT_HOME", str(tmp_path / "aiqt"))
+    monkeypatch.setattr("ai_quant_toolkit.installer.onboarding.maybe_onboard_tushare", lambda **kw: None)
+    monkeypatch.setattr("ai_quant_toolkit.installer.codex.install", lambda *a, **kw: 0)
+
+    result = cli.main(["install", "--platform", "codex", "--bundle", "data-source", "--dry-run", "--no-input"])
+    assert result == 0
