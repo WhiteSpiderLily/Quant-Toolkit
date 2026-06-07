@@ -27,6 +27,8 @@ around each primitive.
 - Do not expose `primitives run`.
 - Do not support Claude or Codex remote marketplace publishing.
 - Do not support vertical `commands/` in MVP.
+- Do not bundle or install vertical `hooks/` in MVP. Existing hook directories remain authoring-only
+  until a post-MVP hook use case exists.
 
 ## External References
 
@@ -91,6 +93,28 @@ The file contains the current `sys.executable`. Reinstall overwrites it with the
 `AIQT_HOME` may override `~/.aiqt` for tests and advanced usage. Normal users use `Path.home() /
 ".aiqt"`.
 
+## Module Layout
+
+Implementation uses focused internal modules:
+
+```text
+src/ai_quant_toolkit/
+  __init__.py          # __version__
+  __main__.py          # python -m entry point
+  _cli.py              # argparse and subcommand dispatch
+  _registry.py         # PrimitiveEntry and REGISTRY
+  _doctor.py           # read-only diagnostics and JSON/human rendering
+  installer/
+    __init__.py
+    bundles.py         # importlib.resources bundle loading
+    claude.py          # Claude marketplace generation and subprocess calls
+    codex.py           # Codex TOML and skill file writes
+    markers.py         # AIQT_MANAGED JSON read/write and safety checks
+```
+
+This layout keeps CLI parsing, platform installers, marker handling, primitive registry, and doctor
+logic separate without introducing public APIs beyond `python -m ai_quant_toolkit`.
+
 ## Bundle Model
 
 `plugins/vertical-plugins/` remains the authoring source of truth. Agent plugin manifests remain in
@@ -125,6 +149,7 @@ Outputs:
 - `src/ai_quant_toolkit/bundles/*` for package install resources.
 
 The old `commands/` directories under vertical plugins are removed. Bundle schema has no commands
+field. Vertical `hooks/` directories are not copied into bundles, and bundle schema has no hooks
 field.
 
 CI runs:
@@ -195,7 +220,7 @@ Claude uses a single local AIQT marketplace:
 
 `install --platform claude-code --bundle signal-researcher --scope user`:
 
-1. Generates or refreshes `~/.aiqt/marketplace`.
+1. Regenerates the full `~/.aiqt/marketplace` directory from package bundle resources.
 2. If `--dry-run`, prints planned commands and exits 0.
 3. Checks that `claude` exists on PATH.
 4. Runs:
@@ -206,6 +231,9 @@ claude plugin install aiqt-signal-researcher@aiqt -s user
 ```
 
 `--scope project` passes `-s project`. AIQT does not implement its own Claude scope logic.
+
+The generated marketplace always contains all AIQT bundles. Installing one bundle does not remove or
+invalidate other bundles from the marketplace directory.
 
 If `claude plugin marketplace add` fails because marketplace `aiqt` already exists or points
 elsewhere, AIQT does not automatically remove it. It prints stderr and manual recovery commands:
@@ -253,7 +281,7 @@ Project scope:
 Agent TOML contains:
 
 ```toml
-name = "aiqt_signal_researcher"
+name = "aiqt-signal-researcher"
 description = "AIQT Signal Researcher - validates signal definitions, leakage, IC, and stability"
 developer_instructions = """..."""
 
@@ -261,6 +289,9 @@ developer_instructions = """..."""
 managed = true
 version = "0.1.0"
 bundle = "signal-researcher"
+platform = "codex"
+scope = "user"
+installed_at = "2026-06-07T17:00:00Z"
 
 [[skills.config]]
 path = "/Users/example/.agents/skills/aiqt-signal-researcher/signal-research/SKILL.md"
@@ -281,7 +312,8 @@ hard fail and tell the user to use `--scope user`.
 AIQT writes marker metadata to every managed directory or file set:
 
 - Directories use `AIQT_MANAGED` JSON files.
-- Codex agent TOML uses `[aiqt] managed = true` plus version and bundle fields.
+- Codex agent TOML uses `[aiqt] managed = true` plus version, bundle, platform, scope, and
+  `installed_at` fields.
 
 Marker JSON includes at least:
 
@@ -290,9 +322,15 @@ Marker JSON includes at least:
   "managed": true,
   "version": "0.1.0",
   "bundle": "signal-researcher",
-  "platform": "codex"
+  "platform": "codex",
+  "scope": "user",
+  "installed_at": "2026-06-07T17:00:00Z"
 }
 ```
+
+`installed_at` is an ISO-8601 UTC timestamp generated with `datetime.now(timezone.utc).isoformat()`.
+`scope` lets `doctor` and `uninstall` distinguish user-scope and project-scope installs of the same
+bundle.
 
 Reinstall rules:
 
@@ -386,8 +424,10 @@ not embed the full primitive registry.
 ```json
 {
   "status": "installed",
+  "scope": "user",
   "installed_version": "0.1.0",
   "current_version": "0.2.0",
+  "installed_at": "2026-06-07T17:00:00Z",
   "stale": true
 }
 ```
@@ -446,6 +486,9 @@ Required scenarios:
 16. `primitives list --json` returns name, module, and docstring description.
 17. Registry test imports every primitive and verifies callable functions with docstrings.
 18. `build-bundles.py` output is idempotent and CI diff checks pass.
+19. Install with `ai_quant_toolkit` not importable exits non-zero and prints the fix command.
+20. `doctor --json` in a clean state with no runtime registry or installed bundles reports missing
+    state without failing.
 
 ## Verification
 
