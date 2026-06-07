@@ -1905,15 +1905,16 @@ def test_doctor_reports_installed_claude_bundle(tmp_path) -> None:
     (plugins_dir / "installed_plugins.json").write_text(
         json.dumps(
             {
-                "plugins": [
-                    {
-                        "name": "aiqt-signal-researcher",
-                        "marketplace": "aiqt",
-                        "version": "0.1.0",
-                        "scope": "user",
-                        "installed_at": "2026-06-07T17:00:00+00:00",
-                    }
-                ]
+                "version": 2,
+                "plugins": {
+                    "aiqt-signal-researcher@aiqt": [
+                        {
+                            "scope": "user",
+                            "version": "0.1.0",
+                            "installedAt": "2026-06-07T17:00:00+00:00",
+                        }
+                    ]
+                },
             }
         ),
         encoding="utf-8",
@@ -2003,31 +2004,22 @@ def codex_marker_for_bundle(home: Path, bundle: str) -> ManagedMarker | None:
     return None
 
 
-def dict_values(obj: object):
-    if isinstance(obj, dict):
-        yield obj
-        for value in obj.values():
-            yield from dict_values(value)
-    elif isinstance(obj, list):
-        for item in obj:
-            yield from dict_values(item)
-
-
 def claude_marker_for_bundle(home: Path, bundle: str) -> ManagedMarker | None:
     installed_plugins = home / ".claude" / "plugins" / "installed_plugins.json"
     if not installed_plugins.exists():
         return None
     data = json.loads(installed_plugins.read_text(encoding="utf-8"))
     plugin_name = f"aiqt-{bundle}"
-    for item in dict_values(data):
-        text_values = {str(value) for value in item.values()}
-        if plugin_name in text_values or f"{plugin_name}@aiqt" in text_values:
+    for key, installs in data.get("plugins", {}).items():
+        if key not in {plugin_name, f"{plugin_name}@aiqt"}:
+            continue
+        for item in installs:
             return ManagedMarker(
                 version=str(item.get("version") or ai_quant_toolkit.__version__),
                 bundle=bundle,
                 platform="claude-code",
                 scope=str(item.get("scope") or "unknown"),
-                installed_at=str(item.get("installed_at") or ""),
+                installed_at=str(item.get("installedAt") or ""),
             )
     return None
 
