@@ -44,14 +44,8 @@ def bundle_status(marker: ManagedMarker | None) -> dict[str, object]:
 
 
 def codex_marker_for_bundle(home: Path, bundle: str) -> ManagedMarker | None:
-    for skills_dir in (
-        home / ".agents" / "skills" / f"aiqt-{bundle}",
-        Path(".codex") / "skills" / f"aiqt-{bundle}",
-    ):
-        marker = read_marker(skills_dir)
-        if marker is not None:
-            return marker
-    return None
+    skills_dir = home / ".agents" / "skills" / f"aiqt-{bundle}"
+    return read_marker(skills_dir)
 
 
 def claude_marker_for_bundle(home: Path, bundle: str) -> ManagedMarker | None:
@@ -82,7 +76,7 @@ def platform_status() -> dict[str, object]:
             "bundles": {bundle: bundle_status(claude_marker_for_bundle(home, bundle)) for bundle in BUNDLES},
         },
         "codex": {
-            "detected": (home / ".codex").exists() or (home / ".agents").exists() or Path(".codex").exists(),
+            "detected": (home / ".codex").exists() or (home / ".agents").exists(),
             "bundles": {bundle: bundle_status(codex_marker_for_bundle(home, bundle)) for bundle in BUNDLES},
         },
     }

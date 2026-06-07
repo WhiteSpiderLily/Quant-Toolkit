@@ -83,3 +83,17 @@ def test_claude_install_subprocess_failure_reports_stderr(tmp_path) -> None:
     assert result.returncode != 0
     assert "failed command" in result.stderr
     assert (tmp_path / "aiqt/marketplace").exists()
+
+
+def test_claude_uninstall_calls_platform_command(tmp_path) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "claude.log"
+    make_fake_claude(bin_dir)
+    env = os.environ.copy()
+    env["AIQT_HOME"] = str(tmp_path / "aiqt")
+    env["FAKE_CLAUDE_LOG"] = str(log)
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+    result = run_cli(env, "uninstall", "--platform", "claude-code", "--bundle", "signal-researcher")
+    assert result.returncode == 0, result.stderr
+    assert "plugin uninstall aiqt-signal-researcher -s user" in log.read_text(encoding="utf-8")

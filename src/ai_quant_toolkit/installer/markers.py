@@ -34,17 +34,23 @@ def read_marker(directory: Path) -> ManagedMarker | None:
     path = directory / MARKER_FILE
     if not path.exists():
         return None
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None
     if not data.get("managed"):
         return None
-    return ManagedMarker(
-        version=data["version"],
-        bundle=data["bundle"],
-        platform=data["platform"],
-        scope=data["scope"],
-        installed_at=data["installed_at"],
-        managed=True,
-    )
+    try:
+        return ManagedMarker(
+            version=data["version"],
+            bundle=data["bundle"],
+            platform=data["platform"],
+            scope=data["scope"],
+            installed_at=data["installed_at"],
+            managed=True,
+        )
+    except KeyError:
+        return None
 
 
 def is_managed_dir(directory: Path) -> bool:

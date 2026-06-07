@@ -83,17 +83,18 @@ def cmd_install(args: argparse.Namespace) -> int:
     bundle = require_option(args.bundle, "bundle", BUNDLES)
     try:
         verify_importable()
-    except ModuleNotFoundError:
+    except (ImportError, ModuleNotFoundError):
         print("ERROR: ai_quant_toolkit is not importable from current Python.", file=sys.stderr)
         print('Fix: python -m pip install "ai-quant-toolkit[data]"', file=sys.stderr)
         print(f"Then re-run: python -m ai_quant_toolkit install --platform {platform} --bundle {bundle}", file=sys.stderr)
         return 1
-    write_runtime_registry()
     if platform == "claude-code":
         from ai_quant_toolkit.installer.claude import install
+        write_runtime_registry()
         return install(bundle, args.scope, aiqt_home(), dry_run=args.dry_run)
     if platform == "codex":
         from ai_quant_toolkit.installer.codex import install
+        write_runtime_registry()
         return install(bundle, args.scope, dry_run=args.dry_run)
     print(f"ERROR: unsupported install platform: {platform}", file=sys.stderr)
     return 2

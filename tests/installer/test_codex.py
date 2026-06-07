@@ -66,3 +66,18 @@ def test_codex_uninstall_deletes_managed_targets(tmp_path) -> None:
     assert uninstall.returncode == 0, uninstall.stderr
     assert not (home / ".codex/agents/aiqt-signal-researcher.toml").exists()
     assert not (home / ".agents/skills/aiqt-signal-researcher").exists()
+
+
+def test_codex_uninstall_vertical_bundle_removes_skills(tmp_path) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    env = os.environ.copy()
+    env["HOME"] = str(home)
+    env["AIQT_HOME"] = str(tmp_path / "aiqt")
+    install = run_cli(env, tmp_path, "install", "--platform", "codex", "--bundle", "signal-research")
+    assert install.returncode == 0, install.stderr
+    assert (home / ".agents/skills/aiqt-signal-research/AIQT_MANAGED").exists()
+
+    uninstall = run_cli(env, tmp_path, "uninstall", "--platform", "codex", "--bundle", "signal-research")
+    assert uninstall.returncode == 0, uninstall.stderr
+    assert not (home / ".agents/skills/aiqt-signal-research").exists()
