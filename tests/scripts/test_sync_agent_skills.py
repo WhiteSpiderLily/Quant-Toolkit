@@ -43,3 +43,50 @@ def test_tree_hash_verifies_copied_agent_skill_matches_vertical_source(tmp_path:
     agent_skill = tmp_path / "plugins/agent-plugins/a1/skills/signal-research"
     assert (agent_skill / "SKILL.md").read_text(encoding="utf-8") == "vertical source\n"
     assert (agent_skill / "nested/.meta").read_text(encoding="utf-8") == "metadata\n"
+
+
+def test_normal_sync_overwrites_stale_copy_and_creates_missing_skill(tmp_path: Path) -> None:
+    write(
+        tmp_path / "plugins/vertical-plugins/v1/skills/signal-research/SKILL.md",
+        "signal vertical\n",
+    )
+    write(
+        tmp_path / "plugins/vertical-plugins/v2/skills/quant-statistics/SKILL.md",
+        "stats vertical\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/a1/agents/a1.md",
+        "## Skills this agent uses\n\n`signal-research` · `quant-statistics`\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/a1/skills/signal-research/SKILL.md",
+        "stale agent copy\n",
+    )
+
+    result = run_sync(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert "synced 2 skill dir(s) for 1 agent plugin(s)" in result.stdout
+    assert (tmp_path / "plugins/agent-plugins/a1/skills/signal-research/SKILL.md").read_text(encoding="utf-8") == "signal vertical\n"
+    assert (tmp_path / "plugins/agent-plugins/a1/skills/quant-statistics/SKILL.md").read_text(encoding="utf-8") == "stats vertical\n"
+
+
+def test_orphan_bundled_skill_warns_and_is_removed(tmp_path: Path) -> None:
+    write(
+        tmp_path / "plugins/vertical-plugins/v1/skills/signal-research/SKILL.md",
+        "signal vertical\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/a1/agents/a1.md",
+        "## Skills this agent uses\n\n`signal-research`\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/a1/skills/old-skill/SKILL.md",
+        "old\n",
+    )
+
+    result = run_sync(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert "WARN orphan bundled skill plugins/agent-plugins/a1/skills/old-skill not listed in manifest; removing" in result.stdout
+    assert not (tmp_path / "plugins/agent-plugins/a1/skills/old-skill").exists()
