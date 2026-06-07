@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from ai_quant_toolkit._registry import primitives_as_dicts
+from ai_quant_toolkit.data._cli import add_data_parser
 
 
 PLATFORMS = ("claude-code", "codex")
@@ -116,6 +117,8 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m ai_quant_toolkit")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    add_data_parser(subparsers)
 
     install = subparsers.add_parser("install")
     add_install_args(install)
