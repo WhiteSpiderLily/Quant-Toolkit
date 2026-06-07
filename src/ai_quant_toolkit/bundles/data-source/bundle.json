@@ -1,0 +1,13 @@
+{
+  "agents": [],
+  "bundle": "data-source",
+  "kind": "vertical",
+  "plugin_name": "aiqt-data-source",
+  "skill_sources": {
+    "data-access": "vertical://data-source"
+  },
+  "skills": [
+    "skills/data-access/SKILL.md"
+  ],
+  "version": "0.1.0"
+}

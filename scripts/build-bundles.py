@@ -15,6 +15,17 @@ MANIFEST_HEADING = "## Skills this agent uses"
 SKILL_RE = re.compile(r"`([^`]+)`")
 
 
+def read_skills_txt(path: Path) -> tuple[str, ...] | None:
+    if not path.exists():
+        return None
+    skills: list[str] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#"):
+            skills.append(stripped)
+    return tuple(skills)
+
+
 @dataclass(frozen=True)
 class SkillSource:
     name: str
@@ -121,13 +132,9 @@ def build_vertical_index(root: Path) -> tuple[dict[str, SkillSource], list[str]]
     warnings: list[str] = []
     for name, sources in sorted(by_name.items()):
         sources = sorted(sources, key=lambda item: item.path.as_posix())
-        hashes = {source.tree_hash for source in sources}
-        if len(hashes) > 1:
-            details = ", ".join(f"{source.path} {source.tree_hash[:12]}" for source in sources)
-            fail(f"conflicting vertical skill '{name}': {details}")
         if len(sources) > 1:
             details = ", ".join(f"{source.path} {source.tree_hash[:12]}" for source in sources)
-            warnings.append(f"WARN duplicate skill '{name}' identical in {details}; using {sources[0].path}")
+            fail(f"conflicting vertical skill '{name}': {details}")
         selected[name] = sources[0]
     return selected, warnings
 
@@ -200,18 +207,25 @@ def write_agent_bundle(root: Path, version: str, manifest: AgentManifest, vertic
     return len(manifest.skills)
 
 
-def write_vertical_bundle(root: Path, version: str, vertical_dir: Path) -> int:
+def write_vertical_bundle(root: Path, version: str, vertical_dir: Path, verticals: dict[str, SkillSource]) -> int:
     bundle = vertical_dir.name
-    source_skills = sorted((vertical_dir / "skills").glob("*"))
     bundle_dir = root / "src" / "ai_quant_toolkit" / "bundles" / bundle
     reset_dir(bundle_dir)
     (bundle_dir / "skills").mkdir(parents=True, exist_ok=True)
     skills: list[str] = []
-    for skill_dir in source_skills:
-        if not skill_dir.is_dir():
-            continue
-        copy_tree(skill_dir, bundle_dir / "skills" / skill_dir.name)
-        skills.append(f"skills/{skill_dir.name}/SKILL.md")
+    declared = read_skills_txt(vertical_dir / "skills.txt")
+    if declared is None:
+        declared = tuple(
+            skill_dir.name
+            for skill_dir in sorted((vertical_dir / "skills").glob("*"))
+            if skill_dir.is_dir()
+        )
+    for skill in declared:
+        if skill not in verticals:
+            fail(f"missing vertical source for skill '{skill}' required by {vertical_dir}")
+        source = verticals[skill]
+        copy_tree(source.path, bundle_dir / "skills" / skill)
+        skills.append(f"skills/{skill}/SKILL.md")
     write_json(
         bundle_dir / "bundle.json",
         {
@@ -243,7 +257,7 @@ def build(root: Path) -> int:
         skill_count += write_agent_bundle(root, version, manifest, verticals)
     for vertical_dir in sorted((root / "plugins" / "vertical-plugins").glob("*")):
         if vertical_dir.is_dir():
-            skill_count += write_vertical_bundle(root, version, vertical_dir)
+            skill_count += write_vertical_bundle(root, version, vertical_dir, verticals)
 
     print(f"built {len(manifests)} agent bundle(s), {skill_count} skill copy/copies")
     return 0

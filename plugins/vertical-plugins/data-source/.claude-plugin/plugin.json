@@ -1,0 +1,5 @@
+{
+  "name": "aiqt-data-source",
+  "version": "0.1.0",
+  "description": "AIQT data access skill for local files, AKShare, Tushare, and Mootdx provider guidance."
+}

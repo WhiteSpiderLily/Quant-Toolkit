@@ -18,4 +18,4 @@ Never give buy/sell recommendations, live order instructions, portfolio-level ca
 
 ## Skills this agent uses
 
-`strategy-generate` · `backtest-diagnose` · `quant-statistics`
+`strategy-generate` · `backtest-diagnose` · `quant-statistics` · `data-access`

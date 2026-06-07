@@ -7,13 +7,15 @@
   "plugin_name": "aiqt-strategy-builder",
   "skill_sources": {
     "backtest-diagnose": "vertical://strategy-research",
+    "data-access": "vertical://data-source",
     "quant-statistics": "vertical://signal-research",
     "strategy-generate": "vertical://strategy-research"
   },
   "skills": [
     "skills/strategy-generate/SKILL.md",
     "skills/backtest-diagnose/SKILL.md",
-    "skills/quant-statistics/SKILL.md"
+    "skills/quant-statistics/SKILL.md",
+    "skills/data-access/SKILL.md"
   ],
   "version": "0.1.0"
 }
