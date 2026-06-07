@@ -63,17 +63,35 @@ def cmd_primitives(args: argparse.Namespace) -> int:
     return 0
 
 
+def verify_importable() -> None:
+    import ai_quant_toolkit  # noqa: F401
+
+
+def write_runtime_registry() -> None:
+    home = aiqt_home()
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "python_path").write_text(sys.executable + "\n", encoding="utf-8")
+
+
 def cmd_install(args: argparse.Namespace) -> int:
-    require_option(args.platform, "platform", PLATFORMS)
-    require_option(args.bundle, "bundle", BUNDLES)
-    print("ERROR: install platform dispatch unavailable until platform installer task runs", file=sys.stderr)
+    platform = require_option(args.platform, "platform", PLATFORMS)
+    bundle = require_option(args.bundle, "bundle", BUNDLES)
+    verify_importable()
+    write_runtime_registry()
+    if platform == "claude-code":
+        from ai_quant_toolkit.installer.claude import install
+        return install(bundle, args.scope, aiqt_home(), dry_run=args.dry_run)
+    print(f"ERROR: unsupported install platform: {platform}", file=sys.stderr)
     return 2
 
 
 def cmd_uninstall(args: argparse.Namespace) -> int:
-    require_option(args.platform, "platform", PLATFORMS)
-    require_option(args.bundle, "bundle", BUNDLES)
-    print("ERROR: uninstall platform dispatch unavailable until platform installer task runs", file=sys.stderr)
+    platform = require_option(args.platform, "platform", PLATFORMS)
+    bundle = require_option(args.bundle, "bundle", BUNDLES)
+    if platform == "claude-code":
+        from ai_quant_toolkit.installer.claude import uninstall
+        return uninstall(bundle, args.scope)
+    print(f"ERROR: unsupported uninstall platform: {platform}", file=sys.stderr)
     return 2
 
 
