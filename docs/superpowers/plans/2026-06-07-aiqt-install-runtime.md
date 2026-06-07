@@ -45,6 +45,8 @@ Create or modify these files:
   - Loads bundle resources from `ai_quant_toolkit.bundles`.
 - Create: `src/ai_quant_toolkit/installer/markers.py`
   - Reads/writes AIQT managed markers.
+- Create: `src/ai_quant_toolkit/installer/_util.py`
+  - Shared resource tree copy helper for platform installers.
 - Create: `src/ai_quant_toolkit/installer/claude.py`
   - Generates Claude marketplace and calls Claude CLI.
 - Create: `src/ai_quant_toolkit/installer/codex.py`
@@ -342,7 +344,6 @@ from pathlib import Path
 
 MANIFEST_HEADING = "## Skills this agent uses"
 SKILL_RE = re.compile(r"`([^`]+)`")
-AGENT_BUNDLES = {"signal-researcher", "strategy-builder"}
 
 
 @dataclass(frozen=True)
@@ -1074,6 +1075,7 @@ git commit -m "feat: add aiqt module cli and primitive registry"
 
 **Files:**
 - Create: `src/ai_quant_toolkit/installer/__init__.py`
+- Create: `src/ai_quant_toolkit/installer/_util.py`
 - Create: `src/ai_quant_toolkit/installer/bundles.py`
 - Create: `src/ai_quant_toolkit/installer/markers.py`
 - Create: `tests/installer/test_bundles.py`
@@ -1143,6 +1145,25 @@ Create `src/ai_quant_toolkit/installer/__init__.py`:
 
 ```python
 """Installer support for AIQT platform bundles."""
+```
+
+Create `src/ai_quant_toolkit/installer/_util.py`:
+
+```python
+from __future__ import annotations
+
+from importlib.resources.abc import Traversable
+from pathlib import Path
+
+
+def copy_resource_tree(source: Traversable, dest: Path) -> None:
+    if source.is_dir():
+        dest.mkdir(parents=True, exist_ok=True)
+        for child in source.iterdir():
+            copy_resource_tree(child, dest / child.name)
+    else:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(source.read_bytes())
 ```
 
 Create `src/ai_quant_toolkit/installer/bundles.py`:
@@ -1285,6 +1306,7 @@ Create `tests/installer/test_claude.py`:
 from __future__ import annotations
 
 import os
+import json
 import stat
 import subprocess
 import sys
@@ -1321,7 +1343,11 @@ def test_claude_dry_run_generates_marketplace_and_skips_subprocess(tmp_path, mon
     result = run_cli(env, "install", "--platform", "claude-code", "--bundle", "signal-researcher", "--dry-run")
     assert result.returncode == 0, result.stderr
     assert "claude plugin marketplace add" in result.stdout
-    assert (tmp_path / "aiqt/marketplace/.claude-plugin/marketplace.json").exists()
+    marketplace_json = tmp_path / "aiqt/marketplace/.claude-plugin/marketplace.json"
+    assert marketplace_json.exists()
+    data = json.loads(marketplace_json.read_text(encoding="utf-8"))
+    assert data["plugins"][0]["source"].startswith("./plugins/")
+    assert "path" not in data["plugins"][0]
 
 
 def test_claude_install_missing_cli_fails_after_marketplace_generation(tmp_path) -> None:
@@ -1385,24 +1411,14 @@ import json
 import shutil
 import subprocess
 import sys
-from importlib.resources.abc import Traversable
 from pathlib import Path
 
+from ai_quant_toolkit.installer._util import copy_resource_tree
 from ai_quant_toolkit.installer.bundles import bundle_root, load_bundle
 from ai_quant_toolkit.installer.markers import ManagedMarker, now_utc_iso, write_marker
 
 
 MARKETPLACE_NAME = "aiqt"
-
-
-def copy_resource_tree(source: Traversable, dest: Path) -> None:
-    if source.is_dir():
-        dest.mkdir(parents=True, exist_ok=True)
-        for child in source.iterdir():
-            copy_resource_tree(child, dest / child.name)
-    else:
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(source.read_bytes())
 
 
 def generate_marketplace(aiqt_home: Path, scope: str) -> Path:
@@ -1441,7 +1457,7 @@ def generate_marketplace(aiqt_home: Path, scope: str) -> Path:
             + "\n",
             encoding="utf-8",
         )
-        plugins.append({"name": bundle.plugin_name, "path": f"plugins/{bundle.plugin_name}"})
+        plugins.append({"name": bundle.plugin_name, "source": f"./plugins/{bundle.plugin_name}"})
     (marketplace / ".claude-plugin").mkdir(parents=True, exist_ok=True)
     (marketplace / ".claude-plugin" / "marketplace.json").write_text(
         json.dumps({"name": MARKETPLACE_NAME, "plugins": plugins}, indent=2, sort_keys=True) + "\n",
@@ -1649,7 +1665,16 @@ python -m pytest -q tests/installer/test_codex.py
 
 Expected: FAIL because `installer/codex.py` does not exist or CLI dispatch is incomplete.
 
-- [ ] **Step 3: Implement Codex installer**
+- [ ] **Step 3: Check the Codex project-scope spike result**
+
+Read `docs/superpowers/spikes/2026-06-07-codex-relative-skill-path.md`.
+
+Expected implementation setting:
+
+- If the file says `## Result` then `Supported.`, set `PROJECT_SCOPE_SUPPORTED = True`.
+- If the file says `Unsupported in this implementation pass.`, set `PROJECT_SCOPE_SUPPORTED = False`.
+
+- [ ] **Step 4: Implement Codex installer**
 
 Create `src/ai_quant_toolkit/installer/codex.py`:
 
@@ -1658,24 +1683,14 @@ from __future__ import annotations
 
 import shutil
 import sys
-from importlib.resources.abc import Traversable
 from pathlib import Path
 
+from ai_quant_toolkit.installer._util import copy_resource_tree
 from ai_quant_toolkit.installer.bundles import bundle_root, load_bundle
 from ai_quant_toolkit.installer.markers import ManagedMarker, ensure_managed_or_absent, now_utc_iso, write_marker
 
 
 PROJECT_SCOPE_SUPPORTED = False
-
-
-def copy_resource_tree(source: Traversable, dest: Path) -> None:
-    if source.is_dir():
-        dest.mkdir(parents=True, exist_ok=True)
-        for child in source.iterdir():
-            copy_resource_tree(child, dest / child.name)
-    else:
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(source.read_bytes())
 
 
 def user_paths(bundle: str) -> tuple[Path, Path]:
@@ -1768,7 +1783,7 @@ def uninstall(bundle_name: str, scope: str) -> int:
     return 0
 ```
 
-- [ ] **Step 4: Wire Codex install in CLI**
+- [ ] **Step 5: Wire Codex install in CLI**
 
 Modify `cmd_install` and `cmd_uninstall` in `src/ai_quant_toolkit/_cli.py` so the Codex branch calls the new module:
 
@@ -1788,7 +1803,7 @@ and:
         return uninstall(bundle, args.scope)
 ```
 
-- [ ] **Step 5: Run Codex tests**
+- [ ] **Step 6: Run Codex tests**
 
 Run:
 
@@ -1798,7 +1813,7 @@ python -m pytest -q tests/installer/test_codex.py tests/test_cli.py
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
 git add src/ai_quant_toolkit tests/installer/test_codex.py
@@ -1861,6 +1876,60 @@ def test_doctor_reports_runtime_registry(tmp_path) -> None:
     data = json.loads(result.stdout)
     assert data["runtime_registry"]["valid"] is True
     assert data["runtime_registry"]["python"] == sys.executable
+
+
+def test_doctor_reports_installed_codex_bundle(tmp_path) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    env = os.environ.copy()
+    env["HOME"] = str(home)
+    env["AIQT_HOME"] = str(tmp_path / "aiqt")
+    install = run_cli(env, "install", "--platform", "codex", "--bundle", "signal-researcher")
+    assert install.returncode == 0, install.stderr
+
+    result = run_cli(env, "doctor", "--json")
+
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    bundle = data["platforms"]["codex"]["bundles"]["signal-researcher"]
+    assert bundle["status"] == "installed"
+    assert bundle["installed_version"] == data["python"]["version"]
+    assert bundle["scope"] == "user"
+    assert bundle["stale"] is False
+
+
+def test_doctor_reports_installed_claude_bundle(tmp_path) -> None:
+    home = tmp_path / "home"
+    plugins_dir = home / ".claude" / "plugins"
+    plugins_dir.mkdir(parents=True)
+    (plugins_dir / "installed_plugins.json").write_text(
+        json.dumps(
+            {
+                "plugins": [
+                    {
+                        "name": "aiqt-signal-researcher",
+                        "marketplace": "aiqt",
+                        "version": "0.1.0",
+                        "scope": "user",
+                        "installed_at": "2026-06-07T17:00:00+00:00",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    env = os.environ.copy()
+    env["HOME"] = str(home)
+    env["AIQT_HOME"] = str(tmp_path / "aiqt")
+
+    result = run_cli(env, "doctor", "--json")
+
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    bundle = data["platforms"]["claude-code"]["bundles"]["signal-researcher"]
+    assert bundle["status"] == "installed"
+    assert bundle["installed_version"] == "0.1.0"
+    assert bundle["scope"] == "user"
 ```
 
 - [ ] **Step 2: Run tests to verify failure**
@@ -1887,7 +1956,8 @@ from pathlib import Path
 
 import ai_quant_toolkit
 
-from ai_quant_toolkit._cli import aiqt_home
+from ai_quant_toolkit._cli import BUNDLES, aiqt_home
+from ai_quant_toolkit.installer.markers import ManagedMarker, read_marker
 
 
 def dependency_status(name: str) -> bool:
@@ -1902,16 +1972,76 @@ def runtime_status() -> dict[str, object]:
     return {"path": str(path), "python": python, "valid": Path(python).exists()}
 
 
+def bundle_status(marker: ManagedMarker | None) -> dict[str, object]:
+    if marker is None:
+        return {
+            "status": "not_installed",
+            "scope": None,
+            "installed_version": None,
+            "current_version": ai_quant_toolkit.__version__,
+            "installed_at": None,
+            "stale": False,
+        }
+    return {
+        "status": "installed",
+        "scope": marker.scope,
+        "installed_version": marker.version,
+        "current_version": ai_quant_toolkit.__version__,
+        "installed_at": marker.installed_at,
+        "stale": marker.version != ai_quant_toolkit.__version__,
+    }
+
+
+def codex_marker_for_bundle(home: Path, bundle: str) -> ManagedMarker | None:
+    for skills_dir in (
+        home / ".agents" / "skills" / f"aiqt-{bundle}",
+        Path(".codex") / "skills" / f"aiqt-{bundle}",
+    ):
+        marker = read_marker(skills_dir)
+        if marker is not None:
+            return marker
+    return None
+
+
+def dict_values(obj: object):
+    if isinstance(obj, dict):
+        yield obj
+        for value in obj.values():
+            yield from dict_values(value)
+    elif isinstance(obj, list):
+        for item in obj:
+            yield from dict_values(item)
+
+
+def claude_marker_for_bundle(home: Path, bundle: str) -> ManagedMarker | None:
+    installed_plugins = home / ".claude" / "plugins" / "installed_plugins.json"
+    if not installed_plugins.exists():
+        return None
+    data = json.loads(installed_plugins.read_text(encoding="utf-8"))
+    plugin_name = f"aiqt-{bundle}"
+    for item in dict_values(data):
+        text_values = {str(value) for value in item.values()}
+        if plugin_name in text_values or f"{plugin_name}@aiqt" in text_values:
+            return ManagedMarker(
+                version=str(item.get("version") or ai_quant_toolkit.__version__),
+                bundle=bundle,
+                platform="claude-code",
+                scope=str(item.get("scope") or "unknown"),
+                installed_at=str(item.get("installed_at") or ""),
+            )
+    return None
+
+
 def platform_status() -> dict[str, object]:
     home = Path.home()
     return {
         "claude-code": {
             "detected": (home / ".claude").exists(),
-            "bundles": {},
+            "bundles": {bundle: bundle_status(claude_marker_for_bundle(home, bundle)) for bundle in BUNDLES},
         },
         "codex": {
             "detected": (home / ".codex").exists() or (home / ".agents").exists() or Path(".codex").exists(),
-            "bundles": {},
+            "bundles": {bundle: bundle_status(codex_marker_for_bundle(home, bundle)) for bundle in BUNDLES},
         },
     }
 
