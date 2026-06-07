@@ -63,6 +63,11 @@ def cmd_primitives(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_doctor(args: argparse.Namespace) -> int:
+    from ai_quant_toolkit._doctor import run
+    return run(json_output=args.json)
+
+
 def verify_importable() -> None:
     import ai_quant_toolkit  # noqa: F401
 
@@ -115,7 +120,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor = subparsers.add_parser("doctor")
     doctor.add_argument("--json", action="store_true")
-    doctor.set_defaults(func=lambda args: 2)
+    doctor.set_defaults(func=cmd_doctor)
 
     env = subparsers.add_parser("env")
     env.add_argument("env_command")
