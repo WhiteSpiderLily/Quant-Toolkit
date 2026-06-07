@@ -81,7 +81,13 @@ def write_runtime_registry() -> None:
 def cmd_install(args: argparse.Namespace) -> int:
     platform = require_option(args.platform, "platform", PLATFORMS)
     bundle = require_option(args.bundle, "bundle", BUNDLES)
-    verify_importable()
+    try:
+        verify_importable()
+    except ModuleNotFoundError:
+        print("ERROR: ai_quant_toolkit is not importable from current Python.", file=sys.stderr)
+        print('Fix: python -m pip install "ai-quant-toolkit[data]"', file=sys.stderr)
+        print(f"Then re-run: python -m ai_quant_toolkit install --platform {platform} --bundle {bundle}", file=sys.stderr)
+        return 1
     write_runtime_registry()
     if platform == "claude-code":
         from ai_quant_toolkit.installer.claude import install

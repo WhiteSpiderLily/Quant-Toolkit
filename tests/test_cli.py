@@ -37,3 +37,14 @@ def test_install_requires_platform_and_bundle() -> None:
     missing_bundle = run_cli("install", "--platform", "claude-code")
     assert missing_bundle.returncode != 0
     assert "--bundle is required" in missing_bundle.stderr
+
+
+def test_install_reports_importability_failure(monkeypatch) -> None:
+    import ai_quant_toolkit._cli as cli
+
+    def fail_importable() -> None:
+        raise ModuleNotFoundError("No module named ai_quant_toolkit")
+
+    monkeypatch.setattr(cli, "verify_importable", fail_importable)
+    result = cli.main(["install", "--platform", "codex", "--bundle", "signal-research"])
+    assert result == 1
