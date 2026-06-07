@@ -156,17 +156,21 @@ def sync(root: Path) -> int:
     synced = 0
     for manifest in manifests:
         skills_dir = manifest.plugin_dir / "skills"
-        if skills_dir.exists():
-            shutil.rmtree(skills_dir)
-        skills_dir.mkdir(parents=True, exist_ok=True)
+        staging = manifest.plugin_dir / ".skills-staging"
+        if staging.exists():
+            shutil.rmtree(staging)
+        staging.mkdir(parents=True, exist_ok=True)
         for skill in manifest.skills:
             source = verticals[skill]
-            destination = skills_dir / skill
+            destination = staging / skill
             shutil.copytree(source.path, destination)
             copied_hash = tree_hash(destination)
             if copied_hash != source.tree_hash:
                 fail(f"post-sync hash mismatch for {destination}")
             synced += 1
+        if skills_dir.exists():
+            shutil.rmtree(skills_dir)
+        staging.rename(skills_dir)
 
     print(f"synced {synced} skill dir(s) for {len(manifests)} agent plugin(s)")
     return 0
