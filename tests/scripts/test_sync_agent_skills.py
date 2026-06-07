@@ -90,3 +90,65 @@ def test_orphan_bundled_skill_warns_and_is_removed(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert "WARN orphan bundled skill plugins/agent-plugins/a1/skills/old-skill not listed in manifest; removing" in result.stdout
     assert not (tmp_path / "plugins/agent-plugins/a1/skills/old-skill").exists()
+
+
+def test_missing_vertical_source_hard_fails_before_mutation(tmp_path: Path) -> None:
+    (tmp_path / "plugins/vertical-plugins").mkdir(parents=True)
+    write(
+        tmp_path / "plugins/agent-plugins/a1/agents/a1.md",
+        "## Skills this agent uses\n\n`nonexistent-skill`\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/a1/skills/keep-me/SKILL.md",
+        "keep\n",
+    )
+
+    result = run_sync(tmp_path)
+
+    assert result.returncode != 0
+    assert "missing vertical source for skill 'nonexistent-skill'" in result.stderr
+    assert (tmp_path / "plugins/agent-plugins/a1/skills/keep-me/SKILL.md").exists()
+
+
+def test_duplicate_vertical_skill_identical_warns_and_succeeds(tmp_path: Path) -> None:
+    write(
+        tmp_path / "plugins/vertical-plugins/v1/skills/quant-statistics/SKILL.md",
+        "same\n",
+    )
+    write(
+        tmp_path / "plugins/vertical-plugins/v2/skills/quant-statistics/SKILL.md",
+        "same\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/a1/agents/a1.md",
+        "## Skills this agent uses\n\n`quant-statistics`\n",
+    )
+
+    result = run_sync(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert "WARN duplicate skill 'quant-statistics' identical" in result.stdout
+    assert "using" in result.stdout
+    assert (tmp_path / "plugins/agent-plugins/a1/skills/quant-statistics/SKILL.md").read_text(encoding="utf-8") == "same\n"
+
+
+def test_duplicate_vertical_skill_different_content_hard_fails(tmp_path: Path) -> None:
+    write(
+        tmp_path / "plugins/vertical-plugins/v1/skills/quant-statistics/SKILL.md",
+        "first\n",
+    )
+    write(
+        tmp_path / "plugins/vertical-plugins/v2/skills/quant-statistics/SKILL.md",
+        "second\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/a1/agents/a1.md",
+        "## Skills this agent uses\n\n`quant-statistics`\n",
+    )
+
+    result = run_sync(tmp_path)
+
+    assert result.returncode != 0
+    assert "conflicting vertical skill 'quant-statistics'" in result.stderr
+    assert "plugins/vertical-plugins/v1/skills/quant-statistics" in result.stderr
+    assert "plugins/vertical-plugins/v2/skills/quant-statistics" in result.stderr
