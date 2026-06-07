@@ -4,6 +4,7 @@ import pandas as pd
 
 
 def compute_ic_series(factor: pd.DataFrame, returns: pd.DataFrame, min_valid: int = 5) -> pd.Series:
+    """Compute per-date Spearman rank IC between factor values and forward returns."""
     common_dates = factor.index.intersection(returns.index)
     common_symbols = factor.columns.intersection(returns.columns)
     if len(common_dates) == 0 or len(common_symbols) == 0:
@@ -19,6 +20,7 @@ def compute_ic_series(factor: pd.DataFrame, returns: pd.DataFrame, min_valid: in
 
 
 def ic_summary(ic: pd.Series) -> dict[str, float]:
+    """Return summary statistics (mean, std, IR, positive rate) of an IC series."""
     values = ic.astype(float).dropna()
     if values.empty:
         return {"mean_ic": 0.0, "std_ic": 0.0, "ir": 0.0, "positive_rate": 0.0, "count": 0.0}

@@ -9,6 +9,7 @@ _FUTURE_TOKENS = ("future", "next_", "forward", "lead", "shift_-")
 
 
 def detect_future_return_factor_name(name: str) -> bool:
+    """Return True if a factor name suggests lookahead bias via future-return tokens."""
     lowered = name.lower()
     return any(token in lowered for token in _FUTURE_TOKENS) and "return" in lowered
 
@@ -22,6 +23,7 @@ def lookahead_perturbation_check(
     perturb_value: float = 1e10,
     tolerance: float = 1e-9,
 ) -> dict[str, object]:
+    """Perturb future data and check if a factor's past output changes (lookahead leak)."""
     baseline = factor_func(panel.copy())
     corrupted = panel.copy()
     numeric_cols = corrupted.select_dtypes(include="number").columns

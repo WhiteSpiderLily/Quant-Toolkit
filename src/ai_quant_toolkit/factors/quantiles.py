@@ -4,6 +4,7 @@ import pandas as pd
 
 
 def quantile_returns(factor: pd.DataFrame, returns: pd.DataFrame, n_groups: int = 5) -> pd.DataFrame:
+    """Compute mean returns per quantile group formed from factor rankings."""
     if n_groups < 2:
         raise ValueError("n_groups must be at least 2")
     common_dates = factor.index.intersection(returns.index)

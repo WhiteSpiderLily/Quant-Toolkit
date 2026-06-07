@@ -9,6 +9,7 @@ def diagnose_backtest(
     trade_count: int | None,
     cost_assumption_present: bool,
 ) -> dict[str, object]:
+    """Run heuristic checks on backtest results and return flagged issues with severity."""
     flags: list[str] = []
     if daily_turnover is not None and daily_turnover >= 1.0:
         flags.append("high_turnover")

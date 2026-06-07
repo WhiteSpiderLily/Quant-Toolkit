@@ -32,6 +32,7 @@ def sortino_ratio(returns: pd.Series, periods_per_year: int = 252) -> float:
 
 
 def performance_summary(equity: pd.Series, periods_per_year: int = 252) -> dict[str, float]:
+    """Compute a full performance summary including return, drawdown, Sharpe, Sortino, and Calmar."""
     values = equity.astype(float)
     returns = values.pct_change().fillna(0.0)
     if values.empty:
