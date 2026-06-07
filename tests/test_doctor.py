@@ -105,3 +105,16 @@ def test_doctor_reports_data_source_bundle_status(tmp_path) -> None:
     data = json.loads(result.stdout)
     assert "data-source" in data["platforms"]["claude-code"]["bundles"]
     assert "data-source" in data["platforms"]["codex"]["bundles"]
+
+
+def test_doctor_reports_optional_data_dependencies(tmp_path) -> None:
+    env = os.environ.copy()
+    env["HOME"] = str(tmp_path / "home")
+    env["AIQT_HOME"] = str(tmp_path / "aiqt")
+
+    result = run_cli(env, "doctor", "--json")
+
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert "tushare" in data["dependencies"]
+    assert "mootdx" in data["dependencies"]

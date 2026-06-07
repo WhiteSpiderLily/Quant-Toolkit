@@ -94,6 +94,8 @@ def doctor_data() -> dict[str, object]:
             "numpy": dependency_status("numpy"),
             "pandas": dependency_status("pandas"),
             "akshare": dependency_status("akshare"),
+            "tushare": dependency_status("tushare"),
+            "mootdx": dependency_status("mootdx"),
             "pyarrow": dependency_status("pyarrow"),
         },
         "platforms": platform_status(),

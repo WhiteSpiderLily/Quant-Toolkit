@@ -15,6 +15,9 @@ test = [
 ]
 data = [
   "akshare>=1.16",
+  "tushare",
+  "mootdx",
+  "pyarrow>=15.0",
 ]
 
 [tool.pytest.ini_options]
