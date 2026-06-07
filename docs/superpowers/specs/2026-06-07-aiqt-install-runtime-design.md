@@ -278,6 +278,9 @@ Project scope:
   AIQT_MANAGED
 ```
 
+Vertical bundles omit the agent TOML file. Codex installs only the bundle skill directory and its
+`AIQT_MANAGED` marker for `signal-research` and `strategy-research`.
+
 Agent TOML contains:
 
 ```toml
@@ -306,6 +309,10 @@ global skill discovery.
 
 If project-scope relative `skills.config.path` is not supported by Codex, Codex project install must
 hard fail and tell the user to use `--scope user`.
+
+Codex uninstall deletes the managed agent TOML and skill directory for the selected bundle and
+scope. It reads AIQT ownership markers before deleting. If a target is missing or lacks an AIQT
+marker, uninstall skips that target and prints a warning.
 
 ## Managed Files And Reinstall
 
