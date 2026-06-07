@@ -81,6 +81,9 @@ def cmd_install(args: argparse.Namespace) -> int:
     if platform == "claude-code":
         from ai_quant_toolkit.installer.claude import install
         return install(bundle, args.scope, aiqt_home(), dry_run=args.dry_run)
+    if platform == "codex":
+        from ai_quant_toolkit.installer.codex import install
+        return install(bundle, args.scope, dry_run=args.dry_run)
     print(f"ERROR: unsupported install platform: {platform}", file=sys.stderr)
     return 2
 
@@ -90,6 +93,9 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
     bundle = require_option(args.bundle, "bundle", BUNDLES)
     if platform == "claude-code":
         from ai_quant_toolkit.installer.claude import uninstall
+        return uninstall(bundle, args.scope)
+    if platform == "codex":
+        from ai_quant_toolkit.installer.codex import uninstall
         return uninstall(bundle, args.scope)
     print(f"ERROR: unsupported uninstall platform: {platform}", file=sys.stderr)
     return 2
