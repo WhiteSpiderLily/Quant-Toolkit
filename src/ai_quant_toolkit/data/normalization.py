@@ -9,6 +9,12 @@ _COLUMN_MAP = {
     "日期": "date",
     "date": "date",
     "trade_date": "date",
+    "datetime": "date",
+    "交易日期": "date",
+    "symbol": "symbol",
+    "ts_code": "symbol",
+    "code": "symbol",
+    "代码": "symbol",
     "开盘": "open",
     "open": "open",
     "最高": "high",
@@ -19,12 +25,19 @@ _COLUMN_MAP = {
     "close": "close",
     "成交量": "volume",
     "volume": "volume",
+    "vol": "volume",
     "成交额": "amount",
     "amount": "amount",
 }
 
 
-def normalize_ohlcv(df: pd.DataFrame, *, symbol: str, date_col: str | None = None) -> tuple[pd.DataFrame, list[str]]:
+def normalize_ohlcv(
+    df: pd.DataFrame,
+    *,
+    symbol: str,
+    date_col: str | None = None,
+    preserve_symbol: bool = False,
+) -> tuple[pd.DataFrame, list[str]]:
     warnings: list[str] = []
     normalized = df.copy()
     if date_col and date_col in normalized.columns:
@@ -36,7 +49,8 @@ def normalize_ohlcv(df: pd.DataFrame, *, symbol: str, date_col: str | None = Non
         if col not in normalized.columns:
             raise ValueError(f"OHLCV data missing required column: {col}")
     normalized["date"] = pd.to_datetime(normalized["date"])
-    normalized["symbol"] = symbol
+    if "symbol" not in normalized.columns or not preserve_symbol:
+        normalized["symbol"] = symbol
     for col in ["open", "high", "low", "close", "volume", "amount"]:
         if col not in normalized.columns:
             normalized[col] = pd.NA
