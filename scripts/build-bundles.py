@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import shutil
 import sys
@@ -17,19 +18,21 @@ SKILL_RE = re.compile(r"`([^`]+)`")
 @dataclass(frozen=True)
 class SkillSource:
     name: str
+    vertical: str
     path: Path
     tree_hash: str
 
 
 @dataclass(frozen=True)
 class AgentManifest:
+    bundle: str
     plugin_dir: Path
     skills: tuple[str, ...]
     warnings: tuple[str, ...]
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Sync agent plugin skills from vertical plugin SSOT.")
+    parser = argparse.ArgumentParser(description="Build AIQT install bundles from plugin SSOT.")
     default_root = Path(__file__).resolve().parents[1]
     parser.add_argument("--root", type=Path, default=default_root)
     return parser.parse_args()
@@ -38,6 +41,14 @@ def parse_args() -> argparse.Namespace:
 def fail(message: str) -> None:
     print(f"ERROR {message}", file=sys.stderr)
     raise SystemExit(1)
+
+
+def get_version(root: Path) -> str:
+    init_file = root / "src" / "ai_quant_toolkit" / "__init__.py"
+    for line in init_file.read_text(encoding="utf-8").splitlines():
+        if line.startswith("__version__"):
+            return line.split('"')[1]
+    fail("Cannot determine ai_quant_toolkit.__version__")
 
 
 def tree_hash(directory: Path) -> str:
@@ -67,8 +78,7 @@ def parse_manifest_file(path: Path) -> list[str] | None:
             if next_line.startswith("## "):
                 break
             section.append(next_line)
-        text = "\n".join(section)
-        return SKILL_RE.findall(text)
+        return SKILL_RE.findall("\n".join(section))
     return None
 
 
@@ -76,7 +86,6 @@ def read_agent_manifest(plugin_dir: Path) -> AgentManifest:
     agent_files = sorted((plugin_dir / "agents").glob("*.md"))
     if not agent_files:
         fail(f"agent plugin has no agents/*.md files: {plugin_dir}")
-
     raw_skills: list[str] = []
     saw_section = False
     for agent_file in agent_files:
@@ -85,12 +94,10 @@ def read_agent_manifest(plugin_dir: Path) -> AgentManifest:
             continue
         saw_section = True
         raw_skills.extend(skills)
-
     if not saw_section:
         fail(f"agent plugin missing manifest section '{MANIFEST_HEADING}': {plugin_dir}")
     if not raw_skills:
         fail(f"agent plugin manifest is empty: {plugin_dir}")
-
     seen: set[str] = set()
     deduped: list[str] = []
     warnings: list[str] = []
@@ -100,7 +107,7 @@ def read_agent_manifest(plugin_dir: Path) -> AgentManifest:
             continue
         seen.add(skill)
         deduped.append(skill)
-    return AgentManifest(plugin_dir=plugin_dir, skills=tuple(deduped), warnings=tuple(warnings))
+    return AgentManifest(bundle=plugin_dir.name, plugin_dir=plugin_dir, skills=tuple(deduped), warnings=tuple(warnings))
 
 
 def build_vertical_index(root: Path) -> tuple[dict[str, SkillSource], list[str]]:
@@ -108,9 +115,8 @@ def build_vertical_index(root: Path) -> tuple[dict[str, SkillSource], list[str]]
     for skill_dir in sorted((root / "plugins" / "vertical-plugins").glob("*/skills/*")):
         if not skill_dir.is_dir():
             continue
-        source = SkillSource(skill_dir.name, skill_dir, tree_hash(skill_dir))
+        source = SkillSource(skill_dir.name, skill_dir.parents[1].name, skill_dir, tree_hash(skill_dir))
         by_name.setdefault(skill_dir.name, []).append(source)
-
     selected: dict[str, SkillSource] = {}
     warnings: list[str] = []
     for name, sources in sorted(by_name.items()):
@@ -128,9 +134,8 @@ def build_vertical_index(root: Path) -> tuple[dict[str, SkillSource], list[str]]
 
 def preflight(root: Path) -> tuple[list[AgentManifest], dict[str, SkillSource], list[str]]:
     verticals, warnings = build_vertical_index(root)
-    agent_dirs = sorted((root / "plugins" / "agent-plugins").glob("*"))
     manifests: list[AgentManifest] = []
-    for plugin_dir in agent_dirs:
+    for plugin_dir in sorted((root / "plugins" / "agent-plugins").glob("*")):
         if not plugin_dir.is_dir():
             continue
         manifest = read_agent_manifest(plugin_dir)
@@ -139,46 +144,114 @@ def preflight(root: Path) -> tuple[list[AgentManifest], dict[str, SkillSource], 
         for skill in manifest.skills:
             if skill not in verticals:
                 fail(f"missing vertical source for skill '{skill}' required by {plugin_dir}")
-        existing = sorted((plugin_dir / "skills").glob("*")) if (plugin_dir / "skills").exists() else []
-        manifest_skills = set(manifest.skills)
-        for bundled in existing:
-            if bundled.is_dir() and bundled.name not in manifest_skills:
-                rel = bundled.relative_to(root).as_posix()
-                warnings.append(f"WARN orphan bundled skill {rel} not listed in manifest; removing")
     return manifests, verticals, warnings
 
 
-def sync(root: Path) -> int:
+def reset_dir(path: Path) -> None:
+    if path.exists():
+        shutil.rmtree(path)
+    path.mkdir(parents=True, exist_ok=True)
+
+
+def copy_tree(source: Path, dest: Path) -> None:
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(source, dest)
+
+
+def write_json(path: Path, data: dict[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def write_agent_bundle(root: Path, version: str, manifest: AgentManifest, verticals: dict[str, SkillSource]) -> int:
+    skills_dir = manifest.plugin_dir / "skills"
+    staging = manifest.plugin_dir / ".skills-staging"
+    reset_dir(staging)
+    for skill in manifest.skills:
+        source = verticals[skill]
+        destination = staging / skill
+        shutil.copytree(source.path, destination)
+        if tree_hash(destination) != source.tree_hash:
+            fail(f"post-sync hash mismatch for {destination}")
+    if skills_dir.exists():
+        shutil.rmtree(skills_dir)
+    staging.rename(skills_dir)
+
+    bundle_dir = root / "src" / "ai_quant_toolkit" / "bundles" / manifest.bundle
+    reset_dir(bundle_dir)
+    shutil.copytree(manifest.plugin_dir / "agents", bundle_dir / "agents")
+    shutil.copytree(skills_dir, bundle_dir / "skills")
+    skill_paths = [f"skills/{skill}/SKILL.md" for skill in manifest.skills]
+    agent_paths = [f"agents/{path.name}" for path in sorted((bundle_dir / "agents").glob("*.md"))]
+    skill_sources = {skill: f"vertical://{verticals[skill].vertical}" for skill in manifest.skills}
+    write_json(
+        bundle_dir / "bundle.json",
+        {
+            "agents": agent_paths,
+            "bundle": manifest.bundle,
+            "kind": "agent",
+            "plugin_name": f"aiqt-{manifest.bundle}",
+            "skill_sources": skill_sources,
+            "skills": skill_paths,
+            "version": version,
+        },
+    )
+    return len(manifest.skills)
+
+
+def write_vertical_bundle(root: Path, version: str, vertical_dir: Path) -> int:
+    bundle = vertical_dir.name
+    source_skills = sorted((vertical_dir / "skills").glob("*"))
+    bundle_dir = root / "src" / "ai_quant_toolkit" / "bundles" / bundle
+    reset_dir(bundle_dir)
+    (bundle_dir / "skills").mkdir(parents=True, exist_ok=True)
+    skills: list[str] = []
+    for skill_dir in source_skills:
+        if not skill_dir.is_dir():
+            continue
+        copy_tree(skill_dir, bundle_dir / "skills" / skill_dir.name)
+        skills.append(f"skills/{skill_dir.name}/SKILL.md")
+    write_json(
+        bundle_dir / "bundle.json",
+        {
+            "agents": [],
+            "bundle": bundle,
+            "kind": "vertical",
+            "plugin_name": f"aiqt-{bundle}",
+            "skill_sources": {Path(skill).parent.name: f"vertical://{bundle}" for skill in skills},
+            "skills": skills,
+            "version": version,
+        },
+    )
+    return len(skills)
+
+
+def build(root: Path) -> int:
+    root = root.resolve()
+    version = get_version(root)
     manifests, verticals, warnings = preflight(root)
     for warning in warnings:
         print(warning)
 
-    synced = 0
-    for manifest in manifests:
-        skills_dir = manifest.plugin_dir / "skills"
-        staging = manifest.plugin_dir / ".skills-staging"
-        if staging.exists():
-            shutil.rmtree(staging)
-        staging.mkdir(parents=True, exist_ok=True)
-        for skill in manifest.skills:
-            source = verticals[skill]
-            destination = staging / skill
-            shutil.copytree(source.path, destination)
-            copied_hash = tree_hash(destination)
-            if copied_hash != source.tree_hash:
-                fail(f"post-sync hash mismatch for {destination}")
-            synced += 1
-        if skills_dir.exists():
-            shutil.rmtree(skills_dir)
-        staging.rename(skills_dir)
+    bundles_root = root / "src" / "ai_quant_toolkit" / "bundles"
+    reset_dir(bundles_root)
+    (bundles_root / "__init__.py").write_text('"""Generated AIQT install bundles."""\n', encoding="utf-8")
 
-    print(f"synced {synced} skill dir(s) for {len(manifests)} agent plugin(s)")
+    skill_count = 0
+    for manifest in manifests:
+        skill_count += write_agent_bundle(root, version, manifest, verticals)
+    for vertical_dir in sorted((root / "plugins" / "vertical-plugins").glob("*")):
+        if vertical_dir.is_dir():
+            skill_count += write_vertical_bundle(root, version, vertical_dir)
+
+    print(f"built {len(manifests)} agent bundle(s), {skill_count} skill copy/copies")
     return 0
 
 
 def main() -> int:
     args = parse_args()
-    return sync(args.root.resolve())
+    return build(args.root)
 
 
 if __name__ == "__main__":
