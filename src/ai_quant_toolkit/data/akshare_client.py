@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
@@ -8,12 +7,7 @@ import pandas as pd
 
 from ai_quant_toolkit.data.normalization import normalize_ohlcv
 from ai_quant_toolkit.data.symbols import is_etf_like, normalize_symbol
-
-
-@dataclass(frozen=True)
-class DataResult:
-    data: pd.DataFrame
-    metadata: dict[str, Any]
+from ai_quant_toolkit.data.types import DataResult
 
 
 class AkshareClient:
