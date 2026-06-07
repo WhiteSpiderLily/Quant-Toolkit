@@ -24,3 +24,6 @@ markers = [
   "integration: tests that call live external APIs",
 ]
 addopts = "-m 'not integration'"
+
+[tool.setuptools.package-data]
+"ai_quant_toolkit.bundles" = ["**/*.md", "**/*.json", "**/*.toml"]

@@ -14,3 +14,17 @@ Primitives:
 - `ai_quant_toolkit.statistics.metrics`
 
 Failed or fragile backtests are valid stopped outputs.
+
+## Runtime
+
+Resolve AIQT Python with:
+
+`python -m ai_quant_toolkit env python`
+
+Use that interpreter to import modules listed above. For available functions, run:
+
+`python -m ai_quant_toolkit primitives list --json`
+
+If runtime fails, run:
+
+`python -m ai_quant_toolkit doctor`
