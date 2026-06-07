@@ -94,3 +94,28 @@ def test_fetch_ohlcv_auto_routes_etf() -> None:
     client = AkshareClient(ak=FakeAkshare())
     result = client.fetch_ohlcv("510300.SH", "2024-01-01", "2024-01-31")
     assert result.metadata["api_name"] == "fund_etf_hist_sina"
+
+
+from ai_quant_toolkit.data.types import DataProviderError
+
+
+class FailingAkshare:
+    __version__ = "fixture"
+
+    def stock_zh_a_hist(self, **kwargs):
+        raise RuntimeError("proxy blocked")
+
+
+def test_fetch_ohlcv_wraps_provider_failure_with_fallback_options() -> None:
+    client = AkshareClient(FailingAkshare())
+
+    try:
+        client.fetch_ohlcv("600000.SH", "2024-01-01", "2024-01-31")
+    except DataProviderError as exc:
+        assert exc.provider == "akshare"
+        assert exc.operation == "fetch_ohlcv"
+        assert exc.error_type == "RuntimeError"
+        assert "proxy blocked" in exc.message
+        assert exc.fallback_options == ["mootdx", "tushare", "local-file"]
+    else:
+        raise AssertionError("expected DataProviderError")
