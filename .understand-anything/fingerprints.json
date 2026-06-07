@@ -1,0 +1,1500 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "d9c8c7f645cd29f513f82ad9c6cbc37be19ee409",
+  "generatedAt": "2026-06-07T04:12:51.096Z",
+  "files": {
+    "src/ai_quant_toolkit/__init__.py": {
+      "filePath": "src/ai_quant_toolkit/__init__.py",
+      "contentHash": "70241f0d55015ad96a75cdb5d5b64e9ebd90e2ebb13528782549d019d6fc968b",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 6,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/artifacts/__init__.py": {
+      "filePath": "src/ai_quant_toolkit/artifacts/__init__.py",
+      "contentHash": "18b64cea7872d9ce2d579210c0c7d3f5c31a1b541f607ab66b7b2448fbcd3f25",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/artifacts/writer.py": {
+      "filePath": "src/ai_quant_toolkit/artifacts/writer.py",
+      "contentHash": "39e8c78356e8a26974627f2be3ace551df89e697336a34962ac5ec3b2e9c1061",
+      "functions": [
+        {
+          "name": "write_text_artifact",
+          "params": [
+            "root",
+            "relative_path",
+            "content"
+          ],
+          "returnType": "dict[str, str]",
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        }
+      ],
+      "exports": [
+        "write_text_artifact"
+      ],
+      "totalLines": 12,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/backtest/__init__.py": {
+      "filePath": "src/ai_quant_toolkit/backtest/__init__.py",
+      "contentHash": "18b64cea7872d9ce2d579210c0c7d3f5c31a1b541f607ab66b7b2448fbcd3f25",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/backtest/costs.py": {
+      "filePath": "src/ai_quant_toolkit/backtest/costs.py",
+      "contentHash": "696b69d88a36988ba329929e2433f7f5f9817cae559fb6fda8f11b230c959a77",
+      "functions": [
+        {
+          "name": "turnover_cost",
+          "params": [
+            "turnover",
+            "commission",
+            "slippage"
+          ],
+          "returnType": "float",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "cost_sensitivity",
+          "params": [
+            "gross_return",
+            "annual_turnover",
+            "cost_rates"
+          ],
+          "returnType": "list[dict[str, float]]",
+          "exported": true,
+          "lineCount": 14
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "turnover_cost",
+        "cost_sensitivity"
+      ],
+      "totalLines": 22,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/backtest/diagnostics.py": {
+      "filePath": "src/ai_quant_toolkit/backtest/diagnostics.py",
+      "contentHash": "f7f7186bfa50d4be14ea512aae287a5aa7b295c135ae9dd23fdb23facaae3bdc",
+      "functions": [
+        {
+          "name": "diagnose_backtest",
+          "params": [
+            "total_return",
+            "benchmark_return",
+            "daily_turnover",
+            "trade_count",
+            "cost_assumption_present"
+          ],
+          "returnType": "dict[str, object]",
+          "exported": true,
+          "lineCount": 19
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "diagnose_backtest"
+      ],
+      "totalLines": 23,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/data/__init__.py": {
+      "filePath": "src/ai_quant_toolkit/data/__init__.py",
+      "contentHash": "18b64cea7872d9ce2d579210c0c7d3f5c31a1b541f607ab66b7b2448fbcd3f25",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/data/akshare_client.py": {
+      "filePath": "src/ai_quant_toolkit/data/akshare_client.py",
+      "contentHash": "b4a5b41f54c03448ef77b67916bc29dfc6080bd87965e44814e504a9e4f8b6f4",
+      "functions": [],
+      "classes": [
+        {
+          "name": "DataResult",
+          "methods": [],
+          "properties": [
+            "data",
+            "metadata"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "AkshareClient",
+          "methods": [
+            "__init__",
+            "fetch_ohlcv",
+            "fetch_etf_ohlcv",
+            "_metadata"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 78
+        }
+      ],
+      "imports": [
+        {
+          "source": "dataclasses",
+          "specifiers": [
+            "dataclass"
+          ]
+        },
+        {
+          "source": "datetime",
+          "specifiers": [
+            "datetime",
+            "timezone"
+          ]
+        },
+        {
+          "source": "typing",
+          "specifiers": [
+            "Any"
+          ]
+        },
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.data.normalization",
+          "specifiers": [
+            "normalize_ohlcv"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.data.symbols",
+          "specifiers": [
+            "is_etf_like",
+            "normalize_symbol"
+          ]
+        }
+      ],
+      "exports": [
+        "DataResult",
+        "AkshareClient"
+      ],
+      "totalLines": 97,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/data/normalization.py": {
+      "filePath": "src/ai_quant_toolkit/data/normalization.py",
+      "contentHash": "84c2c491c788504c2d905a41630ad3243879a33093a20f7a723796dd13225185",
+      "functions": [
+        {
+          "name": "normalize_ohlcv",
+          "params": [
+            "df",
+            "symbol",
+            "date_col"
+          ],
+          "returnType": "tuple[pd.DataFrame, list[str]]",
+          "exported": true,
+          "lineCount": 21
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        }
+      ],
+      "exports": [
+        "normalize_ohlcv"
+      ],
+      "totalLines": 48,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/data/symbols.py": {
+      "filePath": "src/ai_quant_toolkit/data/symbols.py",
+      "contentHash": "c612faba187c4aef6e998284090354a260537a88a433ce76bf39c15a4632d3a5",
+      "functions": [
+        {
+          "name": "normalize_symbol",
+          "params": [
+            "symbol"
+          ],
+          "returnType": "str",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "is_a_share",
+          "params": [
+            "symbol"
+          ],
+          "returnType": "bool",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "is_etf_like",
+          "params": [
+            "symbol"
+          ],
+          "returnType": "bool",
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "normalize_symbol",
+        "is_a_share",
+        "is_etf_like"
+      ],
+      "totalLines": 22,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/factors/__init__.py": {
+      "filePath": "src/ai_quant_toolkit/factors/__init__.py",
+      "contentHash": "18b64cea7872d9ce2d579210c0c7d3f5c31a1b541f607ab66b7b2448fbcd3f25",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/factors/ic.py": {
+      "filePath": "src/ai_quant_toolkit/factors/ic.py",
+      "contentHash": "85a897ed44e40b3e621004fd40bd45c447a3b38dbdfa4750160d77c28a16bf0b",
+      "functions": [
+        {
+          "name": "compute_ic_series",
+          "params": [
+            "factor",
+            "returns",
+            "min_valid"
+          ],
+          "returnType": "pd.Series",
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "ic_summary",
+          "params": [
+            "ic"
+          ],
+          "returnType": "dict[str, float]",
+          "exported": true,
+          "lineCount": 12
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        }
+      ],
+      "exports": [
+        "compute_ic_series",
+        "ic_summary"
+      ],
+      "totalLines": 33,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/factors/leakage.py": {
+      "filePath": "src/ai_quant_toolkit/factors/leakage.py",
+      "contentHash": "9dc62b94bc41079e5e0ebd5501cb7588f1d6d79484804d2882c148d77e9e0d5a",
+      "functions": [
+        {
+          "name": "detect_future_return_factor_name",
+          "params": [
+            "name"
+          ],
+          "returnType": "bool",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "lookahead_perturbation_check",
+          "params": [
+            "panel",
+            "factor_func",
+            "probe_index",
+            "perturb_from",
+            "perturb_value",
+            "tolerance"
+          ],
+          "returnType": "dict[str, object]",
+          "exported": true,
+          "lineCount": 27
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "collections.abc",
+          "specifiers": [
+            "Callable"
+          ]
+        },
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        }
+      ],
+      "exports": [
+        "detect_future_return_factor_name",
+        "lookahead_perturbation_check"
+      ],
+      "totalLines": 43,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/factors/quantiles.py": {
+      "filePath": "src/ai_quant_toolkit/factors/quantiles.py",
+      "contentHash": "4684180c3a3b7af9bcffcab0e26d7e0f553a23cd654cc77c8ef4051cca38dc2d",
+      "functions": [
+        {
+          "name": "quantile_returns",
+          "params": [
+            "factor",
+            "returns",
+            "n_groups"
+          ],
+          "returnType": "pd.DataFrame",
+          "exported": true,
+          "lineCount": 22
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        }
+      ],
+      "exports": [
+        "quantile_returns"
+      ],
+      "totalLines": 28,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/statistics/__init__.py": {
+      "filePath": "src/ai_quant_toolkit/statistics/__init__.py",
+      "contentHash": "18b64cea7872d9ce2d579210c0c7d3f5c31a1b541f607ab66b7b2448fbcd3f25",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/statistics/drawdown.py": {
+      "filePath": "src/ai_quant_toolkit/statistics/drawdown.py",
+      "contentHash": "c873fd18adad72c948a3f4d8aa716838178a37d49445e4556585a89bc1971d62",
+      "functions": [
+        {
+          "name": "drawdown_series",
+          "params": [
+            "equity"
+          ],
+          "returnType": "pd.Series",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "max_drawdown",
+          "params": [
+            "equity"
+          ],
+          "returnType": "float",
+          "exported": true,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        }
+      ],
+      "exports": [
+        "drawdown_series",
+        "max_drawdown"
+      ],
+      "totalLines": 17,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/statistics/metrics.py": {
+      "filePath": "src/ai_quant_toolkit/statistics/metrics.py",
+      "contentHash": "807ffe2d638221daef2254f13500ee28b35eb947c3804c56a33d09216968aa12",
+      "functions": [
+        {
+          "name": "annualized_return",
+          "params": [
+            "equity",
+            "periods_per_year"
+          ],
+          "returnType": "float",
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "sharpe_ratio",
+          "params": [
+            "returns",
+            "periods_per_year"
+          ],
+          "returnType": "float",
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "sortino_ratio",
+          "params": [
+            "returns",
+            "periods_per_year"
+          ],
+          "returnType": "float",
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "performance_summary",
+          "params": [
+            "equity",
+            "periods_per_year"
+          ],
+          "returnType": "dict[str, float]",
+          "exported": true,
+          "lineCount": 25
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.statistics.drawdown",
+          "specifiers": [
+            "max_drawdown"
+          ]
+        }
+      ],
+      "exports": [
+        "annualized_return",
+        "sharpe_ratio",
+        "sortino_ratio",
+        "performance_summary"
+      ],
+      "totalLines": 59,
+      "hasStructuralAnalysis": true
+    },
+    "src/ai_quant_toolkit/statistics/returns.py": {
+      "filePath": "src/ai_quant_toolkit/statistics/returns.py",
+      "contentHash": "c49cac70db4d6ed31a4f253c695ed0ab841c93e563967bfb63f5672548e84ad1",
+      "functions": [
+        {
+          "name": "simple_returns",
+          "params": [
+            "prices"
+          ],
+          "returnType": "pd.Series",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "forward_returns",
+          "params": [
+            "prices",
+            "periods"
+          ],
+          "returnType": "pd.Series",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "cumulative_returns",
+          "params": [
+            "returns"
+          ],
+          "returnType": "pd.Series",
+          "exported": true,
+          "lineCount": 2
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        }
+      ],
+      "exports": [
+        "simple_returns",
+        "forward_returns",
+        "cumulative_returns"
+      ],
+      "totalLines": 18,
+      "hasStructuralAnalysis": true
+    },
+    "tests/conftest.py": {
+      "filePath": "tests/conftest.py",
+      "contentHash": "9b3d30e5763734db84feaebc44e9156c1644cb89adba9077760f8b319d05b2f9",
+      "functions": [
+        {
+          "name": "fixture_data_dir",
+          "params": [],
+          "returnType": "Path",
+          "exported": true,
+          "lineCount": 2
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "pytest",
+          "specifiers": [
+            "pytest"
+          ]
+        }
+      ],
+      "exports": [
+        "fixture_data_dir"
+      ],
+      "totalLines": 11,
+      "hasStructuralAnalysis": true
+    },
+    "tests/artifacts/__init__.py": {
+      "filePath": "tests/artifacts/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "tests/artifacts/test_writer.py": {
+      "filePath": "tests/artifacts/test_writer.py",
+      "contentHash": "92187efdcb87ee533a0fadbb5aebd033a7b1016fd6546f2b15220994eeb9f0ae",
+      "functions": [
+        {
+          "name": "test_write_text_artifact",
+          "params": [
+            "tmp_path"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "ai_quant_toolkit.artifacts.writer",
+          "specifiers": [
+            "write_text_artifact"
+          ]
+        }
+      ],
+      "exports": [
+        "test_write_text_artifact"
+      ],
+      "totalLines": 10,
+      "hasStructuralAnalysis": true
+    },
+    "tests/backtest/__init__.py": {
+      "filePath": "tests/backtest/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "tests/backtest/test_costs.py": {
+      "filePath": "tests/backtest/test_costs.py",
+      "contentHash": "f898cfe6dc1a8e87284637e25dac1ac08fe81fb95955a3c901616c7012c921c3",
+      "functions": [
+        {
+          "name": "test_turnover_cost",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "test_cost_sensitivity",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "ai_quant_toolkit.backtest.costs",
+          "specifiers": [
+            "cost_sensitivity",
+            "turnover_cost"
+          ]
+        }
+      ],
+      "exports": [
+        "test_turnover_cost",
+        "test_cost_sensitivity"
+      ],
+      "totalLines": 14,
+      "hasStructuralAnalysis": true
+    },
+    "tests/backtest/test_diagnostics.py": {
+      "filePath": "tests/backtest/test_diagnostics.py",
+      "contentHash": "20390215959b53b4a2d19d33d4dd3b10ab0470efb7663c77a8dd8bb7841603e1",
+      "functions": [
+        {
+          "name": "test_diagnose_backtest_flags_high_turnover",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "ai_quant_toolkit.backtest.diagnostics",
+          "specifiers": [
+            "diagnose_backtest"
+          ]
+        }
+      ],
+      "exports": [
+        "test_diagnose_backtest_flags_high_turnover"
+      ],
+      "totalLines": 10,
+      "hasStructuralAnalysis": true
+    },
+    "tests/data/__init__.py": {
+      "filePath": "tests/data/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "tests/data/test_akshare_client.py": {
+      "filePath": "tests/data/test_akshare_client.py",
+      "contentHash": "51d99ea8297d4d3d48c1d56d401d9dee358e5fe70e5137c61019eda3c66a1db3",
+      "functions": [
+        {
+          "name": "test_fetch_ohlcv_normalizes_and_records_metadata",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "test_fetch_ohlcv_strips_suffix_for_api_call",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 20
+        },
+        {
+          "name": "test_fetch_etf_ohlcv_routes_correctly",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 20
+        },
+        {
+          "name": "test_fetch_ohlcv_auto_routes_etf",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 5
+        }
+      ],
+      "classes": [
+        {
+          "name": "FakeAkshare",
+          "methods": [
+            "stock_zh_a_hist",
+            "fund_etf_hist_sina"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 27
+        }
+      ],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.data.akshare_client",
+          "specifiers": [
+            "AkshareClient"
+          ]
+        }
+      ],
+      "exports": [
+        "FakeAkshare",
+        "test_fetch_ohlcv_normalizes_and_records_metadata",
+        "test_fetch_ohlcv_strips_suffix_for_api_call",
+        "test_fetch_etf_ohlcv_routes_correctly",
+        "test_fetch_ohlcv_auto_routes_etf"
+      ],
+      "totalLines": 97,
+      "hasStructuralAnalysis": true
+    },
+    "tests/data/test_akshare_client_integration.py": {
+      "filePath": "tests/data/test_akshare_client_integration.py",
+      "contentHash": "61d7af3c459d38db7d8d182b85e6e2976eedba218c7ffadb2a381f48b9dceb99",
+      "functions": [
+        {
+          "name": "test_fetch_live_etf_ohlcv",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pytest",
+          "specifiers": [
+            "pytest"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.data.akshare_client",
+          "specifiers": [
+            "AkshareClient"
+          ]
+        }
+      ],
+      "exports": [
+        "test_fetch_live_etf_ohlcv"
+      ],
+      "totalLines": 14,
+      "hasStructuralAnalysis": true
+    },
+    "tests/data/test_normalization.py": {
+      "filePath": "tests/data/test_normalization.py",
+      "contentHash": "827c9d6a2d60e314953e70a573661cce9f1f20493f7590baaf1c93c3d3abf39c",
+      "functions": [
+        {
+          "name": "test_normalize_ohlcv_renames_chinese_columns",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "test_normalize_ohlcv_records_missing_amount_warning",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 15
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.data.normalization",
+          "specifiers": [
+            "normalize_ohlcv"
+          ]
+        }
+      ],
+      "exports": [
+        "test_normalize_ohlcv_renames_chinese_columns",
+        "test_normalize_ohlcv_records_missing_amount_warning"
+      ],
+      "totalLines": 42,
+      "hasStructuralAnalysis": true
+    },
+    "tests/data/test_symbols.py": {
+      "filePath": "tests/data/test_symbols.py",
+      "contentHash": "fe6510aac7bd26377b3a6b045cfc420144a2d51ed333562cdb6ca3695cd19330",
+      "functions": [
+        {
+          "name": "test_normalize_symbol_uppercases_suffix",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "test_market_detection",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "ai_quant_toolkit.data.symbols",
+          "specifiers": [
+            "is_a_share",
+            "is_etf_like",
+            "normalize_symbol"
+          ]
+        }
+      ],
+      "exports": [
+        "test_normalize_symbol_uppercases_suffix",
+        "test_market_detection"
+      ],
+      "totalLines": 17,
+      "hasStructuralAnalysis": true
+    },
+    "tests/factors/__init__.py": {
+      "filePath": "tests/factors/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "tests/factors/test_ic.py": {
+      "filePath": "tests/factors/test_ic.py",
+      "contentHash": "3680822315c7ca60ef1bf16c5de2161d6b911762359a1217588fec1a27f53f4c",
+      "functions": [
+        {
+          "name": "test_compute_ic_series_structure",
+          "params": [
+            "fixture_data_dir"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.factors.ic",
+          "specifiers": [
+            "compute_ic_series",
+            "ic_summary"
+          ]
+        }
+      ],
+      "exports": [
+        "test_compute_ic_series_structure"
+      ],
+      "totalLines": 16,
+      "hasStructuralAnalysis": true
+    },
+    "tests/factors/test_leakage.py": {
+      "filePath": "tests/factors/test_leakage.py",
+      "contentHash": "d8b2f03259c6dcbf5f8c33c01ee73c67ec3deac5345d87eaa6750d2087d74163",
+      "functions": [
+        {
+          "name": "test_detect_future_return_factor_name",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "test_lookahead_perturbation_check_detects_future_dependency",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.factors.leakage",
+          "specifiers": [
+            "detect_future_return_factor_name",
+            "lookahead_perturbation_check"
+          ]
+        }
+      ],
+      "exports": [
+        "test_detect_future_return_factor_name",
+        "test_lookahead_perturbation_check_detects_future_dependency"
+      ],
+      "totalLines": 22,
+      "hasStructuralAnalysis": true
+    },
+    "tests/factors/test_quantiles.py": {
+      "filePath": "tests/factors/test_quantiles.py",
+      "contentHash": "893ca278e0b3222c68498ca1df2b5ef16667ccb6650357ee4625e894e3755942",
+      "functions": [
+        {
+          "name": "test_quantile_returns_outputs_groups",
+          "params": [
+            "fixture_data_dir"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.factors.quantiles",
+          "specifiers": [
+            "quantile_returns"
+          ]
+        }
+      ],
+      "exports": [
+        "test_quantile_returns_outputs_groups"
+      ],
+      "totalLines": 14,
+      "hasStructuralAnalysis": true
+    },
+    "tests/fixtures/build_fixture_data.py": {
+      "filePath": "tests/fixtures/build_fixture_data.py",
+      "contentHash": "c469b80d9653fc0174b5098712a8cc1a703aad4d23b7cedc865d664ad14708d3",
+      "functions": [
+        {
+          "name": "build_ohlcv_fixture",
+          "params": [],
+          "returnType": "pd.DataFrame",
+          "exported": true,
+          "lineCount": 22
+        },
+        {
+          "name": "build_factor_fixtures",
+          "params": [],
+          "returnType": "tuple[pd.DataFrame, pd.DataFrame]",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "main",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 20
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "numpy",
+          "specifiers": [
+            "np"
+          ]
+        },
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        }
+      ],
+      "exports": [
+        "build_ohlcv_fixture",
+        "build_factor_fixtures",
+        "main"
+      ],
+      "totalLines": 73,
+      "hasStructuralAnalysis": true
+    },
+    "tests/scripts/__init__.py": {
+      "filePath": "tests/scripts/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "tests/scripts/test_sync_agent_skills.py": {
+      "filePath": "tests/scripts/test_sync_agent_skills.py",
+      "contentHash": "424962f9d33634925dd822ba219d2d8c35def447eb3368644980c850af07bc63",
+      "functions": [
+        {
+          "name": "write",
+          "params": [
+            "path",
+            "text"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "run_sync",
+          "params": [
+            "repo"
+          ],
+          "returnType": "subprocess.CompletedProcess[str]",
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "test_tree_hash_verifies_copied_agent_skill_matches_vertical_source",
+          "params": [
+            "tmp_path"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 20
+        },
+        {
+          "name": "test_normal_sync_overwrites_stale_copy_and_creates_missing_skill",
+          "params": [
+            "tmp_path"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 24
+        },
+        {
+          "name": "test_orphan_bundled_skill_warns_and_is_removed",
+          "params": [
+            "tmp_path"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 19
+        },
+        {
+          "name": "test_missing_vertical_source_hard_fails_before_mutation",
+          "params": [
+            "tmp_path"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 16
+        },
+        {
+          "name": "test_duplicate_vertical_skill_identical_warns_and_succeeds",
+          "params": [
+            "tmp_path"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 20
+        },
+        {
+          "name": "test_duplicate_vertical_skill_different_content_hard_fails",
+          "params": [
+            "tmp_path"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 20
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "subprocess",
+          "specifiers": [
+            "subprocess"
+          ]
+        },
+        {
+          "source": "sys",
+          "specifiers": [
+            "sys"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        }
+      ],
+      "exports": [
+        "write",
+        "run_sync",
+        "test_tree_hash_verifies_copied_agent_skill_matches_vertical_source",
+        "test_normal_sync_overwrites_stale_copy_and_creates_missing_skill",
+        "test_orphan_bundled_skill_warns_and_is_removed",
+        "test_missing_vertical_source_hard_fails_before_mutation",
+        "test_duplicate_vertical_skill_identical_warns_and_succeeds",
+        "test_duplicate_vertical_skill_different_content_hard_fails"
+      ],
+      "totalLines": 155,
+      "hasStructuralAnalysis": true
+    },
+    "tests/statistics/__init__.py": {
+      "filePath": "tests/statistics/__init__.py",
+      "contentHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": true
+    },
+    "tests/statistics/test_metrics.py": {
+      "filePath": "tests/statistics/test_metrics.py",
+      "contentHash": "7449ace47826a1d52d3c6349bbbe3a56651c95f152dc152267e15c349735c31b",
+      "functions": [
+        {
+          "name": "test_max_drawdown",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "test_performance_summary",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 7
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.statistics.drawdown",
+          "specifiers": [
+            "max_drawdown"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.statistics.metrics",
+          "specifiers": [
+            "performance_summary"
+          ]
+        }
+      ],
+      "exports": [
+        "test_max_drawdown",
+        "test_performance_summary"
+      ],
+      "totalLines": 21,
+      "hasStructuralAnalysis": true
+    },
+    "tests/statistics/test_returns.py": {
+      "filePath": "tests/statistics/test_returns.py",
+      "contentHash": "5a7b3d2cc2aa222943ab1d9244c893277b5753fc6c6c4013fcc43c8d9fa38217",
+      "functions": [
+        {
+          "name": "test_simple_returns",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "test_forward_returns",
+          "params": [],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "ai_quant_toolkit.statistics.returns",
+          "specifiers": [
+            "forward_returns",
+            "simple_returns"
+          ]
+        }
+      ],
+      "exports": [
+        "test_simple_returns",
+        "test_forward_returns"
+      ],
+      "totalLines": 22,
+      "hasStructuralAnalysis": true
+    },
+    "scripts/sync-agent-skills.py": {
+      "filePath": "scripts/sync-agent-skills.py",
+      "contentHash": "d3f7959012f995c7368c3bd85e4cf566e354c9c86208f0d67f7aa98eea64da46",
+      "functions": [
+        {
+          "name": "parse_args",
+          "params": [],
+          "returnType": "argparse.Namespace",
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "fail",
+          "params": [
+            "message"
+          ],
+          "returnType": "None",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "tree_hash",
+          "params": [
+            "directory"
+          ],
+          "returnType": "str",
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "parse_manifest_file",
+          "params": [
+            "path"
+          ],
+          "returnType": "list[str] | None",
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "read_agent_manifest",
+          "params": [
+            "plugin_dir"
+          ],
+          "returnType": "AgentManifest",
+          "exported": true,
+          "lineCount": 29
+        },
+        {
+          "name": "build_vertical_index",
+          "params": [
+            "root"
+          ],
+          "returnType": "tuple[dict[str, SkillSource], list[str]]",
+          "exported": true,
+          "lineCount": 21
+        },
+        {
+          "name": "preflight",
+          "params": [
+            "root"
+          ],
+          "returnType": "tuple[list[AgentManifest], dict[str, SkillSource], list[str]]",
+          "exported": true,
+          "lineCount": 20
+        },
+        {
+          "name": "sync",
+          "params": [
+            "root"
+          ],
+          "returnType": "int",
+          "exported": true,
+          "lineCount": 26
+        },
+        {
+          "name": "main",
+          "params": [],
+          "returnType": "int",
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "SkillSource",
+          "methods": [],
+          "properties": [
+            "name",
+            "path",
+            "tree_hash"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "AgentManifest",
+          "methods": [],
+          "properties": [
+            "plugin_dir",
+            "skills",
+            "warnings"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "imports": [
+        {
+          "source": "argparse",
+          "specifiers": [
+            "argparse"
+          ]
+        },
+        {
+          "source": "hashlib",
+          "specifiers": [
+            "hashlib"
+          ]
+        },
+        {
+          "source": "re",
+          "specifiers": [
+            "re"
+          ]
+        },
+        {
+          "source": "shutil",
+          "specifiers": [
+            "shutil"
+          ]
+        },
+        {
+          "source": "sys",
+          "specifiers": [
+            "sys"
+          ]
+        },
+        {
+          "source": "dataclasses",
+          "specifiers": [
+            "dataclass"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        }
+      ],
+      "exports": [
+        "SkillSource",
+        "AgentManifest",
+        "parse_args",
+        "fail",
+        "tree_hash",
+        "parse_manifest_file",
+        "read_agent_manifest",
+        "build_vertical_index",
+        "preflight",
+        "sync",
+        "main"
+      ],
+      "totalLines": 186,
+      "hasStructuralAnalysis": true
+    }
+  }
+}

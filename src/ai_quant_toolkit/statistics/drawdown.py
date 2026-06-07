@@ -1,0 +1,16 @@
+from __future__ import annotations
+
+import pandas as pd
+
+
+def drawdown_series(equity: pd.Series) -> pd.Series:
+    values = equity.astype(float)
+    peak = values.cummax()
+    return values / peak.replace(0, pd.NA) - 1.0
+
+
+def max_drawdown(equity: pd.Series) -> float:
+    dd = drawdown_series(equity)
+    if dd.empty:
+        return 0.0
+    return float(dd.min())

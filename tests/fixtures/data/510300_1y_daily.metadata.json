@@ -1,0 +1,12 @@
+{
+  "source": "synthetic",
+  "api_name": "fixture_builder",
+  "akshare_version": null,
+  "symbol": "510300.SH",
+  "adjust": "synthetic",
+  "fetched_at": null,
+  "date_range": [
+    "2024-01-02",
+    "2024-12-18"
+  ]
+}

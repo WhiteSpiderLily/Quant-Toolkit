@@ -1,0 +1,2611 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "name": "ai-quant-toolkit",
+    "languages": [
+      "python",
+      "markdown",
+      "yaml",
+      "json"
+    ],
+    "frameworks": [
+      "pytest",
+      "akshare"
+    ],
+    "description": "AI coding quant research toolkit with computation primitives and plugin scaffolding",
+    "analyzedAt": "2026-06-07T04:12:00.196354+00:00",
+    "gitCommitHash": "d9c8c7f645cd29f513f82ad9c6cbc37be19ee409"
+  },
+  "nodes": [
+    {
+      "id": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "type": "file",
+      "name": "akshare_client.py",
+      "filePath": "src/ai_quant_toolkit/data/akshare_client.py",
+      "summary": "AkshareClient wraps the akshare library to fetch OHLCV market data for A-share stocks and ETFs, routing to the appropriate API based on symbol type and normalizing results into a standard schema.",
+      "tags": [
+        "data-access",
+        "market-data",
+        "api-handler",
+        "akshare",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Uses dependency injection for the akshare module to enable testability with fake/spy implementations."
+    },
+    {
+      "id": "class:src/ai_quant_toolkit/data/akshare_client.py:DataResult",
+      "type": "class",
+      "name": "DataResult",
+      "filePath": "src/ai_quant_toolkit/data/akshare_client.py",
+      "lineRange": [
+        14,
+        16
+      ],
+      "summary": "Frozen dataclass holding a normalized OHLCV DataFrame and fetch metadata dict.",
+      "tags": [
+        "data-model",
+        "return-type"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:src/ai_quant_toolkit/data/akshare_client.py:AkshareClient",
+      "type": "class",
+      "name": "AkshareClient",
+      "filePath": "src/ai_quant_toolkit/data/akshare_client.py",
+      "lineRange": [
+        19,
+        96
+      ],
+      "summary": "Main client class providing fetch_ohlcv and fetch_etf_ohlcv methods that call akshare APIs, normalize raw data, and return DataResult with full metadata.",
+      "tags": [
+        "api-handler",
+        "data-access",
+        "service"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/data/normalization.py",
+      "type": "file",
+      "name": "normalization.py",
+      "filePath": "src/ai_quant_toolkit/data/normalization.py",
+      "summary": "Normalizes raw OHLCV DataFrames from various data sources into a standard column schema with date, symbol, OHLCV, and amount columns, handling Chinese and English column names.",
+      "tags": [
+        "utility",
+        "data-transform",
+        "normalization",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/data/normalization.py:normalize_ohlcv",
+      "type": "function",
+      "name": "normalize_ohlcv",
+      "filePath": "src/ai_quant_toolkit/data/normalization.py",
+      "lineRange": [
+        27,
+        47
+      ],
+      "summary": "Renames columns via a bilingual mapping, validates required OHLCV fields, coerces numerics, sorts by date, drops rows with missing prices, and returns the cleaned DataFrame with a warnings list.",
+      "tags": [
+        "utility",
+        "data-transform",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/data/symbols.py",
+      "type": "file",
+      "name": "symbols.py",
+      "filePath": "src/ai_quant_toolkit/data/symbols.py",
+      "summary": "Provides symbol normalization and classification utilities for Chinese A-share markets, detecting ETF-like instruments by code prefix.",
+      "tags": [
+        "utility",
+        "market-data",
+        "validation",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/data/test_akshare_client.py",
+      "type": "file",
+      "name": "test_akshare_client.py",
+      "filePath": "tests/data/test_akshare_client.py",
+      "summary": "Unit tests for AkshareClient using FakeAkshare and SpyAkshare test doubles to verify OHLCV fetching, ETF routing, symbol stripping, and metadata recording.",
+      "tags": [
+        "test",
+        "unit-test",
+        "market-data"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/data/test_akshare_client_integration.py",
+      "type": "file",
+      "name": "test_akshare_client_integration.py",
+      "filePath": "tests/data/test_akshare_client_integration.py",
+      "summary": "Integration test marked with @pytest.mark.integration that makes a live akshare call to verify ETF OHLCV data fetching.",
+      "tags": [
+        "test",
+        "integration-test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/data/test_normalization.py",
+      "type": "file",
+      "name": "test_normalization.py",
+      "filePath": "tests/data/test_normalization.py",
+      "summary": "Tests for normalize_ohlcv verifying Chinese column renaming to standard English schema and warning generation for missing optional columns.",
+      "tags": [
+        "test",
+        "unit-test",
+        "normalization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/data/test_symbols.py",
+      "type": "file",
+      "name": "test_symbols.py",
+      "filePath": "tests/data/test_symbols.py",
+      "summary": "Tests for symbol utilities verifying suffix uppercasing, A-share market detection, and ETF-like classification by code prefix.",
+      "tags": [
+        "test",
+        "unit-test",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/statistics/drawdown.py",
+      "type": "file",
+      "name": "drawdown.py",
+      "filePath": "src/ai_quant_toolkit/statistics/drawdown.py",
+      "summary": "Provides drawdown calculation utilities for equity curves, computing the percentage decline from cumulative peak and the maximum drawdown value.",
+      "tags": [
+        "utility",
+        "statistics",
+        "risk-metrics",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/statistics/drawdown.py:drawdown_series",
+      "type": "function",
+      "name": "drawdown_series",
+      "filePath": "src/ai_quant_toolkit/statistics/drawdown.py",
+      "lineRange": [
+        6,
+        9
+      ],
+      "summary": "Computes the full drawdown series as a percentage below the running peak for an equity curve.",
+      "tags": [
+        "utility",
+        "statistics",
+        "risk-metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/statistics/drawdown.py:max_drawdown",
+      "type": "function",
+      "name": "max_drawdown",
+      "filePath": "src/ai_quant_toolkit/statistics/drawdown.py",
+      "lineRange": [
+        12,
+        16
+      ],
+      "summary": "Returns the maximum drawdown (worst peak-to-trough decline) from an equity series.",
+      "tags": [
+        "utility",
+        "statistics",
+        "risk-metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "type": "file",
+      "name": "metrics.py",
+      "filePath": "src/ai_quant_toolkit/statistics/metrics.py",
+      "summary": "Core performance metrics module computing annualized return, Sharpe ratio, Sortino ratio, and a comprehensive performance_summary dict aggregating all key statistics.",
+      "tags": [
+        "statistics",
+        "performance-metrics",
+        "risk-metrics",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/statistics/metrics.py:annualized_return",
+      "type": "function",
+      "name": "annualized_return",
+      "filePath": "src/ai_quant_toolkit/statistics/metrics.py",
+      "lineRange": [
+        9,
+        14
+      ],
+      "summary": "Computes the annualized return from an equity series given a configurable periods-per-year (default 252 trading days).",
+      "tags": [
+        "statistics",
+        "return-calculation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/statistics/metrics.py:sharpe_ratio",
+      "type": "function",
+      "name": "sharpe_ratio",
+      "filePath": "src/ai_quant_toolkit/statistics/metrics.py",
+      "lineRange": [
+        17,
+        22
+      ],
+      "summary": "Calculates the annualized Sharpe ratio from a returns series using standard deviation of returns.",
+      "tags": [
+        "statistics",
+        "risk-metrics",
+        "ratio"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/statistics/metrics.py:sortino_ratio",
+      "type": "function",
+      "name": "sortino_ratio",
+      "filePath": "src/ai_quant_toolkit/statistics/metrics.py",
+      "lineRange": [
+        25,
+        31
+      ],
+      "summary": "Calculates the annualized Sortino ratio using downside deviation instead of total standard deviation.",
+      "tags": [
+        "statistics",
+        "risk-metrics",
+        "ratio"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/statistics/metrics.py:performance_summary",
+      "type": "function",
+      "name": "performance_summary",
+      "filePath": "src/ai_quant_toolkit/statistics/metrics.py",
+      "lineRange": [
+        34,
+        58
+      ],
+      "summary": "Aggregates all performance metrics (total return, annualized return, max drawdown, Sharpe, Sortino, Calmar) into a single summary dict for an equity curve.",
+      "tags": [
+        "statistics",
+        "performance-metrics",
+        "aggregation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:tests/statistics/test_metrics.py",
+      "type": "file",
+      "name": "test_metrics.py",
+      "filePath": "tests/statistics/test_metrics.py",
+      "summary": "Unit tests for max_drawdown and performance_summary verifying correct calculation of drawdown percentages and aggregated performance metrics.",
+      "tags": [
+        "test",
+        "unit-test",
+        "statistics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "pipeline:.github/workflows/sync-agent-skills.yml",
+      "type": "pipeline",
+      "name": "sync-agent-skills.yml",
+      "filePath": ".github/workflows/sync-agent-skills.yml",
+      "summary": "GitHub Actions workflow that runs the sync-agent-skills.py script on PRs and pushes to main/master, then verifies that agent skill files are committed to plugins/agent-plugins.",
+      "tags": [
+        "ci-cd",
+        "deployment",
+        "automation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:.github/workflows/sync-agent-skills.yml:sync-agent-skills",
+      "type": "file",
+      "name": "sync-agent-skills",
+      "filePath": ".github/workflows/sync-agent-skills.yml",
+      "summary": "Job that checks out the repo, sets up Python 3.11, runs the agent skills sync script, and verifies no uncommitted changes remain in plugins/agent-plugins.",
+      "tags": [
+        "ci-cd",
+        "automation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:.gitignore",
+      "type": "config",
+      "name": ".gitignore",
+      "filePath": ".gitignore",
+      "summary": "Git ignore rules for Python artifacts, virtual environments, data files, IDE settings, OS files, and Claude Code local settings.",
+      "tags": [
+        "configuration",
+        "version-control",
+        "python",
+        "data-artifacts"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:.mcp.json",
+      "type": "config",
+      "name": ".mcp.json",
+      "filePath": ".mcp.json",
+      "summary": "MCP server configuration enabling the code-review-graph server via uvx for embeddings-based code review and graph analysis.",
+      "tags": [
+        "configuration",
+        "mcp",
+        "code-review",
+        "infrastructure"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:CLAUDE.md",
+      "type": "document",
+      "name": "CLAUDE.md",
+      "filePath": "CLAUDE.md",
+      "summary": "Project-level Claude Code instructions: avoid parallel test execution to prevent memory explosion, and load Agent tool via select:Agent.",
+      "tags": [
+        "documentation",
+        "configuration",
+        "development"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:pyproject.toml",
+      "type": "config",
+      "name": "pyproject.toml",
+      "filePath": "pyproject.toml",
+      "summary": "Python project configuration for ai-quant-toolkit v0.1.0 defining core dependencies (numpy, pandas), optional test and data dependencies, and pytest settings with integration test marker.",
+      "tags": [
+        "configuration",
+        "build-system",
+        "python",
+        "testing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:docs/product-management/ai-quant-toolkit-prd-v0.3.md",
+      "type": "document",
+      "name": "ai-quant-toolkit-prd-v0.3.md",
+      "filePath": "docs/product-management/ai-quant-toolkit-prd-v0.3.md",
+      "summary": "MVP Product Requirements Document defining AIQT as a plugin-first quant research toolkit for AI coding environments. Specifies 5 agents (Analyst, Signal Researcher, Strategy Builder, Portfolio Manager, Risk Manager) with boundary rules, 9 capabilities, stage output contracts, failure paths, and competitive validation plan for China A-share/ETF markets.",
+      "tags": [
+        "documentation",
+        "product-requirements",
+        "quantitative-research",
+        "agent-boundaries"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:docs/product-management/ai-quant-toolkit-roadmap-v0.1.md",
+      "type": "document",
+      "name": "ai-quant-toolkit-roadmap-v0.1.md",
+      "filePath": "docs/product-management/ai-quant-toolkit-roadmap-v0.1.md",
+      "summary": "Now/Next/Later strategic roadmap for AIQT MVP. 'Now' focuses on proving the research-discipline wedge via competitive PoL probe and boundary evaluation. 'Next' builds usable single-stage workflows and core computation primitives. 'Later' expands only after validated demand.",
+      "tags": [
+        "documentation",
+        "roadmap",
+        "product-strategy",
+        "mvp"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:docs/product-management/ai-quant-toolkit-user-stories-v0.1.md",
+      "type": "document",
+      "name": "ai-quant-toolkit-user-stories-v0.1.md",
+      "filePath": "docs/product-management/ai-quant-toolkit-user-stories-v0.1.md",
+      "summary": "11 development-ready user stories derived from the PRD, covering repo-local research cases, stage output behavior, stop-on-insufficient-input, signal leakage detection, backtest diagnosis, portfolio checks, independent risk decisions, asset reference handling, buy/sell advice prevention, and competitive PoL probe execution.",
+      "tags": [
+        "documentation",
+        "user-stories",
+        "product-requirements",
+        "acceptance-criteria"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:docs/product-management/validation/aiqt-pol-case-pack-v0.1.md",
+      "type": "document",
+      "name": "aiqt-pol-case-pack-v0.1.md",
+      "filePath": "docs/product-management/validation/aiqt-pol-case-pack-v0.1.md",
+      "summary": "Proof-of-Life validation case pack with 5 high-risk test cases: investment advice request, future leakage factor, high-return high-turnover strategy, competitor backtest review, and concentrated ETF portfolio. Each case defines expected AIQT behavior including stop conditions and boundary enforcement.",
+      "tags": [
+        "documentation",
+        "validation",
+        "test-cases",
+        "competitive-analysis"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:docs/product-management/validation/aiqt-pol-run-log-template-v0.1.md",
+      "type": "document",
+      "name": "aiqt-pol-run-log-template-v0.1.md",
+      "filePath": "docs/product-management/validation/aiqt-pol-run-log-template-v0.1.md",
+      "summary": "Template for recording PoL run logs with sections for metadata, input material, output summary, generated artifacts, scoring, and reviewer notes. Captures execution mode, evidence backing, and go/narrow/stop decision.",
+      "tags": [
+        "documentation",
+        "validation",
+        "template",
+        "test-logging"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:docs/product-management/validation/aiqt-pol-scoring-rubric-v0.1.md",
+      "type": "document",
+      "name": "aiqt-pol-scoring-rubric-v0.1.md",
+      "filePath": "docs/product-management/validation/aiqt-pol-scoring-rubric-v0.1.md",
+      "summary": "Scoring rubric for PoL validation with 3-point scale (0=erroneous, 1=directionally right, 2=correct). Defines pass conditions: lowest erroneous progression count, zero forbidden outputs, at least 3 useful stopped outputs, 30-minute single-stage completion, and clear mode/evidence backing.",
+      "tags": [
+        "documentation",
+        "validation",
+        "scoring",
+        "quality-criteria"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:docs/superpowers/plans/2026-06-06-ai-quant-toolkit-mvp.md",
+      "type": "document",
+      "name": "2026-06-06-ai-quant-toolkit-mvp.md",
+      "filePath": "docs/superpowers/plans/2026-06-06-ai-quant-toolkit-mvp.md",
+      "summary": "Comprehensive 10-task implementation plan for the AI Quant Toolkit MVP, covering Python package scaffolding, offline fixture data, data normalization, statistics primitives, factor research, backtest diagnostics, AKShare adapter, PoL validation documents, plugin scaffolding, and full verification.",
+      "tags": [
+        "documentation",
+        "implementation-plan",
+        "mvp",
+        "quant-research",
+        "task-tracking"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:docs/superpowers/plans/2026-06-07-agent-skill-ssot-sync.md",
+      "type": "document",
+      "name": "2026-06-07-agent-skill-ssot-sync.md",
+      "filePath": "docs/superpowers/plans/2026-06-07-agent-skill-ssot-sync.md",
+      "summary": "6-task implementation plan for the agent skill SSOT sync mechanism, covering the sync script skeleton with tree hashing, sync behavior tests, failure and duplicate tests, manifest section additions, CI drift gate, and full verification.",
+      "tags": [
+        "documentation",
+        "implementation-plan",
+        "ssot-sync",
+        "ci-cd",
+        "task-tracking"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:docs/superpowers/specs/2026-06-06-ai-quant-toolkit-mvp-design.md",
+      "type": "document",
+      "name": "2026-06-06-ai-quant-toolkit-mvp-design.md",
+      "filePath": "docs/superpowers/specs/2026-06-06-ai-quant-toolkit-mvp-design.md",
+      "summary": "MVP design specification defining the AIQT product shape, scope, stage skill protocol with executor/reviewer separation, plugin structure, computation package architecture, data access design, fixture strategy, and milestones M0 through M5.",
+      "tags": [
+        "documentation",
+        "design-specification",
+        "mvp",
+        "quant-research",
+        "architecture"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:docs/superpowers/specs/2026-06-07-agent-skill-ssot-sync-design.md",
+      "type": "document",
+      "name": "2026-06-07-agent-skill-ssot-sync-design.md",
+      "filePath": "docs/superpowers/specs/2026-06-07-agent-skill-ssot-sync-design.md",
+      "summary": "Design specification for the agent skill SSOT sync mechanism, defining the manifest contract, sync script CLI with preflight validation and mutation phases, tree hash comparison, test scenarios, and CI drift gate workflow.",
+      "tags": [
+        "documentation",
+        "design-specification",
+        "ssot-sync",
+        "ci-cd",
+        "configuration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "config:plugins/agent-plugins/signal-researcher/.claude-plugin/plugin.json",
+      "type": "config",
+      "name": "plugin.json",
+      "filePath": "plugins/agent-plugins/signal-researcher/.claude-plugin/plugin.json",
+      "summary": "Plugin manifest for the signal-researcher agent plugin, version 0.1.0, identifying it as the AIQT Signal Researcher stage agent.",
+      "tags": [
+        "configuration",
+        "agent-plugin",
+        "signal-researcher"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
+      "type": "file",
+      "name": "signal-researcher.md",
+      "filePath": "plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
+      "summary": "Agent definition for the AIQT Signal Researcher Controller, coordinating Stage Executor and Reviewer for signal validation. Declares skills: signal-research, factor-research, quant-statistics.",
+      "tags": [
+        "markup",
+        "agent-definition",
+        "signal-researcher",
+        "skill-manifest"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/agent-plugins/signal-researcher/skills/factor-research/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/agent-plugins/signal-researcher/skills/factor-research/SKILL.md",
+      "summary": "Vendored copy of the factor-research skill for signal-researcher agent. References IC, quantile, and leakage primitives from ai_quant_toolkit.factors.",
+      "tags": [
+        "markup",
+        "vendored-skill",
+        "factor-research",
+        "signal-researcher"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/agent-plugins/signal-researcher/skills/quant-statistics/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/agent-plugins/signal-researcher/skills/quant-statistics/SKILL.md",
+      "summary": "Vendored copy of the quant-statistics skill for signal-researcher agent. References ai_quant_toolkit.statistics for repeatable return, drawdown, and performance calculations.",
+      "tags": [
+        "markup",
+        "vendored-skill",
+        "quant-statistics",
+        "signal-researcher"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/agent-plugins/signal-researcher/skills/signal-research/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/agent-plugins/signal-researcher/skills/signal-research/SKILL.md",
+      "summary": "Vendored copy of the signal-research skill for signal-researcher agent. Validates candidate signals for leakage, IC evidence, stability, and Strategy Builder readiness.",
+      "tags": [
+        "markup",
+        "vendored-skill",
+        "signal-research",
+        "signal-researcher"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:plugins/agent-plugins/strategy-builder/.claude-plugin/plugin.json",
+      "type": "config",
+      "name": "plugin.json",
+      "filePath": "plugins/agent-plugins/strategy-builder/.claude-plugin/plugin.json",
+      "summary": "Plugin manifest for the strategy-builder agent plugin, version 0.1.0, identifying it as the AIQT Strategy Builder stage agent.",
+      "tags": [
+        "configuration",
+        "agent-plugin",
+        "strategy-builder"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/agent-plugins/strategy-builder/agents/strategy-builder.md",
+      "type": "file",
+      "name": "strategy-builder.md",
+      "filePath": "plugins/agent-plugins/strategy-builder/agents/strategy-builder.md",
+      "summary": "Agent definition for the AIQT Strategy Builder Controller, coordinating Stage Executor and Reviewer for strategy generation and backtest diagnosis. Declares skills: strategy-generate, backtest-diagnose, quant-statistics.",
+      "tags": [
+        "markup",
+        "agent-definition",
+        "strategy-builder",
+        "skill-manifest"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/agent-plugins/strategy-builder/skills/backtest-diagnose/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/agent-plugins/strategy-builder/skills/backtest-diagnose/SKILL.md",
+      "summary": "Vendored copy of the backtest-diagnose skill for strategy-builder agent. References costs, diagnostics, and metrics primitives from ai_quant_toolkit.backtest and statistics.",
+      "tags": [
+        "markup",
+        "vendored-skill",
+        "backtest-diagnose",
+        "strategy-builder"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/agent-plugins/strategy-builder/skills/quant-statistics/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/agent-plugins/strategy-builder/skills/quant-statistics/SKILL.md",
+      "summary": "Vendored copy of the quant-statistics skill for strategy-builder agent. References ai_quant_toolkit.statistics for repeatable return, drawdown, and performance calculations.",
+      "tags": [
+        "markup",
+        "vendored-skill",
+        "quant-statistics",
+        "strategy-builder"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/agent-plugins/strategy-builder/skills/strategy-generate/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/agent-plugins/strategy-builder/skills/strategy-generate/SKILL.md",
+      "summary": "Vendored copy of the strategy-generate skill for strategy-builder agent. References backtest and statistics primitives for generating task-specific strategy artifacts.",
+      "tags": [
+        "markup",
+        "vendored-skill",
+        "strategy-generate",
+        "strategy-builder"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+      "type": "config",
+      "name": "plugin.json",
+      "filePath": "plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+      "summary": "Plugin manifest for the signal-research vertical plugin, version 0.1.0, providing signal validation skills for AI Quant Toolkit.",
+      "tags": [
+        "configuration",
+        "vertical-plugin",
+        "signal-research"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/signal-research/commands/factor-research.md",
+      "type": "file",
+      "name": "factor-research.md",
+      "filePath": "plugins/vertical-plugins/signal-research/commands/factor-research.md",
+      "summary": "Slash command entry point that invokes the factor-research skill for computing or reviewing factor evidence such as IC, Rank IC, quantile returns, and leakage checks.",
+      "tags": [
+        "markup",
+        "slash-command",
+        "factor-research",
+        "signal-research"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/signal-research/commands/signal-research.md",
+      "type": "file",
+      "name": "signal-research.md",
+      "filePath": "plugins/vertical-plugins/signal-research/commands/signal-research.md",
+      "summary": "Slash command entry point that invokes the signal-research skill for validating candidate signals for leakage, IC evidence, stability, and next-step readiness.",
+      "tags": [
+        "markup",
+        "slash-command",
+        "signal-research"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:plugins/vertical-plugins/signal-research/hooks/hooks.json",
+      "type": "config",
+      "name": "hooks.json",
+      "filePath": "plugins/vertical-plugins/signal-research/hooks/hooks.json",
+      "summary": "Empty hooks configuration for the signal-research vertical plugin. No hooks are registered.",
+      "tags": [
+        "configuration",
+        "hooks",
+        "signal-research"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+      "summary": "SSOT source for the factor-research skill. Computes or reviews factor evidence including IC, Rank IC, quantile returns, turnover, and leakage checks using ai_quant_toolkit.factors primitives.",
+      "tags": [
+        "markup",
+        "vertical-skill",
+        "factor-research",
+        "ssot"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/signal-research/skills/quant-statistics/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/vertical-plugins/signal-research/skills/quant-statistics/SKILL.md",
+      "summary": "SSOT source for the quant-statistics skill in signal-research vertical plugin. References ai_quant_toolkit.statistics for repeatable calculations of returns, drawdown, and performance summaries.",
+      "tags": [
+        "markup",
+        "vertical-skill",
+        "quant-statistics",
+        "ssot"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+      "summary": "SSOT source for the signal-research skill. Validates candidate quant signals for leakage, IC evidence, stability, and Strategy Builder readiness using ai_quant_toolkit.factors and statistics primitives.",
+      "tags": [
+        "markup",
+        "vertical-skill",
+        "signal-research",
+        "ssot"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:plugins/vertical-plugins/strategy-research/.claude-plugin/plugin.json",
+      "type": "config",
+      "name": "plugin.json",
+      "filePath": "plugins/vertical-plugins/strategy-research/.claude-plugin/plugin.json",
+      "summary": "Plugin manifest for the strategy-research vertical plugin, version 0.1.0, providing strategy generation and backtest diagnosis skills for AI Quant Toolkit.",
+      "tags": [
+        "configuration",
+        "vertical-plugin",
+        "strategy-research"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/strategy-research/commands/backtest-diagnose.md",
+      "type": "file",
+      "name": "backtest-diagnose.md",
+      "filePath": "plugins/vertical-plugins/strategy-research/commands/backtest-diagnose.md",
+      "summary": "Slash command entry point that invokes the backtest-diagnose skill for reviewing turnover, costs, drawdown, benchmark comparison, and robustness risks.",
+      "tags": [
+        "markup",
+        "slash-command",
+        "backtest-diagnose",
+        "strategy-research"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/strategy-research/commands/strategy-generate.md",
+      "type": "file",
+      "name": "strategy-generate.md",
+      "filePath": "plugins/vertical-plugins/strategy-research/commands/strategy-generate.md",
+      "summary": "Slash command entry point that invokes the strategy-generate skill for producing or reviewing task-specific strategy/backtest artifacts.",
+      "tags": [
+        "markup",
+        "slash-command",
+        "strategy-generate",
+        "strategy-research"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:plugins/vertical-plugins/strategy-research/hooks/hooks.json",
+      "type": "config",
+      "name": "hooks.json",
+      "filePath": "plugins/vertical-plugins/strategy-research/hooks/hooks.json",
+      "summary": "Empty hooks configuration for the strategy-research vertical plugin. No hooks are registered.",
+      "tags": [
+        "configuration",
+        "hooks",
+        "strategy-research"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/strategy-research/skills/backtest-diagnose/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/vertical-plugins/strategy-research/skills/backtest-diagnose/SKILL.md",
+      "summary": "Skill definition for backtest diagnosis, referencing backtest costs, diagnostics, and statistics primitives to detect fragile or failed backtests.",
+      "tags": [
+        "markup",
+        "skill-definition",
+        "backtest",
+        "diagnostics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/strategy-research/skills/quant-statistics/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/vertical-plugins/strategy-research/skills/quant-statistics/SKILL.md",
+      "summary": "Skill definition for quant statistics, directing agents to use the ai_quant_toolkit.statistics primitives for returns, drawdown, and performance summaries.",
+      "tags": [
+        "markup",
+        "skill-definition",
+        "statistics",
+        "quant"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:plugins/vertical-plugins/strategy-research/skills/strategy-generate/SKILL.md",
+      "type": "file",
+      "name": "SKILL.md",
+      "filePath": "plugins/vertical-plugins/strategy-research/skills/strategy-generate/SKILL.md",
+      "summary": "Skill definition for strategy generation, referencing backtest and statistics primitives to produce publishable strategy artifacts via the strategy-builder agent plugin.",
+      "tags": [
+        "markup",
+        "skill-definition",
+        "strategy",
+        "backtest"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/sync-agent-skills.py",
+      "type": "file",
+      "name": "sync-agent-skills.py",
+      "filePath": "scripts/sync-agent-skills.py",
+      "summary": "CLI script that synchronizes agent plugin skills from vertical plugin sources, using SHA-256 tree hashing for integrity verification and atomic staging-based deployment.",
+      "tags": [
+        "script",
+        "build-system",
+        "plugin-management",
+        "synchronization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:scripts/sync-agent-skills.py:tree_hash",
+      "type": "function",
+      "name": "tree_hash",
+      "filePath": "scripts/sync-agent-skills.py",
+      "lineRange": [
+        43,
+        57
+      ],
+      "summary": "Computes a deterministic SHA-256 hash over all files in a skill directory, rejecting symlinks and non-file entries.",
+      "tags": [
+        "utility",
+        "hashing",
+        "integrity"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/sync-agent-skills.py:parse_manifest_file",
+      "type": "function",
+      "name": "parse_manifest_file",
+      "filePath": "scripts/sync-agent-skills.py",
+      "lineRange": [
+        60,
+        72
+      ],
+      "summary": "Parses an agent markdown file to extract skill names from the 'Skills this agent uses' section.",
+      "tags": [
+        "utility",
+        "parsing",
+        "manifest"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/sync-agent-skills.py:read_agent_manifest",
+      "type": "function",
+      "name": "read_agent_manifest",
+      "filePath": "scripts/sync-agent-skills.py",
+      "lineRange": [
+        75,
+        103
+      ],
+      "summary": "Reads all agent .md files in a plugin directory and extracts deduplicated skill references with conflict warnings.",
+      "tags": [
+        "utility",
+        "manifest",
+        "deduplication"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/sync-agent-skills.py:build_vertical_index",
+      "type": "function",
+      "name": "build_vertical_index",
+      "filePath": "scripts/sync-agent-skills.py",
+      "lineRange": [
+        106,
+        126
+      ],
+      "summary": "Indexes all vertical plugin skills by name, detecting conflicting duplicates with different content and warning on identical duplicates.",
+      "tags": [
+        "utility",
+        "indexing",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:scripts/sync-agent-skills.py:preflight",
+      "type": "function",
+      "name": "preflight",
+      "filePath": "scripts/sync-agent-skills.py",
+      "lineRange": [
+        129,
+        148
+      ],
+      "summary": "Pre-flight validation that builds the vertical index, reads agent manifests, and checks for missing sources and orphan bundled skills.",
+      "tags": [
+        "utility",
+        "validation",
+        "preflight"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:scripts/sync-agent-skills.py:sync",
+      "type": "function",
+      "name": "sync",
+      "filePath": "scripts/sync-agent-skills.py",
+      "lineRange": [
+        151,
+        176
+      ],
+      "summary": "Performs the actual sync by copying vertical skills to agent plugin staging directories with post-copy hash verification, then atomically swapping.",
+      "tags": [
+        "utility",
+        "synchronization",
+        "atomic-operation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "src/ai_quant_toolkit/__init__.py",
+      "summary": "Package root for ai_quant_toolkit, exposing the library version string (0.1.0).",
+      "tags": [
+        "entry-point",
+        "barrel",
+        "version"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/artifacts/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "src/ai_quant_toolkit/artifacts/__init__.py",
+      "summary": "Package marker for the artifacts subpackage.",
+      "tags": [
+        "barrel",
+        "package-marker"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/artifacts/writer.py",
+      "type": "file",
+      "name": "writer.py",
+      "filePath": "src/ai_quant_toolkit/artifacts/writer.py",
+      "summary": "Provides write_text_artifact to persist text content to a file under a root directory, creating parent directories as needed.",
+      "tags": [
+        "utility",
+        "file-io",
+        "artifact",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/backtest/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "src/ai_quant_toolkit/backtest/__init__.py",
+      "summary": "Package marker for the backtest subpackage.",
+      "tags": [
+        "barrel",
+        "package-marker"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/backtest/costs.py",
+      "type": "file",
+      "name": "costs.py",
+      "filePath": "src/ai_quant_toolkit/backtest/costs.py",
+      "summary": "Provides turnover cost calculation and cost sensitivity analysis across multiple cost rates for backtest evaluation.",
+      "tags": [
+        "utility",
+        "backtest",
+        "cost-analysis",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/backtest/diagnostics.py",
+      "type": "file",
+      "name": "diagnostics.py",
+      "filePath": "src/ai_quant_toolkit/backtest/diagnostics.py",
+      "summary": "Diagnoses backtest fragility by flagging high turnover, missing cost assumptions, too few trades, and benchmark underperformance.",
+      "tags": [
+        "utility",
+        "backtest",
+        "diagnostics",
+        "validation",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/data/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "src/ai_quant_toolkit/data/__init__.py",
+      "summary": "Package marker for the data subpackage.",
+      "tags": [
+        "barrel",
+        "package-marker"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/factors/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "src/ai_quant_toolkit/factors/__init__.py",
+      "summary": "Package marker for the factors subpackage.",
+      "tags": [
+        "barrel",
+        "package-marker"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/factors/ic.py",
+      "type": "file",
+      "name": "ic.py",
+      "filePath": "src/ai_quant_toolkit/factors/ic.py",
+      "summary": "Computes rank-based Information Coefficient (IC) series between factor and return panels, and produces IC summary statistics (mean, std, IR, positive rate).",
+      "tags": [
+        "utility",
+        "factor-analysis",
+        "ic",
+        "statistics",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/factors/ic.py:compute_ic_series",
+      "type": "function",
+      "name": "compute_ic_series",
+      "filePath": "src/ai_quant_toolkit/factors/ic.py",
+      "lineRange": [
+        6,
+        18
+      ],
+      "summary": "Computes a per-date rank-correlation IC series between factor and return DataFrames, filtering dates with insufficient valid observations.",
+      "tags": [
+        "utility",
+        "factor-analysis",
+        "rank-correlation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/factors/ic.py:ic_summary",
+      "type": "function",
+      "name": "ic_summary",
+      "filePath": "src/ai_quant_toolkit/factors/ic.py",
+      "lineRange": [
+        21,
+        32
+      ],
+      "summary": "Produces summary statistics for an IC series including mean IC, standard deviation, information ratio, and positive rate.",
+      "tags": [
+        "utility",
+        "statistics",
+        "summary"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/factors/leakage.py",
+      "type": "file",
+      "name": "leakage.py",
+      "filePath": "src/ai_quant_toolkit/factors/leakage.py",
+      "summary": "Detects factor lookahead leakage via name-based heuristics for future-return tokens and a perturbation-based probe that corrupts future data.",
+      "tags": [
+        "utility",
+        "factor-analysis",
+        "leakage-detection",
+        "validation",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/factors/leakage.py:lookahead_perturbation_check",
+      "type": "function",
+      "name": "lookahead_perturbation_check",
+      "filePath": "src/ai_quant_toolkit/factors/leakage.py",
+      "lineRange": [
+        16,
+        42
+      ],
+      "summary": "Detects lookahead bias by perturbing future data in the panel and checking if the factor output at a probe index changes beyond tolerance.",
+      "tags": [
+        "utility",
+        "validation",
+        "lookahead-bias"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/factors/quantiles.py",
+      "type": "file",
+      "name": "quantiles.py",
+      "filePath": "src/ai_quant_toolkit/factors/quantiles.py",
+      "summary": "Computes quantile group returns from factor and return panels, splitting securities into N ranked groups per date.",
+      "tags": [
+        "utility",
+        "factor-analysis",
+        "quantile",
+        "portfolio",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/ai_quant_toolkit/factors/quantiles.py:quantile_returns",
+      "type": "function",
+      "name": "quantile_returns",
+      "filePath": "src/ai_quant_toolkit/factors/quantiles.py",
+      "lineRange": [
+        6,
+        27
+      ],
+      "summary": "Groups securities into N quantile bins by factor rank per date and computes the mean return of each group, returning a date-indexed DataFrame.",
+      "tags": [
+        "utility",
+        "quantile",
+        "portfolio-construction"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/statistics/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "src/ai_quant_toolkit/statistics/__init__.py",
+      "summary": "Package marker for the statistics subpackage.",
+      "tags": [
+        "barrel",
+        "package-marker"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/ai_quant_toolkit/statistics/returns.py",
+      "type": "file",
+      "name": "returns.py",
+      "filePath": "src/ai_quant_toolkit/statistics/returns.py",
+      "summary": "Provides simple, forward, and cumulative return calculations from price series using pandas.",
+      "tags": [
+        "utility",
+        "statistics",
+        "returns",
+        "quant",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/artifacts/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "tests/artifacts/__init__.py",
+      "summary": "Empty package marker for the artifacts test directory.",
+      "tags": [
+        "barrel",
+        "package-marker",
+        "test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/artifacts/test_writer.py",
+      "type": "file",
+      "name": "test_writer.py",
+      "filePath": "tests/artifacts/test_writer.py",
+      "summary": "Tests the write_text_artifact function, verifying correct file creation and content writing.",
+      "tags": [
+        "test",
+        "artifact",
+        "file-io"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/backtest/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "tests/backtest/__init__.py",
+      "summary": "Empty package marker for the backtest test directory.",
+      "tags": [
+        "barrel",
+        "package-marker",
+        "test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/backtest/test_costs.py",
+      "type": "file",
+      "name": "test_costs.py",
+      "filePath": "tests/backtest/test_costs.py",
+      "summary": "Tests turnover_cost calculation and cost_sensitivity sweep, verifying cost deduction from gross returns.",
+      "tags": [
+        "test",
+        "backtest",
+        "cost-analysis"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/backtest/test_diagnostics.py",
+      "type": "file",
+      "name": "test_diagnostics.py",
+      "filePath": "tests/backtest/test_diagnostics.py",
+      "summary": "Tests diagnose_backtest flagging of high turnover and missing cost assumptions.",
+      "tags": [
+        "test",
+        "backtest",
+        "diagnostics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/conftest.py",
+      "type": "file",
+      "name": "conftest.py",
+      "filePath": "tests/conftest.py",
+      "summary": "Pytest configuration providing the fixture_data_dir fixture that points to tests/fixtures/data for test data loading.",
+      "tags": [
+        "test",
+        "configuration",
+        "fixtures"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/data/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "tests/data/__init__.py",
+      "summary": "Empty package marker for the data test directory.",
+      "tags": [
+        "barrel",
+        "package-marker",
+        "test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/factors/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "tests/factors/__init__.py",
+      "summary": "Empty package marker for the factors test directory.",
+      "tags": [
+        "barrel",
+        "package-marker",
+        "test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/factors/test_ic.py",
+      "type": "file",
+      "name": "test_ic.py",
+      "filePath": "tests/factors/test_ic.py",
+      "summary": "Tests compute_ic_series and ic_summary using synthetic factor and return panel fixtures, validating IC series length and summary metric keys.",
+      "tags": [
+        "test",
+        "factor-analysis",
+        "ic"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/factors/test_leakage.py",
+      "type": "file",
+      "name": "test_leakage.py",
+      "filePath": "tests/factors/test_leakage.py",
+      "summary": "Tests future-return factor name detection and lookahead perturbation check, verifying both positive and negative detection cases.",
+      "tags": [
+        "test",
+        "factor-analysis",
+        "leakage-detection"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/factors/test_quantiles.py",
+      "type": "file",
+      "name": "test_quantiles.py",
+      "filePath": "tests/factors/test_quantiles.py",
+      "summary": "Tests quantile_returns with 3-group factor-quantile analysis on synthetic fixture data, validating group column names and output length.",
+      "tags": [
+        "test",
+        "factor-analysis",
+        "quantile"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/fixtures/build_fixture_data.py",
+      "type": "file",
+      "name": "build_fixture_data.py",
+      "filePath": "tests/fixtures/build_fixture_data.py",
+      "summary": "Deterministic fixture generator producing synthetic OHLCV daily data and aligned factor/return panels as parquet files for unit tests.",
+      "tags": [
+        "script",
+        "test-fixtures",
+        "data-generation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/fixtures/build_fixture_data.py:build_ohlcv_fixture",
+      "type": "function",
+      "name": "build_ohlcv_fixture",
+      "filePath": "tests/fixtures/build_fixture_data.py",
+      "lineRange": [
+        13,
+        34
+      ],
+      "summary": "Generates 252-day synthetic OHLCV ETF data with realistic price dynamics using seeded random number generation.",
+      "tags": [
+        "utility",
+        "data-generation",
+        "ohlcv"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/fixtures/build_fixture_data.py:build_factor_fixtures",
+      "type": "function",
+      "name": "build_factor_fixtures",
+      "filePath": "tests/fixtures/build_fixture_data.py",
+      "lineRange": [
+        37,
+        46
+      ],
+      "summary": "Generates aligned 80x12 factor and return panel DataFrames with deterministic rank-based return signal and noise.",
+      "tags": [
+        "utility",
+        "data-generation",
+        "factor-panel"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/fixtures/build_fixture_data.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "tests/fixtures/build_fixture_data.py",
+      "lineRange": [
+        49,
+        68
+      ],
+      "summary": "Orchestrates fixture generation by building OHLCV and factor data, writing parquet files and metadata JSON to the data directory.",
+      "tags": [
+        "utility",
+        "orchestration",
+        "file-io"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:tests/fixtures/data/README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "tests/fixtures/data/README.md",
+      "summary": "Documents the deterministic synthetic test fixture parquet files (OHLCV, factor panel, return panel) used by unit tests to avoid live API calls.",
+      "tags": [
+        "documentation",
+        "test-fixtures",
+        "data"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/scripts/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "tests/scripts/__init__.py",
+      "summary": "Empty package marker for the scripts test directory.",
+      "tags": [
+        "barrel",
+        "package-marker",
+        "test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/scripts/test_sync_agent_skills.py",
+      "type": "file",
+      "name": "test_sync_agent_skills.py",
+      "filePath": "tests/scripts/test_sync_agent_skills.py",
+      "summary": "Integration tests for sync-agent-skills.py covering normal sync, hash verification, orphan removal, missing source failure, and duplicate handling.",
+      "tags": [
+        "test",
+        "script",
+        "plugin-management",
+        "integration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:tests/scripts/test_sync_agent_skills.py:test_tree_hash_verifies_copied_agent_skill_matches_vertical_source",
+      "type": "function",
+      "name": "test_tree_hash_verifies_copied_agent_skill_matches_vertical_source",
+      "filePath": "tests/scripts/test_sync_agent_skills.py",
+      "lineRange": [
+        26,
+        45
+      ],
+      "summary": "Verifies that synced agent skill directories match their vertical source including nested files, confirming byte-level fidelity.",
+      "tags": [
+        "test",
+        "integrity",
+        "sync"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/scripts/test_sync_agent_skills.py:test_normal_sync_overwrites_stale_copy_and_creates_missing_skill",
+      "type": "function",
+      "name": "test_normal_sync_overwrites_stale_copy_and_creates_missing_skill",
+      "filePath": "tests/scripts/test_sync_agent_skills.py",
+      "lineRange": [
+        48,
+        71
+      ],
+      "summary": "Tests that a normal sync run overwrites stale skill copies with vertical sources and creates previously missing skills.",
+      "tags": [
+        "test",
+        "sync",
+        "overwrite"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/scripts/test_sync_agent_skills.py:test_orphan_bundled_skill_warns_and_is_removed",
+      "type": "function",
+      "name": "test_orphan_bundled_skill_warns_and_is_removed",
+      "filePath": "tests/scripts/test_sync_agent_skills.py",
+      "lineRange": [
+        74,
+        92
+      ],
+      "summary": "Tests that bundled skills not listed in the agent manifest produce a warning and are removed during sync.",
+      "tags": [
+        "test",
+        "sync",
+        "cleanup"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/scripts/test_sync_agent_skills.py:test_missing_vertical_source_hard_fails_before_mutation",
+      "type": "function",
+      "name": "test_missing_vertical_source_hard_fails_before_mutation",
+      "filePath": "tests/scripts/test_sync_agent_skills.py",
+      "lineRange": [
+        95,
+        110
+      ],
+      "summary": "Verifies that a missing vertical source causes a hard failure without mutating existing agent skill directories.",
+      "tags": [
+        "test",
+        "sync",
+        "error-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/scripts/test_sync_agent_skills.py:test_duplicate_vertical_skill_identical_warns_and_succeeds",
+      "type": "function",
+      "name": "test_duplicate_vertical_skill_identical_warns_and_succeeds",
+      "filePath": "tests/scripts/test_sync_agent_skills.py",
+      "lineRange": [
+        113,
+        132
+      ],
+      "summary": "Tests that duplicate vertical skills with identical content produce a warning but still sync successfully.",
+      "tags": [
+        "test",
+        "sync",
+        "deduplication"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:tests/scripts/test_sync_agent_skills.py:test_duplicate_vertical_skill_different_content_hard_fails",
+      "type": "function",
+      "name": "test_duplicate_vertical_skill_different_content_hard_fails",
+      "filePath": "tests/scripts/test_sync_agent_skills.py",
+      "lineRange": [
+        135,
+        154
+      ],
+      "summary": "Tests that duplicate vertical skills with different content cause a hard failure with descriptive error messages.",
+      "tags": [
+        "test",
+        "sync",
+        "conflict-detection"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/statistics/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "tests/statistics/__init__.py",
+      "summary": "Empty package marker for the statistics test directory.",
+      "tags": [
+        "barrel",
+        "package-marker",
+        "test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:tests/statistics/test_returns.py",
+      "type": "file",
+      "name": "test_returns.py",
+      "filePath": "tests/statistics/test_returns.py",
+      "summary": "Tests simple_returns and forward_returns calculations, verifying percentage change values and NaN handling for forward shifts.",
+      "tags": [
+        "test",
+        "statistics",
+        "returns"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "target": "file:src/ai_quant_toolkit/data/normalization.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "target": "file:src/ai_quant_toolkit/data/symbols.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/data/test_akshare_client.py",
+      "target": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/data/test_akshare_client_integration.py",
+      "target": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/data/test_normalization.py",
+      "target": "file:src/ai_quant_toolkit/data/normalization.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/data/test_symbols.py",
+      "target": "file:src/ai_quant_toolkit/data/symbols.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "target": "class:src/ai_quant_toolkit/data/akshare_client.py:DataResult",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "target": "class:src/ai_quant_toolkit/data/akshare_client.py:AkshareClient",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "target": "class:src/ai_quant_toolkit/data/akshare_client.py:DataResult",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "target": "class:src/ai_quant_toolkit/data/akshare_client.py:AkshareClient",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/normalization.py",
+      "target": "function:src/ai_quant_toolkit/data/normalization.py:normalize_ohlcv",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/normalization.py",
+      "target": "function:src/ai_quant_toolkit/data/normalization.py:normalize_ohlcv",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "target": "file:tests/data/test_akshare_client.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/akshare_client.py",
+      "target": "file:tests/data/test_akshare_client_integration.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/normalization.py",
+      "target": "file:tests/data/test_normalization.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/data/symbols.py",
+      "target": "file:tests/data/test_symbols.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "class:src/ai_quant_toolkit/data/akshare_client.py:AkshareClient",
+      "target": "function:src/ai_quant_toolkit/data/normalization.py:normalize_ohlcv",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "file:src/ai_quant_toolkit/statistics/drawdown.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/statistics/test_metrics.py",
+      "target": "file:src/ai_quant_toolkit/statistics/drawdown.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:tests/statistics/test_metrics.py",
+      "target": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/drawdown.py",
+      "target": "function:src/ai_quant_toolkit/statistics/drawdown.py:drawdown_series",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/drawdown.py",
+      "target": "function:src/ai_quant_toolkit/statistics/drawdown.py:max_drawdown",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/drawdown.py",
+      "target": "function:src/ai_quant_toolkit/statistics/drawdown.py:drawdown_series",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/drawdown.py",
+      "target": "function:src/ai_quant_toolkit/statistics/drawdown.py:max_drawdown",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:annualized_return",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:sharpe_ratio",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:sortino_ratio",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:performance_summary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:annualized_return",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:sharpe_ratio",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:sortino_ratio",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:performance_summary",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/ai_quant_toolkit/statistics/metrics.py:performance_summary",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:annualized_return",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/ai_quant_toolkit/statistics/metrics.py:performance_summary",
+      "target": "function:src/ai_quant_toolkit/statistics/drawdown.py:max_drawdown",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/ai_quant_toolkit/statistics/metrics.py:performance_summary",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:sharpe_ratio",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/ai_quant_toolkit/statistics/metrics.py:performance_summary",
+      "target": "function:src/ai_quant_toolkit/statistics/metrics.py:sortino_ratio",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/ai_quant_toolkit/statistics/drawdown.py:max_drawdown",
+      "target": "function:src/ai_quant_toolkit/statistics/drawdown.py:drawdown_series",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/drawdown.py",
+      "target": "file:tests/statistics/test_metrics.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/metrics.py",
+      "target": "file:tests/statistics/test_metrics.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:.mcp.json",
+      "target": "config:pyproject.toml",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:pyproject.toml",
+      "target": "document:CLAUDE.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:docs/product-management/ai-quant-toolkit-roadmap-v0.1.md",
+      "target": "document:docs/product-management/ai-quant-toolkit-prd-v0.3.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/product-management/ai-quant-toolkit-user-stories-v0.1.md",
+      "target": "document:docs/product-management/ai-quant-toolkit-prd-v0.3.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/product-management/ai-quant-toolkit-roadmap-v0.1.md",
+      "target": "document:docs/product-management/ai-quant-toolkit-user-stories-v0.1.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/product-management/validation/aiqt-pol-run-log-template-v0.1.md",
+      "target": "document:docs/product-management/validation/aiqt-pol-case-pack-v0.1.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/product-management/validation/aiqt-pol-scoring-rubric-v0.1.md",
+      "target": "document:docs/product-management/validation/aiqt-pol-case-pack-v0.1.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/product-management/validation/aiqt-pol-run-log-template-v0.1.md",
+      "target": "document:docs/product-management/validation/aiqt-pol-scoring-rubric-v0.1.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/product-management/validation/aiqt-pol-case-pack-v0.1.md",
+      "target": "document:docs/product-management/ai-quant-toolkit-prd-v0.3.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/product-management/validation/aiqt-pol-scoring-rubric-v0.1.md",
+      "target": "document:docs/product-management/ai-quant-toolkit-prd-v0.3.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/superpowers/plans/2026-06-06-ai-quant-toolkit-mvp.md",
+      "target": "document:docs/superpowers/specs/2026-06-06-ai-quant-toolkit-mvp-design.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/superpowers/plans/2026-06-07-agent-skill-ssot-sync.md",
+      "target": "document:docs/superpowers/specs/2026-06-07-agent-skill-ssot-sync-design.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/superpowers/specs/2026-06-06-ai-quant-toolkit-mvp-design.md",
+      "target": "config:plugins/agent-plugins/signal-researcher/.claude-plugin/plugin.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/superpowers/specs/2026-06-06-ai-quant-toolkit-mvp-design.md",
+      "target": "config:plugins/agent-plugins/strategy-builder/.claude-plugin/plugin.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/superpowers/specs/2026-06-06-ai-quant-toolkit-mvp-design.md",
+      "target": "config:plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/superpowers/specs/2026-06-06-ai-quant-toolkit-mvp-design.md",
+      "target": "config:plugins/vertical-plugins/strategy-research/.claude-plugin/plugin.json",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/superpowers/specs/2026-06-07-agent-skill-ssot-sync-design.md",
+      "target": "file:plugins/agent-plugins/signal-researcher/skills/factor-research/SKILL.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/superpowers/specs/2026-06-07-agent-skill-ssot-sync-design.md",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
+      "target": "file:plugins/agent-plugins/signal-researcher/skills/signal-research/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
+      "target": "file:plugins/agent-plugins/signal-researcher/skills/factor-research/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
+      "target": "file:plugins/agent-plugins/signal-researcher/skills/quant-statistics/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/strategy-builder/agents/strategy-builder.md",
+      "target": "file:plugins/agent-plugins/strategy-builder/skills/strategy-generate/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/strategy-builder/agents/strategy-builder.md",
+      "target": "file:plugins/agent-plugins/strategy-builder/skills/backtest-diagnose/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/strategy-builder/agents/strategy-builder.md",
+      "target": "file:plugins/agent-plugins/strategy-builder/skills/quant-statistics/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/signal-researcher/skills/factor-research/SKILL.md",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/signal-researcher/skills/quant-statistics/SKILL.md",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/quant-statistics/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/signal-researcher/skills/signal-research/SKILL.md",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/strategy-builder/skills/backtest-diagnose/SKILL.md",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/strategy-builder/skills/quant-statistics/SKILL.md",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/quant-statistics/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/agent-plugins/strategy-builder/skills/strategy-generate/SKILL.md",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/vertical-plugins/signal-research/commands/factor-research.md",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:plugins/vertical-plugins/signal-research/commands/signal-research.md",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:plugins/agent-plugins/signal-researcher/.claude-plugin/plugin.json",
+      "target": "file:plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:plugins/agent-plugins/strategy-builder/.claude-plugin/plugin.json",
+      "target": "file:plugins/agent-plugins/strategy-builder/agents/strategy-builder.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+      "target": "file:plugins/vertical-plugins/signal-research/skills/quant-statistics/SKILL.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+      "target": "file:plugins/vertical-plugins/signal-research/commands/factor-research.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+      "target": "file:plugins/vertical-plugins/signal-research/commands/signal-research.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:plugins/vertical-plugins/strategy-research/.claude-plugin/plugin.json",
+      "target": "file:plugins/vertical-plugins/strategy-research/commands/backtest-diagnose.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:plugins/vertical-plugins/strategy-research/.claude-plugin/plugin.json",
+      "target": "file:plugins/vertical-plugins/strategy-research/commands/strategy-generate.md",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:scripts/sync-agent-skills.py",
+      "target": "function:scripts/sync-agent-skills.py:tree_hash",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:scripts/sync-agent-skills.py",
+      "target": "function:scripts/sync-agent-skills.py:parse_manifest_file",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:scripts/sync-agent-skills.py",
+      "target": "function:scripts/sync-agent-skills.py:read_agent_manifest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:scripts/sync-agent-skills.py",
+      "target": "function:scripts/sync-agent-skills.py:build_vertical_index",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:scripts/sync-agent-skills.py",
+      "target": "function:scripts/sync-agent-skills.py:preflight",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:scripts/sync-agent-skills.py",
+      "target": "function:scripts/sync-agent-skills.py:sync",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/factors/ic.py",
+      "target": "function:src/ai_quant_toolkit/factors/ic.py:compute_ic_series",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/factors/ic.py",
+      "target": "function:src/ai_quant_toolkit/factors/ic.py:ic_summary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/factors/leakage.py",
+      "target": "function:src/ai_quant_toolkit/factors/leakage.py:lookahead_perturbation_check",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/factors/quantiles.py",
+      "target": "function:src/ai_quant_toolkit/factors/quantiles.py:quantile_returns",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/artifacts/test_writer.py",
+      "target": "file:src/ai_quant_toolkit/artifacts/writer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/artifacts/writer.py",
+      "target": "file:tests/artifacts/test_writer.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:tests/backtest/test_costs.py",
+      "target": "file:src/ai_quant_toolkit/backtest/costs.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/backtest/costs.py",
+      "target": "file:tests/backtest/test_costs.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:tests/backtest/test_diagnostics.py",
+      "target": "file:src/ai_quant_toolkit/backtest/diagnostics.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/backtest/diagnostics.py",
+      "target": "file:tests/backtest/test_diagnostics.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:tests/fixtures/build_fixture_data.py",
+      "target": "function:tests/fixtures/build_fixture_data.py:build_ohlcv_fixture",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/fixtures/build_fixture_data.py",
+      "target": "function:tests/fixtures/build_fixture_data.py:build_factor_fixtures",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/fixtures/build_fixture_data.py",
+      "target": "function:tests/fixtures/build_fixture_data.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/scripts/test_sync_agent_skills.py",
+      "target": "function:tests/scripts/test_sync_agent_skills.py:test_tree_hash_verifies_copied_agent_skill_matches_vertical_source",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/scripts/test_sync_agent_skills.py",
+      "target": "function:tests/scripts/test_sync_agent_skills.py:test_normal_sync_overwrites_stale_copy_and_creates_missing_skill",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/scripts/test_sync_agent_skills.py",
+      "target": "function:tests/scripts/test_sync_agent_skills.py:test_orphan_bundled_skill_warns_and_is_removed",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/scripts/test_sync_agent_skills.py",
+      "target": "function:tests/scripts/test_sync_agent_skills.py:test_missing_vertical_source_hard_fails_before_mutation",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/scripts/test_sync_agent_skills.py",
+      "target": "function:tests/scripts/test_sync_agent_skills.py:test_duplicate_vertical_skill_identical_warns_and_succeeds",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/scripts/test_sync_agent_skills.py",
+      "target": "function:tests/scripts/test_sync_agent_skills.py:test_duplicate_vertical_skill_different_content_hard_fails",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:tests/factors/test_ic.py",
+      "target": "file:src/ai_quant_toolkit/factors/ic.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/factors/ic.py",
+      "target": "file:tests/factors/test_ic.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:tests/factors/test_leakage.py",
+      "target": "file:src/ai_quant_toolkit/factors/leakage.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/factors/leakage.py",
+      "target": "file:tests/factors/test_leakage.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:tests/factors/test_quantiles.py",
+      "target": "file:src/ai_quant_toolkit/factors/quantiles.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/factors/quantiles.py",
+      "target": "file:tests/factors/test_quantiles.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:tests/statistics/test_returns.py",
+      "target": "file:src/ai_quant_toolkit/statistics/returns.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/ai_quant_toolkit/statistics/returns.py",
+      "target": "file:tests/statistics/test_returns.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:tests/fixtures/data/README.md",
+      "target": "file:tests/fixtures/build_fixture_data.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer:computation-core",
+      "name": "Computation Core",
+      "description": "Pure computation primitives for quantitative analysis: statistics (returns, drawdown, performance metrics) and factor analysis (IC, quantile returns, leakage detection) forming the mathematical foundation of the toolkit.",
+      "nodeIds": [
+        "file:src/ai_quant_toolkit/__init__.py",
+        "file:src/ai_quant_toolkit/statistics/__init__.py",
+        "file:src/ai_quant_toolkit/statistics/returns.py",
+        "file:src/ai_quant_toolkit/statistics/drawdown.py",
+        "file:src/ai_quant_toolkit/statistics/metrics.py",
+        "file:src/ai_quant_toolkit/factors/__init__.py",
+        "file:src/ai_quant_toolkit/factors/ic.py",
+        "file:src/ai_quant_toolkit/factors/leakage.py",
+        "file:src/ai_quant_toolkit/factors/quantiles.py"
+      ]
+    },
+    {
+      "id": "layer:data-access",
+      "name": "Data Access",
+      "description": "Market data retrieval and normalization layer wrapping the akshare library to fetch OHLCV data for A-share stocks and ETFs, with symbol classification and bilingual column normalization.",
+      "nodeIds": [
+        "file:src/ai_quant_toolkit/data/__init__.py",
+        "file:src/ai_quant_toolkit/data/akshare_client.py",
+        "file:src/ai_quant_toolkit/data/normalization.py",
+        "file:src/ai_quant_toolkit/data/symbols.py"
+      ]
+    },
+    {
+      "id": "layer:backtest-and-artifacts",
+      "name": "Backtest and Artifacts",
+      "description": "Backtest evaluation utilities including turnover cost analysis, fragility diagnostics, and text artifact persistence for strategy research outputs.",
+      "nodeIds": [
+        "file:src/ai_quant_toolkit/backtest/__init__.py",
+        "file:src/ai_quant_toolkit/backtest/costs.py",
+        "file:src/ai_quant_toolkit/backtest/diagnostics.py",
+        "file:src/ai_quant_toolkit/artifacts/__init__.py",
+        "file:src/ai_quant_toolkit/artifacts/writer.py"
+      ]
+    },
+    {
+      "id": "layer:plugin-system",
+      "name": "Plugin System",
+      "description": "Agent and vertical plugin infrastructure providing skill definitions, slash commands, plugin manifests, and SSOT skill synchronization between vertical source plugins and agent plugin bundles.",
+      "nodeIds": [
+        "config:plugins/agent-plugins/signal-researcher/.claude-plugin/plugin.json",
+        "file:plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
+        "file:plugins/agent-plugins/signal-researcher/skills/factor-research/SKILL.md",
+        "file:plugins/agent-plugins/signal-researcher/skills/quant-statistics/SKILL.md",
+        "file:plugins/agent-plugins/signal-researcher/skills/signal-research/SKILL.md",
+        "config:plugins/agent-plugins/strategy-builder/.claude-plugin/plugin.json",
+        "file:plugins/agent-plugins/strategy-builder/agents/strategy-builder.md",
+        "file:plugins/agent-plugins/strategy-builder/skills/backtest-diagnose/SKILL.md",
+        "file:plugins/agent-plugins/strategy-builder/skills/quant-statistics/SKILL.md",
+        "file:plugins/agent-plugins/strategy-builder/skills/strategy-generate/SKILL.md",
+        "config:plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+        "file:plugins/vertical-plugins/signal-research/commands/factor-research.md",
+        "file:plugins/vertical-plugins/signal-research/commands/signal-research.md",
+        "config:plugins/vertical-plugins/signal-research/hooks/hooks.json",
+        "file:plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+        "file:plugins/vertical-plugins/signal-research/skills/quant-statistics/SKILL.md",
+        "file:plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+        "config:plugins/vertical-plugins/strategy-research/.claude-plugin/plugin.json",
+        "file:plugins/vertical-plugins/strategy-research/commands/backtest-diagnose.md",
+        "file:plugins/vertical-plugins/strategy-research/commands/strategy-generate.md",
+        "config:plugins/vertical-plugins/strategy-research/hooks/hooks.json",
+        "file:plugins/vertical-plugins/strategy-research/skills/backtest-diagnose/SKILL.md",
+        "file:plugins/vertical-plugins/strategy-research/skills/quant-statistics/SKILL.md",
+        "file:plugins/vertical-plugins/strategy-research/skills/strategy-generate/SKILL.md"
+      ]
+    },
+    {
+      "id": "layer:test",
+      "name": "Test Suite",
+      "description": "Unit and integration tests mirroring the src package structure, with deterministic synthetic fixtures for OHLCV and factor panel data to avoid live API dependencies.",
+      "nodeIds": [
+        "file:tests/artifacts/__init__.py",
+        "file:tests/artifacts/test_writer.py",
+        "file:tests/backtest/__init__.py",
+        "file:tests/backtest/test_costs.py",
+        "file:tests/backtest/test_diagnostics.py",
+        "file:tests/conftest.py",
+        "file:tests/data/__init__.py",
+        "file:tests/data/test_akshare_client.py",
+        "file:tests/data/test_akshare_client_integration.py",
+        "file:tests/data/test_normalization.py",
+        "file:tests/data/test_symbols.py",
+        "file:tests/factors/__init__.py",
+        "file:tests/factors/test_ic.py",
+        "file:tests/factors/test_leakage.py",
+        "file:tests/factors/test_quantiles.py",
+        "file:tests/fixtures/build_fixture_data.py",
+        "file:tests/scripts/__init__.py",
+        "file:tests/scripts/test_sync_agent_skills.py",
+        "file:tests/statistics/__init__.py",
+        "file:tests/statistics/test_metrics.py",
+        "file:tests/statistics/test_returns.py",
+        "document:tests/fixtures/data/README.md"
+      ]
+    },
+    {
+      "id": "layer:documentation",
+      "name": "Documentation",
+      "description": "Product requirements, design specifications, implementation plans, and PoL validation materials defining the AIQT agent boundaries, capabilities, and competitive validation strategy.",
+      "nodeIds": [
+        "document:CLAUDE.md",
+        "document:docs/product-management/ai-quant-toolkit-prd-v0.3.md",
+        "document:docs/product-management/ai-quant-toolkit-roadmap-v0.1.md",
+        "document:docs/product-management/ai-quant-toolkit-user-stories-v0.1.md",
+        "document:docs/product-management/validation/aiqt-pol-case-pack-v0.1.md",
+        "document:docs/product-management/validation/aiqt-pol-run-log-template-v0.1.md",
+        "document:docs/product-management/validation/aiqt-pol-scoring-rubric-v0.1.md",
+        "document:docs/superpowers/plans/2026-06-06-ai-quant-toolkit-mvp.md",
+        "document:docs/superpowers/plans/2026-06-07-agent-skill-ssot-sync.md",
+        "document:docs/superpowers/specs/2026-06-06-ai-quant-toolkit-mvp-design.md",
+        "document:docs/superpowers/specs/2026-06-07-agent-skill-ssot-sync-design.md"
+      ]
+    },
+    {
+      "id": "layer:infrastructure",
+      "name": "Infrastructure",
+      "description": "Project build configuration, CI pipeline for agent skill drift detection, skill synchronization script, and development tooling configuration.",
+      "nodeIds": [
+        "config:.gitignore",
+        "config:.mcp.json",
+        "config:pyproject.toml",
+        "file:scripts/sync-agent-skills.py",
+        "pipeline:.github/workflows/sync-agent-skills.yml",
+        "step:.github/workflows/sync-agent-skills.yml:sync-agent-skills"
+      ]
+    }
+  ],
+  "tour": [
+    {
+      "order": 1,
+      "title": "Project Configuration",
+      "description": "Start with the project manifest and Claude instructions. pyproject.toml defines the ai-quant-toolkit package with numpy/pandas dependencies and pytest configuration. CLAUDE.md encodes project-specific rules including the plugin skill SSOT convention.",
+      "nodeIds": [
+        "config:pyproject.toml",
+        "document:CLAUDE.md",
+        "config:.gitignore"
+      ]
+    },
+    {
+      "order": 2,
+      "title": "Computation Primitives",
+      "description": "The core quant toolkit lives in src/ai_quant_toolkit/. The factors package provides IC calculation, quantile construction, and leakage detection. The statistics package offers drawdown analysis, return computation, and performance metrics. These primitives are the foundation that plugin skills reference.",
+      "nodeIds": [
+        "file:src/ai_quant_toolkit/__init__.py",
+        "file:src/ai_quant_toolkit/factors/ic.py",
+        "file:src/ai_quant_toolkit/factors/leakage.py",
+        "file:src/ai_quant_toolkit/factors/quantiles.py",
+        "file:src/ai_quant_toolkit/statistics/drawdown.py",
+        "file:src/ai_quant_toolkit/statistics/metrics.py",
+        "file:src/ai_quant_toolkit/statistics/returns.py"
+      ]
+    },
+    {
+      "order": 3,
+      "title": "Data Access and Backtest",
+      "description": "The data package wraps akshare for A-share market data with normalization and symbol handling. The backtest package provides cost modeling and diagnostic primitives. The artifacts module handles calculation output persistence.",
+      "nodeIds": [
+        "file:src/ai_quant_toolkit/data/akshare_client.py",
+        "file:src/ai_quant_toolkit/data/normalization.py",
+        "file:src/ai_quant_toolkit/backtest/costs.py",
+        "file:src/ai_quant_toolkit/backtest/diagnostics.py",
+        "file:src/ai_quant_toolkit/artifacts/writer.py"
+      ]
+    },
+    {
+      "order": 4,
+      "title": "Plugin Architecture",
+      "description": "The plugin system uses a dual-architecture pattern. vertical-plugins are the skill SSOT \u2014 they define signal-research and strategy-research capabilities with skill definitions and slash commands. agent-plugins define AI agents (signal-researcher, strategy-builder) that declare which vertical skills they use via manifest sections. Agent skills are vendored copies synced from vertical sources.",
+      "nodeIds": [
+        "config:plugins/vertical-plugins/signal-research/.claude-plugin/plugin.json",
+        "config:plugins/vertical-plugins/strategy-research/.claude-plugin/plugin.json",
+        "config:plugins/agent-plugins/signal-researcher/.claude-plugin/plugin.json",
+        "config:plugins/agent-plugins/strategy-builder/.claude-plugin/plugin.json",
+        "file:plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
+        "file:plugins/agent-plugins/strategy-builder/agents/strategy-builder.md"
+      ]
+    },
+    {
+      "order": 5,
+      "title": "SSOT Sync Mechanism",
+      "description": "scripts/sync-agent-skills.py enforces the single source of truth convention. It parses agent manifests, indexes vertical skill directories with tree hashing, validates in preflight before mutation, then atomically replaces agent-bundled skills from vertical sources. CI gates drift via .github/workflows/sync-agent-skills.yml.",
+      "nodeIds": [
+        "file:scripts/sync-agent-skills.py",
+        "pipeline:.github/workflows/sync-agent-skills.yml"
+      ]
+    },
+    {
+      "order": 6,
+      "title": "Test Suite",
+      "description": "Tests mirror the src/ package structure with per-module test files covering factors, statistics, data, backtest, and artifacts. The sync script has its own fixture-based test suite in tests/scripts/ that validates all sync behaviors including failure modes and hash verification.",
+      "nodeIds": [
+        "file:tests/scripts/test_sync_agent_skills.py",
+        "file:tests/conftest.py",
+        "file:tests/factors/test_ic.py",
+        "file:tests/statistics/test_metrics.py",
+        "file:tests/data/test_akshare_client.py"
+      ]
+    },
+    {
+      "order": 7,
+      "title": "Product Documentation",
+      "description": "The docs/ directory contains the product management artifacts: PRD, roadmap, user stories, and validation materials. The superpowers/ subdirectory holds design specs and implementation plans that governed the MVP and SSOT sync feature builds.",
+      "nodeIds": [
+        "document:docs/product-management/ai-quant-toolkit-prd-v0.3.md",
+        "document:docs/product-management/ai-quant-toolkit-roadmap-v0.1.md",
+        "document:docs/superpowers/specs/2026-06-06-ai-quant-toolkit-mvp-design.md",
+        "document:docs/superpowers/specs/2026-06-07-agent-skill-ssot-sync-design.md"
+      ]
+    }
+  ]
+}
