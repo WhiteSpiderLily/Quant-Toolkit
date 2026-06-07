@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import getpass
+import sys
 
 from ai_quant_toolkit.data._credentials import clear_tushare_token, read_tushare_token, write_tushare_token
 
@@ -10,7 +11,7 @@ def maybe_onboard_tushare(*, no_input: bool, token_arg: str | None) -> None:
         write_tushare_token(token_arg)
         return
     existing = read_tushare_token()
-    if no_input:
+    if no_input or not sys.stdin.isatty():
         return
     if existing:
         print("Tushare token already configured.")
