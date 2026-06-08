@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from ai_quant_toolkit.artifacts._store import ArtifactStore
+
+
+def test_create_run_writes_state_and_binds_codex_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CODEX_THREAD_ID", "thread-1")
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+
+    result = store.create_run(title="510300 momentum")
+
+    run_dir = tmp_path / ".aiqt" / "runs" / result["run_id"]
+    assert result["bound_session"] is True
+    assert run_dir.exists()
+    state = json.loads((run_dir / "state.json").read_text(encoding="utf-8"))
+    assert state["status"] == "in_progress"
+    assert state["title"] == "510300 momentum"
+    session_files = list((tmp_path / ".aiqt" / "sessions" / "codex").glob("*.json"))
+    assert len(session_files) == 1
+    cursor = json.loads(session_files[0].read_text(encoding="utf-8"))
+    assert cursor["session_id"] == "thread-1"
+    assert cursor["write_run_id"] == result["run_id"]
+
+
+def test_create_run_without_session_does_not_bind(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CODEX_THREAD_ID", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+
+    result = store.create_run(title=None)
+
+    assert result["bound_session"] is False
+    assert not (tmp_path / ".aiqt" / "sessions").exists()
+
+
+def test_use_run_requires_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CODEX_THREAD_ID", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title=None)
+
+    with pytest.raises(ValueError, match="No session key"):
+        store.use_run(run["run_id"])
+
+
+def test_use_run_updates_session_cursor_even_for_closed_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "session-a")
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title=None)
+    store.close_run(run["run_id"], status="completed", reason="done")
+
+    result = store.use_run(run["run_id"])
+
+    assert result["write_run_id"] == run["run_id"]
+
+
+def test_close_and_reopen_run_change_state_and_events(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="risk check")
+
+    store.close_run(run["run_id"], status="stopped", reason="insufficient data")
+    closed = json.loads((tmp_path / ".aiqt" / "runs" / run["run_id"] / "state.json").read_text(encoding="utf-8"))
+    assert closed["status"] == "stopped"
+    assert closed["closed_at"] is not None
+
+    store.reopen_run(run["run_id"], reason="user provided new data")
+    reopened = json.loads((tmp_path / ".aiqt" / "runs" / run["run_id"] / "state.json").read_text(encoding="utf-8"))
+    assert reopened["status"] == "in_progress"
+    assert reopened["closed_at"] is None
+    events = (tmp_path / ".aiqt" / "runs" / run["run_id"] / "events.jsonl").read_text(encoding="utf-8")
+    assert "run_reopened" in events
+    assert "user provided new data" in events
+
+
+def test_double_close_rejects_closed_run(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="close once")
+    store.close_run(run["run_id"], status="completed", reason="done")
+
+    with pytest.raises(ValueError, match="run is not in_progress"):
+        store.close_run(run["run_id"], status="stopped", reason="second close")
+
+
+def test_reopen_in_progress_rejects_active_run(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="active")
+
+    with pytest.raises(ValueError, match="run is not closed"):
+        store.reopen_run(run["run_id"], reason="already active")
+
+
+def test_resolve_run_id_uses_explicit_then_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CODEX_THREAD_ID", "thread-2")
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    first = store.create_run(title="first")
+    second = store.create_run(title="second")
+
+    assert store.resolve_run_id(first["run_id"]) == first["run_id"]
+    assert store.resolve_run_id(None) == second["run_id"]
+
+
+def test_resolve_run_id_without_session_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CODEX_THREAD_ID", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+
+    with pytest.raises(ValueError, match="--run-id"):
+        store.resolve_run_id(None)

@@ -1,0 +1,172 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+from ai_quant_toolkit.artifacts._paths import (
+    append_event,
+    atomic_write_json,
+    file_sha256,
+    generate_call_id,
+    generate_run_id,
+    last_jsonl_event,
+    safe_filename,
+    safe_slug,
+    session_hash,
+    utc_now,
+)
+
+
+RUN_STATUSES = {"in_progress", "completed", "stopped"}
+CALL_STATUSES = {"in_progress", "completed", "failed"}
+
+
+class ArtifactStore:
+    def __init__(self, root: Path | str) -> None:
+        self.root = Path(root)
+
+    def _runs_dir(self) -> Path:
+        return self.root / "runs"
+
+    def _run_dir(self, run_id: str) -> Path:
+        return self._runs_dir() / run_id
+
+    def _state_path(self, run_id: str) -> Path:
+        return self._run_dir(run_id) / "state.json"
+
+    def _events_path(self, run_id: str) -> Path:
+        return self._run_dir(run_id) / "events.jsonl"
+
+    def _read_state(self, run_id: str) -> dict[str, Any]:
+        path = self._state_path(run_id)
+        if not path.exists():
+            raise ValueError(f"run not found: {run_id}")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def _write_state(self, run_id: str, state: dict[str, Any]) -> None:
+        atomic_write_json(self._state_path(run_id), state)
+
+    def _session_key(self, client: str | None = None, session_id: str | None = None) -> tuple[str, str] | None:
+        if client and session_id:
+            return safe_slug(client, "client"), session_id
+        codex = os.environ.get("CODEX_THREAD_ID")
+        if codex:
+            return "codex", codex
+        claude = os.environ.get("CLAUDE_CODE_SESSION_ID")
+        if claude:
+            return "claude", claude
+        return None
+
+    def _session_path(self, client: str, session_id: str) -> Path:
+        return self.root / "sessions" / client / f"{session_hash(session_id)}.json"
+
+    def _bind_session(self, run_id: str, *, client: str, session_id: str) -> dict[str, Any]:
+        payload = {
+            "schema_version": "0.1",
+            "client": client,
+            "session_id": session_id,
+            "write_run_id": run_id,
+            "updated_at": utc_now(),
+        }
+        atomic_write_json(self._session_path(client, session_id), payload)
+        append_event(
+            self._events_path(run_id),
+            run_id,
+            "session_bound",
+            {"client": client, "session_id": session_id, "write_run_id": run_id},
+        )
+        return payload
+
+    def create_run(
+        self,
+        *,
+        title: str | None,
+        client: str | None = None,
+        session_id: str | None = None,
+    ) -> dict[str, Any]:
+        run_id = generate_run_id()
+        run_dir = self._run_dir(run_id)
+        run_dir.mkdir(parents=True, exist_ok=False)
+        now = utc_now()
+        state = {
+            "schema_version": "0.1",
+            "run_id": run_id,
+            "status": "in_progress",
+            "title": title,
+            "created_at": now,
+            "updated_at": now,
+            "closed_at": None,
+        }
+        self._write_state(run_id, state)
+        append_event(self._events_path(run_id), run_id, "run_created", {"status": "in_progress", "title": title})
+        key = self._session_key(client, session_id)
+        bound = False
+        if key is not None:
+            self._bind_session(run_id, client=key[0], session_id=key[1])
+            bound = True
+        return {"run_id": run_id, "path": str(run_dir), "bound_session": bound}
+
+    def use_run(self, run_id: str, *, client: str | None = None, session_id: str | None = None) -> dict[str, Any]:
+        self._read_state(run_id)
+        key = self._session_key(client, session_id)
+        if key is None:
+            raise ValueError("No session key found. Provide --client and --session-id.")
+        return self._bind_session(run_id, client=key[0], session_id=key[1])
+
+    def resolve_run_id(
+        self,
+        run_id: str | None,
+        *,
+        client: str | None = None,
+        session_id: str | None = None,
+    ) -> str:
+        if run_id:
+            self._read_state(run_id)
+            return run_id
+        key = self._session_key(client, session_id)
+        if key is None:
+            raise ValueError("No session cursor found. Provide --run-id.")
+        cursor_path = self._session_path(key[0], key[1])
+        if not cursor_path.exists():
+            raise ValueError("No session cursor found. Provide --run-id.")
+        cursor = json.loads(cursor_path.read_text(encoding="utf-8"))
+        resolved = str(cursor["write_run_id"])
+        self._read_state(resolved)
+        return resolved
+
+    def close_run(self, run_id: str, *, status: str, reason: str) -> dict[str, Any]:
+        if status not in {"completed", "stopped"}:
+            raise ValueError("run close status must be completed or stopped")
+        state = self._read_state(run_id)
+        if state["status"] != "in_progress":
+            raise ValueError(f"run is not in_progress: {run_id}")
+        now = utc_now()
+        state["status"] = status
+        state["updated_at"] = now
+        state["closed_at"] = now
+        self._write_state(run_id, state)
+        append_event(self._events_path(run_id), run_id, "run_closed", {"status": status, "reason": reason})
+        return state
+
+    def reopen_run(self, run_id: str, *, reason: str) -> dict[str, Any]:
+        state = self._read_state(run_id)
+        if state["status"] not in {"completed", "stopped"}:
+            raise ValueError(f"run is not closed: {run_id}")
+        now = utc_now()
+        state["status"] = "in_progress"
+        state["updated_at"] = now
+        state["closed_at"] = None
+        self._write_state(run_id, state)
+        append_event(self._events_path(run_id), run_id, "run_reopened", {"reason": reason})
+        return state
+
+    def rename_run(self, run_id: str, *, title: str | None) -> dict[str, Any]:
+        state = self._read_state(run_id)
+        old_title = state.get("title")
+        state["title"] = title
+        state["updated_at"] = utc_now()
+        self._write_state(run_id, state)
+        append_event(self._events_path(run_id), run_id, "run_renamed", {"old_title": old_title, "new_title": title})
+        return state
