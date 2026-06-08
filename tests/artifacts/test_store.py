@@ -111,3 +111,29 @@ def test_resolve_run_id_without_session_fails(tmp_path: Path, monkeypatch: pytes
 
     with pytest.raises(ValueError, match="--run-id"):
         store.resolve_run_id(None)
+
+
+def test_list_runs_includes_last_activity_at(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="list me")
+
+    rows = store.list_runs()
+
+    assert len(rows) == 1
+    assert rows[0]["run_id"] == run["run_id"]
+    assert rows[0]["title"] == "list me"
+    assert rows[0]["last_activity_at"] is not None
+
+
+def test_show_run_returns_state_and_agents(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="show me")
+    agent_dir = tmp_path / ".aiqt" / "runs" / run["run_id"] / "signal-researcher"
+    agent_dir.mkdir(parents=True)
+    (agent_dir / "signal-researcher-summary.md").write_text("# Summary\n", encoding="utf-8")
+
+    data = store.show_run(run["run_id"])
+
+    assert data["run_id"] == run["run_id"]
+    assert data["state"]["title"] == "show me"
+    assert data["agents"] == ["signal-researcher"]

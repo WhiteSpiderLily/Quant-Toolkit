@@ -170,3 +170,41 @@ class ArtifactStore:
         self._write_state(run_id, state)
         append_event(self._events_path(run_id), run_id, "run_renamed", {"old_title": old_title, "new_title": title})
         return state
+
+    def _last_activity_at(self, run_id: str, state: dict[str, Any]) -> str | None:
+        event = last_jsonl_event(self._events_path(run_id))
+        if event is not None:
+            return str(event["ts"])
+        return state.get("updated_at")
+
+    def list_runs(self) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        runs_dir = self._runs_dir()
+        if not runs_dir.exists():
+            return []
+        for state_path in runs_dir.glob("*/state.json"):
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            run_id = str(state["run_id"])
+            rows.append(
+                {
+                    "run_id": run_id,
+                    "path": str(state_path.parent),
+                    "status": state["status"],
+                    "title": state.get("title"),
+                    "created_at": state["created_at"],
+                    "updated_at": state["updated_at"],
+                    "closed_at": state.get("closed_at"),
+                    "last_activity_at": self._last_activity_at(run_id, state),
+                }
+            )
+        rows.sort(key=lambda row: row.get("last_activity_at") or "", reverse=True)
+        return rows
+
+    def show_run(self, run_id: str) -> dict[str, Any]:
+        state = self._read_state(run_id)
+        run_dir = self._run_dir(run_id)
+        agents = []
+        for child in sorted(run_dir.iterdir(), key=lambda item: item.name):
+            if child.is_dir() and (child / f"{child.name}-summary.md").exists():
+                agents.append(child.name)
+        return {"run_id": run_id, "path": str(run_dir), "state": state, "agents": agents}
