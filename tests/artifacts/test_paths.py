@@ -15,6 +15,7 @@ from ai_quant_toolkit.artifacts._paths import (
     resolve_artifact_root,
     safe_filename,
     safe_slug,
+    session_hash,
 )
 
 
@@ -76,6 +77,14 @@ def test_atomic_write_json_and_file_hash(tmp_path: Path) -> None:
     atomic_write_json(path, {"status": "in_progress"})
     assert json.loads(path.read_text(encoding="utf-8")) == {"status": "in_progress"}
     assert len(file_sha256(path)) == 64
+
+
+def test_session_hash_is_deterministic_16_hex() -> None:
+    h1 = session_hash("340e107b-2cd3-4c7e-9948-4facd5b4d12c")
+    h2 = session_hash("340e107b-2cd3-4c7e-9948-4facd5b4d12c")
+    assert h1 == h2
+    assert len(h1) == 16
+    assert all(c in "0123456789abcdef" for c in h1)
 
 
 def test_append_event_and_tail_last_event(tmp_path: Path) -> None:
