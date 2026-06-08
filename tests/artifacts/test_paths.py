@@ -45,6 +45,44 @@ def test_resolve_artifact_root_requires_existing_root_for_write(tmp_path: Path) 
         resolve_artifact_root(cwd=tmp_path, explicit_root=None, for_run_create=False)
 
 
+def test_resolve_artifact_root_create_mode_skips_home_aiqt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # repo is inside fake home so the parent walk encounters home/.aiqt
+    home = tmp_path / "home"
+    repo = home / "projects" / "myrepo"
+    (home / ".aiqt").mkdir(parents=True)
+    repo.mkdir(parents=True)
+    monkeypatch.setattr(Path, "home", lambda: home)
+
+    root = resolve_artifact_root(cwd=repo, explicit_root=None, for_run_create=True)
+
+    assert root == repo / ".aiqt"
+
+
+def test_resolve_artifact_root_write_mode_skips_home_aiqt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    home = tmp_path / "home"
+    repo = home / "projects" / "myrepo"
+    (home / ".aiqt").mkdir(parents=True)
+    repo.mkdir(parents=True)
+    monkeypatch.setattr(Path, "home", lambda: home)
+
+    with pytest.raises(ValueError, match="No project-local .aiqt directory found"):
+        resolve_artifact_root(cwd=repo, explicit_root=None, for_run_create=False)
+
+
+def test_resolve_artifact_root_prefers_project_aiqt_over_home_aiqt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    repo = home / "projects" / "myrepo"
+    (home / ".aiqt").mkdir(parents=True)
+    (repo / ".aiqt").mkdir(parents=True)
+    monkeypatch.setattr(Path, "home", lambda: home)
+
+    root = resolve_artifact_root(cwd=repo, explicit_root=None, for_run_create=False)
+
+    assert root == repo / ".aiqt"
+
+
 @pytest.mark.parametrize("value", ["signal-researcher", "strategy-builder", "risk-1"])
 def test_safe_slug_accepts_kebab_case(value: str) -> None:
     assert safe_slug(value, "agent") == value
