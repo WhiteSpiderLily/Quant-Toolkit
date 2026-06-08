@@ -55,9 +55,10 @@ def resolve_artifact_root(
         return Path(explicit_root).expanduser().resolve() / ".aiqt"
 
     current = (cwd or Path.cwd()).resolve()
+    home = Path.home().resolve()
     for candidate in (current, *current.parents):
         aiqt = candidate / ".aiqt"
-        if aiqt.exists() and aiqt.is_dir():
+        if aiqt.exists() and aiqt.is_dir() and candidate != home:
             return aiqt
 
     if for_run_create:
