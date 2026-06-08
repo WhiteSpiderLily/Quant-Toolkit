@@ -317,3 +317,90 @@ class ArtifactStore:
     def show_call(self, run_id: str, *, agent: str, skill: str, call_id: str) -> dict[str, Any]:
         manifest = self._read_manifest(run_id, agent, skill, call_id)
         return {"run_id": run_id, "path": str(self._call_dir(run_id, agent, skill, call_id)), "manifest": manifest}
+
+    def _upsert_manifest_entry(self, manifest: dict[str, Any], key: str, entry: dict[str, Any]) -> None:
+        rows = [row for row in manifest[key] if row["path"] != entry["path"]]
+        rows.append(entry)
+        rows.sort(key=lambda row: row["path"])
+        manifest[key] = rows
+
+    def write_call_file(
+        self,
+        run_id: str,
+        *,
+        agent: str,
+        skill: str,
+        call_id: str,
+        kind: str,
+        name: str,
+        content: str,
+        overwrite: bool,
+    ) -> dict[str, Any]:
+        if kind not in {"artifacts", "code"}:
+            raise ValueError("kind must be artifacts or code")
+        self._ensure_writable_run(run_id)
+        filename = safe_filename(name)
+        manifest = self._read_manifest(run_id, agent, skill, call_id)
+        call_dir = self._call_dir(run_id, agent, skill, call_id)
+        target = call_dir / kind / filename
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists() and not overwrite:
+            raise FileExistsError(f"file exists: {target}")
+        target.write_text(content, encoding="utf-8")
+        entry = {"path": f"{kind}/{filename}", "sha256": file_sha256(target), "size_bytes": target.stat().st_size}
+        self._upsert_manifest_entry(manifest, kind, entry)
+        self._write_manifest(run_id, manifest)
+        event_type = "artifact_written" if kind == "artifacts" else "code_written"
+        append_event(
+            self._events_path(run_id),
+            run_id,
+            event_type,
+            {
+                "agent": manifest["agent"],
+                "skill": manifest["skill"],
+                "call_id": call_id,
+                "path": entry["path"],
+                "sha256": entry["sha256"],
+                "size_bytes": entry["size_bytes"],
+                "overwrite": overwrite,
+            },
+        )
+        return entry
+
+    def append_log(
+        self,
+        run_id: str,
+        *,
+        agent: str,
+        skill: str,
+        call_id: str,
+        stream: str,
+        content: str,
+    ) -> dict[str, Any]:
+        if stream not in {"stdout", "stderr"}:
+            raise ValueError("stream must be stdout or stderr")
+        self._ensure_writable_run(run_id)
+        manifest = self._read_manifest(run_id, agent, skill, call_id)
+        call_dir = self._call_dir(run_id, agent, skill, call_id)
+        target = call_dir / "logs" / f"{stream}.txt"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as handle:
+            handle.write(content)
+            handle.flush()
+        entry = {"path": f"logs/{stream}.txt", "size_bytes": target.stat().st_size}
+        self._upsert_manifest_entry(manifest, "logs", entry)
+        self._write_manifest(run_id, manifest)
+        append_event(
+            self._events_path(run_id),
+            run_id,
+            "log_appended",
+            {
+                "agent": manifest["agent"],
+                "skill": manifest["skill"],
+                "call_id": call_id,
+                "stream": stream,
+                "path": entry["path"],
+                "size_bytes": entry["size_bytes"],
+            },
+        )
+        return entry

@@ -198,3 +198,73 @@ def test_show_call_returns_manifest(tmp_path: Path) -> None:
 
     assert data["manifest"]["call_id"] == call["call_id"]
     assert data["path"].endswith(call["call_id"])
+
+
+def test_write_artifact_rejects_overwrite_and_records_manifest(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="artifact")
+    call = store.create_call(run["run_id"], agent="signal-researcher", skill="factor-research")
+
+    first = store.write_call_file(
+        run["run_id"],
+        agent="signal-researcher",
+        skill="factor-research",
+        call_id=call["call_id"],
+        kind="artifacts",
+        name="metrics.csv",
+        content="x,y\n1,2\n",
+        overwrite=False,
+    )
+    with pytest.raises(FileExistsError):
+        store.write_call_file(
+            run["run_id"],
+            agent="signal-researcher",
+            skill="factor-research",
+            call_id=call["call_id"],
+            kind="artifacts",
+            name="metrics.csv",
+            content="x,y\n3,4\n",
+            overwrite=False,
+        )
+
+    assert first["path"] == "artifacts/metrics.csv"
+    manifest = store.show_call(run["run_id"], agent="signal-researcher", skill="factor-research", call_id=call["call_id"])["manifest"]
+    assert manifest["artifacts"][0]["path"] == "artifacts/metrics.csv"
+
+
+def test_write_code_and_append_logs(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="code")
+    call = store.create_call(run["run_id"], agent="strategy-builder", skill="backtest-diagnose")
+
+    code = store.write_call_file(
+        run["run_id"],
+        agent="strategy-builder",
+        skill="backtest-diagnose",
+        call_id=call["call_id"],
+        kind="code",
+        name="backtest.py",
+        content="print('ok')\n",
+        overwrite=False,
+    )
+    out = store.append_log(
+        run["run_id"],
+        agent="strategy-builder",
+        skill="backtest-diagnose",
+        call_id=call["call_id"],
+        stream="stdout",
+        content="first\n",
+    )
+    store.append_log(
+        run["run_id"],
+        agent="strategy-builder",
+        skill="backtest-diagnose",
+        call_id=call["call_id"],
+        stream="stdout",
+        content="second\n",
+    )
+
+    assert code["path"] == "code/backtest.py"
+    assert out["path"] == "logs/stdout.txt"
+    log_path = tmp_path / ".aiqt" / "runs" / run["run_id"] / "strategy-builder" / "backtest-diagnose" / call["call_id"] / "logs" / "stdout.txt"
+    assert log_path.read_text(encoding="utf-8") == "first\nsecond\n"
