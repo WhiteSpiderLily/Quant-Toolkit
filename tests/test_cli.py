@@ -88,3 +88,9 @@ def test_data_source_is_accepted_install_bundle(tmp_path, monkeypatch) -> None:
 
     result = cli.main(["install", "--platform", "codex", "--bundle", "data-source", "--dry-run", "--no-input"])
     assert result == 0
+
+
+def test_artifact_command_is_registered() -> None:
+    result = run_cli("artifact", "--help")
+    assert result.returncode == 0
+    assert "run" in result.stdout
