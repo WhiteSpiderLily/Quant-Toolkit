@@ -10,10 +10,16 @@
 claude --version
 ```
 
-2. 在当前项目环境安装 AIQT。需要数据源能力时安装 `data` extra：
+2. 在当前项目环境安装 AIQT。需要常用数据源能力时安装 `data` extra：
 
 ```bash
 python -m pip install -e ".[data]"
+```
+
+`data` extra 不安装 `mootdx`，因为当前 `mootdx` 依赖 `httpx<0.26`，会与 MCP / FastMCP 常用的 `httpx>=0.28` 冲突。确实需要 `mootdx` 时，建议在隔离环境安装：
+
+```bash
+python -m pip install -e ".[mootdx]"
 ```
 
 3. 可选：先检查 AIQT 运行状态：
@@ -36,6 +42,7 @@ python -m ai_quant_toolkit doctor --json
 
 ```bash
 python -m ai_quant_toolkit install --platform claude-code --bundle signal-researcher --scope user
+python -m ai_quant_toolkit install --platform claude-code --bundle strategy-builder --scope user
 ```
 
 安装到当前项目：
