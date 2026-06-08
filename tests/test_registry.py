@@ -5,6 +5,16 @@ import importlib
 from ai_quant_toolkit._registry import REGISTRY, primitives_as_dicts
 
 
+def test_registry_exposes_all_documented_research_primitives() -> None:
+    entries = {(entry.module, entry.name) for entry in REGISTRY}
+    assert {
+        ("ai_quant_toolkit.statistics.returns", "simple_returns"),
+        ("ai_quant_toolkit.statistics.returns", "forward_returns"),
+        ("ai_quant_toolkit.statistics.returns", "cumulative_returns"),
+        ("ai_quant_toolkit.statistics.drawdown", "drawdown_series"),
+    } <= entries
+
+
 def test_every_registry_entry_importable_callable_and_documented() -> None:
     assert REGISTRY
     for entry in REGISTRY:

@@ -11,6 +11,10 @@ class PrimitiveEntry(NamedTuple):
 
 
 REGISTRY: list[PrimitiveEntry] = [
+    PrimitiveEntry("ai_quant_toolkit.statistics.returns", "simple_returns"),
+    PrimitiveEntry("ai_quant_toolkit.statistics.returns", "forward_returns"),
+    PrimitiveEntry("ai_quant_toolkit.statistics.returns", "cumulative_returns"),
+    PrimitiveEntry("ai_quant_toolkit.statistics.drawdown", "drawdown_series"),
     PrimitiveEntry("ai_quant_toolkit.factors.ic", "compute_ic_series"),
     PrimitiveEntry("ai_quant_toolkit.factors.ic", "ic_summary"),
     PrimitiveEntry("ai_quant_toolkit.factors.quantiles", "quantile_returns"),

@@ -33,6 +33,7 @@ def write_probe_cache(data: dict[str, object]) -> None:
     path = provider_cache_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.chmod(path, 0o600)
 
 
 def _cache_stale(cache: dict[str, object]) -> bool:

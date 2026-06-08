@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import stat
 from datetime import datetime, timedelta, timezone
 
 from ai_quant_toolkit.data._probe import data_doctor_status, provider_cache_path, read_probe_cache, run_probe, write_probe_cache
@@ -31,6 +32,19 @@ def test_probe_cache_stale_keeps_last_working_values(tmp_path, monkeypatch) -> N
     assert status["probe_cache_stale"] is True
     assert status["data_providers"]["akshare"]["working"] == {"stock_zh_a_hist": False}
     assert read_probe_cache()["providers"]["akshare"]["working"]["stock_zh_a_hist"] is False
+
+
+def test_probe_cache_is_written_with_owner_only_permissions(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("AIQT_HOME", str(tmp_path / "aiqt"))
+    write_probe_cache(
+        {
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "ttl_seconds": 3600,
+            "providers": {},
+        }
+    )
+
+    assert stat.S_IMODE(provider_cache_path().stat().st_mode) == 0o600
 
 
 def test_run_probe_records_partial_failures(monkeypatch) -> None:

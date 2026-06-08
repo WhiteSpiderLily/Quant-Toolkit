@@ -53,7 +53,16 @@ def generate_marketplace(aiqt_home: Path, scope: str) -> Path:
         plugins.append({"name": bundle.plugin_name, "source": f"./plugins/{bundle.plugin_name}"})
     (marketplace / ".claude-plugin").mkdir(parents=True, exist_ok=True)
     (marketplace / ".claude-plugin" / "marketplace.json").write_text(
-        json.dumps({"name": MARKETPLACE_NAME, "plugins": plugins}, indent=2, sort_keys=True) + "\n",
+        json.dumps(
+            {
+                "name": MARKETPLACE_NAME,
+                "owner": {"name": "AI Quant Toolkit"},
+                "plugins": plugins,
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
         encoding="utf-8",
     )
     return marketplace
@@ -63,6 +72,7 @@ def command_strings(marketplace: Path, bundle: str, scope: str) -> list[list[str
     plugin_name = load_bundle(bundle).plugin_name
     return [
         ["claude", "plugin", "marketplace", "add", str(marketplace)],
+        ["claude", "plugin", "marketplace", "update", MARKETPLACE_NAME],
         ["claude", "plugin", "install", f"{plugin_name}@{MARKETPLACE_NAME}", "-s", scope],
     ]
 
