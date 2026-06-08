@@ -1,0 +1,143 @@
+# AIQT Artifact Root And Skill Finalization Fix Design
+
+## Status
+
+Approved design pending implementation planning.
+
+## Context
+
+The artifact storage MVP correctly added run directories, session cursors, skill call manifests,
+generated artifacts, code, logs, and agent summaries. Testing with installed Claude Code agents
+exposed two implementation gaps:
+
+- `resolve_artifact_root()` walks upward from the repository and can incorrectly select
+  `Path.home()/.aiqt`, which is AIQT's global runtime home, not the project artifact root.
+- Skill Artifact Protocol docs stop after writing artifacts, code, and logs. They do not instruct
+  agents to mark calls completed or failed, and they do not require agent summaries to be written.
+
+The old test runs written to `~/.aiqt/runs/` will not be migrated. They can be deleted manually.
+
+## Goals
+
+- Ensure `artifact run create` in a project creates or uses project-local `.aiqt/`, not global
+  `~/.aiqt/`.
+- Ensure artifact-producing skills document the required finalization flow:
+  `call complete` or `call fail`, then `agent write-summary`.
+- Keep the fix small. Do not add new CLI commands.
+
+## Non-Goals
+
+- No migration for existing misplaced runs.
+- No automatic recent-run fallback.
+- No new `call finalize` command.
+- No changes to run/session/call storage semantics beyond root resolution.
+
+## Root Resolution Fix
+
+`resolve_artifact_root()` keeps the existing priority order:
+
+1. If `--root <path>` is provided, return `<path>/.aiqt`.
+2. Otherwise walk upward from the current working directory and use an existing ancestor `.aiqt/`.
+3. If no project `.aiqt/` exists and this is `run create`, return `cwd/.aiqt`.
+4. If no project `.aiqt/` exists and this is any other write/read operation, fail with the existing
+   "No project-local .aiqt directory found" error.
+
+The change is that the upward walk skips `Path.home()/.aiqt`:
+
+```python
+if aiqt.exists() and aiqt.is_dir() and candidate != Path.home():
+    return aiqt
+```
+
+This is intentionally path-based for MVP. AIQT architecture already defines `~/.aiqt` as global
+runtime home for config, marketplace, credentials, cache, and Python path. A project artifact root
+must live below the user's project, not at the home directory itself.
+
+## Skill Artifact Protocol Fix
+
+Only the skill SSOT files under `plugins/vertical-plugins/*/skills/*/SKILL.md` are edited directly.
+After editing, `python3 scripts/build-bundles.py` regenerates:
+
+- `plugins/agent-plugins/*/skills/*`
+- `src/ai_quant_toolkit/bundles/*`
+
+Generated files are included in the PR because installed Claude Code skills consume generated bundle
+content. Without committing generated content, the installed skill protocol remains stale.
+
+Each artifact-producing skill's Artifact Protocol must state:
+
+- `AGENT` is the current agent slug, such as `signal-researcher` or `strategy-builder`.
+- `AGENT` is not the source vertical/plugin name, such as `data-source`.
+- `SKILL` is the invoked skill slug.
+- First try `artifact call create`.
+- If `call create` fails because there is no session cursor or no project-local `.aiqt/`, run
+  `artifact run create --title "<title>"` and retry `call create`.
+- The title is a short current-task title. If uncertain, use `"<agent> <skill> work"`.
+- On success, run `artifact call complete`.
+- On failure, run `artifact call fail`.
+- After call finalization, run `artifact agent write-summary`.
+
+The required success shape is:
+
+```bash
+python -m ai_quant_toolkit artifact call complete --agent "$AGENT" --skill "$SKILL" --call-id "$CALL_ID" --json
+python -m ai_quant_toolkit artifact agent write-summary --agent "$AGENT" --status completed --content "$SUMMARY_MD" --json
+```
+
+The required failure shape is:
+
+```bash
+python -m ai_quant_toolkit artifact call fail --agent "$AGENT" --skill "$SKILL" --call-id "$CALL_ID" --json
+python -m ai_quant_toolkit artifact agent write-summary --agent "$AGENT" --status stopped --content "$SUMMARY_MD" --json
+```
+
+Agent summaries are overwritten on each write. This is intentional. The summary is the agent-level
+handoff for the current run, not a per-call log. When an agent has multiple completed calls in a run,
+the next summary should synthesize the current run's completed evidence. Per-call details remain in
+manifests, artifacts, code, logs, and events.
+
+## Files
+
+Code and tests:
+
+- `src/ai_quant_toolkit/artifacts/_paths.py`
+- `tests/artifacts/test_paths.py`
+
+Skill SSOT:
+
+- `plugins/vertical-plugins/data-source/skills/data-access/SKILL.md`
+- `plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md`
+- `plugins/vertical-plugins/signal-research/skills/quant-statistics/SKILL.md`
+- `plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md`
+- `plugins/vertical-plugins/strategy-research/skills/backtest-diagnose/SKILL.md`
+- `plugins/vertical-plugins/strategy-research/skills/strategy-generate/SKILL.md`
+
+Generated by `python3 scripts/build-bundles.py`:
+
+- `plugins/agent-plugins/*/skills/*`
+- `src/ai_quant_toolkit/bundles/*`
+
+## Tests
+
+Add root resolver tests:
+
+- With `home/.aiqt` present and `repo/.aiqt` absent:
+  - `resolve_artifact_root(cwd=repo, for_run_create=True)` returns `repo/.aiqt`.
+  - `resolve_artifact_root(cwd=repo, for_run_create=False)` raises.
+- With both `home/.aiqt` and `repo/.aiqt` present:
+  - resolver returns `repo/.aiqt`.
+
+Run:
+
+```bash
+rtk pytest tests/artifacts/test_paths.py tests/artifacts/test_artifact_cli.py tests/artifacts/test_store.py -q
+python3 scripts/build-bundles.py
+rtk rg "call complete" plugins/vertical-plugins plugins/agent-plugins src/ai_quant_toolkit/bundles
+```
+
+Manual smoke:
+
+1. Ensure the repository has no `.aiqt/`.
+2. Ensure `~/.aiqt/` exists.
+3. From the repository root, run `python -m ai_quant_toolkit artifact run create --title smoke --json`.
+4. Verify the new run is under the repository `.aiqt/runs/`, not `~/.aiqt/runs/`.
