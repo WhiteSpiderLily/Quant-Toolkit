@@ -199,8 +199,6 @@ def generate_call_id() -> str:
 def safe_slug(value: str, label: str) -> str:
     if not SLUG_RE.fullmatch(value):
         raise ValueError(f"{label} must be lowercase kebab-case, 1-64 chars, with no path separators")
-    if "." in value or "/" in value or "\\" in value or ".." in value:
-        raise ValueError(f"{label} must not contain path components")
     return value
 
 
@@ -394,6 +392,23 @@ def test_close_and_reopen_run_change_state_and_events(tmp_path: Path) -> None:
     assert "user provided new data" in events
 
 
+def test_double_close_rejects_closed_run(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="close once")
+    store.close_run(run["run_id"], status="completed", reason="done")
+
+    with pytest.raises(ValueError, match="run is not in_progress"):
+        store.close_run(run["run_id"], status="stopped", reason="second close")
+
+
+def test_reopen_in_progress_rejects_active_run(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="active")
+
+    with pytest.raises(ValueError, match="run is not closed"):
+        store.reopen_run(run["run_id"], reason="already active")
+
+
 def test_resolve_run_id_uses_explicit_then_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CODEX_THREAD_ID", "thread-2")
     store = ArtifactStore(root=tmp_path / ".aiqt")
@@ -570,6 +585,8 @@ class ArtifactStore:
         if status not in {"completed", "stopped"}:
             raise ValueError("run close status must be completed or stopped")
         state = self._read_state(run_id)
+        if state["status"] != "in_progress":
+            raise ValueError(f"run is not in_progress: {run_id}")
         now = utc_now()
         state["status"] = status
         state["updated_at"] = now
@@ -580,6 +597,8 @@ class ArtifactStore:
 
     def reopen_run(self, run_id: str, *, reason: str) -> dict[str, Any]:
         state = self._read_state(run_id)
+        if state["status"] not in {"completed", "stopped"}:
+            raise ValueError(f"run is not closed: {run_id}")
         now = utc_now()
         state["status"] = "in_progress"
         state["updated_at"] = now
@@ -1305,6 +1324,61 @@ def test_artifact_call_roundtrip_cli(tmp_path: Path, capsys, monkeypatch) -> Non
     ) == 0
     artifact_out = json.loads(capsys.readouterr().out)
     assert artifact_out["path"] == "artifacts/metrics.csv"
+
+
+def test_artifact_call_complete_uses_session_cursor(tmp_path: Path, capsys, monkeypatch) -> None:
+    monkeypatch.setenv("CODEX_THREAD_ID", "thread-complete")
+    assert cli.main(["artifact", "--root", str(tmp_path), "run", "create", "--title", "complete", "--json"]) == 0
+    run_id = json.loads(capsys.readouterr().out)["run_id"]
+    assert cli.main(
+        [
+            "artifact",
+            "--root",
+            str(tmp_path),
+            "call",
+            "create",
+            "--agent",
+            "signal-researcher",
+            "--skill",
+            "factor-research",
+            "--json",
+        ]
+    ) == 0
+    call_id = json.loads(capsys.readouterr().out)["call_id"]
+
+    result = cli.main(
+        [
+            "artifact",
+            "--root",
+            str(tmp_path),
+            "call",
+            "complete",
+            "--agent",
+            "signal-researcher",
+            "--skill",
+            "factor-research",
+            "--call-id",
+            call_id,
+            "--json",
+        ]
+    )
+
+    completed = json.loads(capsys.readouterr().out)
+    assert result == 0
+    assert completed["status"] == "completed"
+    manifest = json.loads(
+        (
+            tmp_path
+            / ".aiqt"
+            / "runs"
+            / run_id
+            / "signal-researcher"
+            / "factor-research"
+            / call_id
+            / "manifest.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert manifest["status"] == "completed"
 ```
 
 Append to `tests/test_cli.py`:
@@ -1510,7 +1584,9 @@ def cmd_call_append_log(args: argparse.Namespace) -> int:
 
 def cmd_call_complete(args: argparse.Namespace) -> int:
     try:
-        result = _store(args).complete_call(args.run_id, agent=args.agent, skill=args.skill, call_id=args.call_id)
+        store = _store(args)
+        run_id = store.resolve_run_id(args.run_id, client=args.client, session_id=args.session_id)
+        result = store.complete_call(run_id, agent=args.agent, skill=args.skill, call_id=args.call_id)
         _print(result, as_json=args.json)
         return 0
     except Exception as exc:
@@ -1519,7 +1595,9 @@ def cmd_call_complete(args: argparse.Namespace) -> int:
 
 def cmd_call_fail(args: argparse.Namespace) -> int:
     try:
-        result = _store(args).fail_call(args.run_id, agent=args.agent, skill=args.skill, call_id=args.call_id)
+        store = _store(args)
+        run_id = store.resolve_run_id(args.run_id, client=args.client, session_id=args.session_id)
+        result = store.fail_call(run_id, agent=args.agent, skill=args.skill, call_id=args.call_id)
         _print(result, as_json=args.json)
         return 0
     except Exception as exc:
@@ -1654,12 +1732,14 @@ def add_artifact_parser(subparsers: argparse._SubParsersAction[argparse.Argument
     append_log.set_defaults(func=cmd_call_append_log)
 
     complete = call_sub.add_parser("complete")
-    _add_call_identity(complete, require_run=True)
+    _add_call_identity(complete, require_run=False)
+    _add_session(complete)
     _add_common(complete)
     complete.set_defaults(func=cmd_call_complete)
 
     fail = call_sub.add_parser("fail")
-    _add_call_identity(fail, require_run=True)
+    _add_call_identity(fail, require_run=False)
+    _add_session(fail)
     _add_common(fail)
     fail.set_defaults(func=cmd_call_fail)
 
