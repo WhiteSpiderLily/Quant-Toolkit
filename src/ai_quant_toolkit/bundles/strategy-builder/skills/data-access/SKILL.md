@@ -5,7 +5,7 @@ description: Access AIQT-supported OHLCV data sources, inspect provider status, 
 
 # Data Access
 
-Use this skill when a Signal Researcher or Strategy Builder task needs market data.
+Use this skill when a research task needs market data.
 
 Rules:
 
@@ -43,12 +43,12 @@ Fetch daily OHLCV:
 - `assets/mootdx.md`
 ## Artifact Protocol
 
-When this skill generates evidence, write it into the current agent's AIQT run. Set `AGENT` to the
-current agent slug, not this skill's source vertical/plugin name. Examples: `signal-researcher` or
-`strategy-builder`. Set `SKILL` to this skill slug.
+When this skill generates evidence, write it into the current subagent's AIQT run. Set `AGENT` to
+the current subagent slug (e.g. `signal-research-executor`, `strategy-build-executor` for research
+evidence; reviewer artifacts take the reviewer subagent slug). Set `SKILL` to this skill slug.
 
 ```bash
-AGENT=current-agent-slug
+AGENT=current-subagent-slug
 SKILL=data-access
 ```
 
