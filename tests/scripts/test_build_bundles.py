@@ -153,3 +153,150 @@ def test_build_bundles_fails_for_duplicate_skill_names_with_different_content(tm
 
     assert result.returncode != 0
     assert "conflicting vertical skill 'data-access'" in result.stderr
+
+
+def test_build_bundles_allows_reviewer_agent_without_manifest(tmp_path: Path) -> None:
+    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    write(tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md", "signal\n")
+    write(tmp_path / "plugins/vertical-plugins/signal-research/skills/data-access/SKILL.md", "data\n")
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
+        "## Skills this agent uses\n\n`signal-research` · `data-access`\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-reviewer.md",
+        "Reviewer without skill manifest\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    bundle = tmp_path / "src/ai_quant_toolkit/bundles/signal-researcher"
+    manifest = json.loads((bundle / "bundle.json").read_text(encoding="utf-8"))
+    assert manifest["agents"] == [
+        "agents/signal-research-executor.md",
+        "agents/signal-research-reviewer.md",
+    ]
+    assert manifest["skills"] == [
+        "skills/signal-research/SKILL.md",
+        "skills/data-access/SKILL.md",
+    ]
+    assert (bundle / "agents/signal-research-executor.md").exists()
+    assert (bundle / "agents/signal-research-reviewer.md").exists()
+    assert (tmp_path / "plugins/agent-plugins/signal-researcher/skills/signal-research/SKILL.md").exists()
+    assert (tmp_path / "plugins/agent-plugins/signal-researcher/skills/data-access/SKILL.md").exists()
+
+
+def test_build_bundles_fails_when_vertical_skill_declares_agent_protocol(tmp_path: Path) -> None:
+    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+        "Agent protocol: `plugins/agent-plugins/signal-researcher/`\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
+        "## Skills this agent uses\n\n`signal-research`\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert "vertical skill authoring violation" in result.stderr
+    assert "Agent protocol:" in result.stderr
+
+
+def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_slug(tmp_path: Path) -> None:
+    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+        "Examples: `signal-researcher`\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
+        "## Skills this agent uses\n\n`signal-research`\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert "hardcoded agent plugin name 'signal-researcher'" in result.stderr
+
+
+def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_display_name(tmp_path: Path) -> None:
+    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    write(
+        tmp_path / "plugins/vertical-plugins/data-source/skills/data-access/SKILL.md",
+        "Use this skill when a Signal Researcher task needs market data.\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
+        "## Skills this agent uses\n\n`data-access`\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert "hardcoded agent plugin name 'Signal Researcher'" in result.stderr
+
+
+def test_build_bundles_fails_when_vertical_skill_calls_another_skill(tmp_path: Path) -> None:
+    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+        "Run `factor-research` before writing the signal report.\n",
+    )
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+        "factor\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
+        "## Skills this agent uses\n\n`signal-research` · `factor-research`\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert "hardcoded dependency on skill 'factor-research'" in result.stderr
+
+
+def test_build_bundles_fails_when_vertical_skill_links_another_skill_file(tmp_path: Path) -> None:
+    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+        "See `plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md`.\n",
+    )
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+        "factor\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
+        "## Skills this agent uses\n\n`signal-research` · `factor-research`\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert "hardcoded dependency on skill 'factor-research'" in result.stderr
+
+
+def test_build_bundles_fails_when_vertical_skill_declares_skill_dependency_heading(tmp_path: Path) -> None:
+    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+        "## Depends on skills\n\n`factor-research`\n",
+    )
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
+        "factor\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
+        "## Skills this agent uses\n\n`signal-research` · `factor-research`\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert "## Depends on skills" in result.stderr
