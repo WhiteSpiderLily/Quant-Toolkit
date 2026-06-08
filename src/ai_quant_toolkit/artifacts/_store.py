@@ -303,6 +303,8 @@ class ArtifactStore:
             raise ValueError("call status must be in_progress, completed, or failed")
         self._ensure_writable_run(run_id)
         manifest = self._read_manifest(run_id, agent, skill, call_id)
+        if manifest["status"] == status:
+            return manifest
         manifest["status"] = status
         if status in {"completed", "failed"}:
             manifest["completed_at"] = utc_now()

@@ -268,3 +268,15 @@ def test_write_code_and_append_logs(tmp_path: Path) -> None:
     assert out["path"] == "logs/stdout.txt"
     log_path = tmp_path / ".aiqt" / "runs" / run["run_id"] / "strategy-builder" / "backtest-diagnose" / call["call_id"] / "logs" / "stdout.txt"
     assert log_path.read_text(encoding="utf-8") == "first\nsecond\n"
+
+
+def test_double_complete_call_is_idempotent(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="idempotent")
+    call = store.create_call(run["run_id"], agent="signal-researcher", skill="factor-research")
+
+    first = store.complete_call(run["run_id"], agent="signal-researcher", skill="factor-research", call_id=call["call_id"])
+    second = store.complete_call(run["run_id"], agent="signal-researcher", skill="factor-research", call_id=call["call_id"])
+
+    assert first["status"] == "completed"
+    assert first["completed_at"] == second["completed_at"]
