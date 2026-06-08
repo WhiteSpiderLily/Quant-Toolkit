@@ -30,18 +30,25 @@ If runtime fails, run:
 `python -m ai_quant_toolkit doctor`
 ## Artifact Protocol
 
-When this skill generates evidence, create or reuse an AIQT run before writing files. Set `AGENT`
-and `SKILL` to this skill's owning agent and skill slugs:
+When this skill generates evidence, write it into the current agent's AIQT run. Set `AGENT` to the
+current agent slug, not this skill's source vertical/plugin name. Examples: `signal-researcher` or
+`strategy-builder`. Set `SKILL` to this skill slug.
 
 ```bash
-AGENT=signal-researcher
+AGENT=current-agent-slug
 SKILL=factor-research
-python -m ai_quant_toolkit artifact run create --title "510300 signal validation" --json
 ```
 
-For each skill invocation, create a call directory:
+For each skill invocation, first try to create a call directory in the current session run:
 
 ```bash
+python -m ai_quant_toolkit artifact call create --agent "$AGENT" --skill "$SKILL" --json
+```
+
+If that fails with `No session cursor` or `No project-local .aiqt`, create a run and retry `call create`:
+
+```bash
+python -m ai_quant_toolkit artifact run create --title "$AGENT $SKILL work" --json
 python -m ai_quant_toolkit artifact call create --agent "$AGENT" --skill "$SKILL" --json
 ```
 
@@ -54,7 +61,35 @@ python -m ai_quant_toolkit artifact call write-code --agent "$AGENT" --skill "$S
 python -m ai_quant_toolkit artifact call append-log --agent "$AGENT" --skill "$SKILL" --call-id "$CALL_ID" --stream stdout --content "factor probe completed\n" --json
 ```
 
+On success, finalize the call and write the agent summary:
+
+```bash
+python -m ai_quant_toolkit artifact call complete --agent "$AGENT" --skill "$SKILL" --call-id "$CALL_ID" --json
+SUMMARY_MD="## State
+completed
+
+## Summary
+Factor research completed."
+python -m ai_quant_toolkit artifact agent write-summary --agent "$AGENT" --status completed --content "$SUMMARY_MD" --json
+```
+
+On failure, mark the call failed and write a stopped agent summary:
+
+```bash
+python -m ai_quant_toolkit artifact call fail --agent "$AGENT" --skill "$SKILL" --call-id "$CALL_ID" --json
+SUMMARY_MD="## State
+stopped
+
+## Summary
+Factor research stopped."
+python -m ai_quant_toolkit artifact agent write-summary --agent "$AGENT" --status stopped --content "$SUMMARY_MD" --json
+```
+
 Default write behavior rejects artifact and code overwrites. Use `--overwrite` only when the user explicitly asks to replace a file.
+
+Agent summaries overwrite `<agent>/<agent>-summary.md`. Each write should synthesize the current
+run's completed evidence for that agent. Per-call details remain in manifests, artifacts, code, logs,
+and events.
 
 Reference generated files from the agent summary using agent-relative attachment paths:
 
