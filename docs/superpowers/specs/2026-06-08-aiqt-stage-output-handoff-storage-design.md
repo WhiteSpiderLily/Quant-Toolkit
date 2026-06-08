@@ -48,6 +48,22 @@ AIQT stores run data under the user's project:
 .aiqt/
 ```
 
+This project-local artifact root is separate from AIQT's global runtime home such as `~/.aiqt`.
+Global runtime discovery keeps using the existing `AIQT_HOME` and `aiqt_home()` behavior. Artifact
+storage uses a project root resolver.
+
+Artifact root resolution:
+
+1. If `--root <path>` is provided, use `<path>/.aiqt`.
+2. Otherwise walk upward from the current working directory and use the first ancestor that already
+   contains `.aiqt/`.
+3. If no ancestor contains `.aiqt/`, `run create` creates `.aiqt/` in the current working directory.
+4. If no ancestor contains `.aiqt/`, write commands other than `run create` fail unless `--root`
+   points at a project root.
+
+This keeps first use simple while avoiding accidental writes to the global AIQT configuration
+directory.
+
 The MVP uses this layout:
 
 ```text
@@ -177,9 +193,11 @@ Run creation behavior:
 
 - if a session key exists, `run create` automatically binds the session cursor to the new run;
 - if no session key exists, `run create` creates the run but does not bind a session;
-- explicit `--bind-session` may bind when explicit session flags are provided.
 
-`run use` may bind a closed run. Write operations still check the run state and reject writes to closed runs unless the run is reopened first.
+`run use --run-id <id>` updates the resolved session cursor's `write_run_id`. It does not modify
+run state and it does not validate that the run is writable. It may bind a closed run so a user or
+agent can inspect it as the session's default target. Later content writes still check run state and
+reject writes to closed runs unless the run is reopened first.
 
 `run reopen` changes run state only. It does not automatically bind the current session.
 
@@ -233,6 +251,9 @@ Closed runs reject content writes by default. A user or agent must explicitly re
 python -m ai_quant_toolkit artifact run reopen --run-id run_20260608_111300_a1b2c3 --reason "continue diagnostics after user follow-up"
 ```
 
+The reopen reason is written to `events.jsonl` in the `run_reopened` event payload. It is not stored
+in `state.json`.
+
 ## Events
 
 Each run has append-only `events.jsonl`. It records AIQT lifecycle events. It is not a complete conversation trace and does not capture host transcripts.
@@ -258,6 +279,26 @@ The `run_id` is redundant because the file is inside the run directory, but it i
 MVP event writes use append mode and one JSON line per write, followed by flush. No central event index is created. The CLI may tail the last event line to show `last_activity_at` in `run list`; if tailing fails, it falls back to `state.updated_at`.
 
 Programmatic agent status queries must read the latest matching `agent_summary_written` event for that agent. The CLI must not parse the Markdown `## State` section.
+
+MVP event types:
+
+| Type | When Emitted | Required Payload Fields |
+|------|--------------|-------------------------|
+| `run_created` | `run create` creates a run directory. | `status`, `title` |
+| `run_closed` | `run close` changes run status to `completed` or `stopped`. | `status`, `reason` |
+| `run_reopened` | `run reopen` changes run status to `in_progress`. | `reason` |
+| `run_renamed` | `run rename` changes run title. | `old_title`, `new_title` |
+| `session_bound` | `run create` or `run use` writes a session cursor. | `client`, `session_id`, `write_run_id` |
+| `agent_summary_written` | `agent write-summary` writes an agent summary. | `agent`, `status`, `path`, `sha256`, `size_bytes` |
+| `skill_call_created` | `call create` creates a call directory. | `agent`, `skill`, `call_id`, `path` |
+| `skill_call_manifest_written` | `call complete`, `call fail`, or another manifest update writes `manifest.json`. | `agent`, `skill`, `call_id`, `status`, `path` |
+| `artifact_written` | `call write-artifact` writes an artifact file. | `agent`, `skill`, `call_id`, `path`, `sha256`, `size_bytes`, `overwrite` |
+| `code_written` | `call write-code` writes a code file. | `agent`, `skill`, `call_id`, `path`, `sha256`, `size_bytes`, `overwrite` |
+| `log_appended` | `call append-log` appends to stdout or stderr. | `agent`, `skill`, `call_id`, `stream`, `path`, `size_bytes` |
+| `external_ref_added` | A CLI command records an external user asset reference. | `agent`, `path`, `sha256` |
+
+Event payloads may add fields over time. Existing required fields should remain stable for the
+schema version.
 
 ## Agent Summaries
 
@@ -486,6 +527,25 @@ Example `run create --json` output:
   "run_id": "run_20260608_111300_a1b2c3",
   "path": ".aiqt/runs/run_20260608_111300_a1b2c3",
   "bound_session": true
+}
+```
+
+Example `run list --json` output:
+
+```json
+{
+  "runs": [
+    {
+      "run_id": "run_20260608_111300_a1b2c3",
+      "path": ".aiqt/runs/run_20260608_111300_a1b2c3",
+      "status": "in_progress",
+      "title": "510300 momentum signal validation",
+      "created_at": "2026-06-08T11:13:00+08:00",
+      "updated_at": "2026-06-08T11:13:00+08:00",
+      "closed_at": null,
+      "last_activity_at": "2026-06-08T11:20:00+08:00"
+    }
+  ]
 }
 ```
 
