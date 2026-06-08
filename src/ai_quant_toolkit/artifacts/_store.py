@@ -233,3 +233,87 @@ class ArtifactStore:
             if child.is_dir() and (child / f"{child.name}-summary.md").exists():
                 agents.append(child.name)
         return {"run_id": run_id, "path": str(run_dir), "state": state, "agents": agents}
+
+    # -- call lifecycle --
+
+    def _call_dir(self, run_id: str, agent: str, skill: str, call_id: str) -> Path:
+        return self._run_dir(run_id) / safe_slug(agent, "agent") / safe_slug(skill, "skill") / call_id
+
+    def _manifest_path(self, run_id: str, agent: str, skill: str, call_id: str) -> Path:
+        return self._call_dir(run_id, agent, skill, call_id) / "manifest.json"
+
+    def _read_manifest(self, run_id: str, agent: str, skill: str, call_id: str) -> dict[str, Any]:
+        path = self._manifest_path(run_id, agent, skill, call_id)
+        if not path.exists():
+            raise ValueError(f"call not found: {call_id}")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def _write_manifest(self, run_id: str, manifest: dict[str, Any]) -> dict[str, Any]:
+        path = self._manifest_path(run_id, manifest["agent"], manifest["skill"], manifest["call_id"])
+        manifest["updated_at"] = utc_now()
+        atomic_write_json(path, manifest)
+        append_event(
+            self._events_path(run_id),
+            run_id,
+            "skill_call_manifest_written",
+            {
+                "agent": manifest["agent"],
+                "skill": manifest["skill"],
+                "call_id": manifest["call_id"],
+                "status": manifest["status"],
+                "path": f"{manifest['agent']}/{manifest['skill']}/{manifest['call_id']}/manifest.json",
+            },
+        )
+        return manifest
+
+    def create_call(self, run_id: str, *, agent: str, skill: str) -> dict[str, Any]:
+        self._ensure_writable_run(run_id)
+        agent_slug = safe_slug(agent, "agent")
+        skill_slug = safe_slug(skill, "skill")
+        call_id = generate_call_id()
+        call_dir = self._call_dir(run_id, agent_slug, skill_slug, call_id)
+        (call_dir / "artifacts").mkdir(parents=True, exist_ok=False)
+        (call_dir / "code").mkdir()
+        (call_dir / "logs").mkdir()
+        now = utc_now()
+        manifest = {
+            "schema_version": "0.1",
+            "agent": agent_slug,
+            "skill": skill_slug,
+            "call_id": call_id,
+            "status": "in_progress",
+            "started_at": now,
+            "updated_at": now,
+            "completed_at": None,
+            "artifacts": [],
+            "code": [],
+            "logs": [],
+        }
+        atomic_write_json(call_dir / "manifest.json", manifest)
+        append_event(
+            self._events_path(run_id),
+            run_id,
+            "skill_call_created",
+            {"agent": agent_slug, "skill": skill_slug, "call_id": call_id, "path": f"{agent_slug}/{skill_slug}/{call_id}"},
+        )
+        return {"run_id": run_id, "agent": agent_slug, "skill": skill_slug, "call_id": call_id, "path": str(call_dir)}
+
+    def _set_call_status(self, run_id: str, *, agent: str, skill: str, call_id: str, status: str) -> dict[str, Any]:
+        if status not in CALL_STATUSES:
+            raise ValueError("call status must be in_progress, completed, or failed")
+        self._ensure_writable_run(run_id)
+        manifest = self._read_manifest(run_id, agent, skill, call_id)
+        manifest["status"] = status
+        if status in {"completed", "failed"}:
+            manifest["completed_at"] = utc_now()
+        return self._write_manifest(run_id, manifest)
+
+    def complete_call(self, run_id: str, *, agent: str, skill: str, call_id: str) -> dict[str, Any]:
+        return self._set_call_status(run_id, agent=agent, skill=skill, call_id=call_id, status="completed")
+
+    def fail_call(self, run_id: str, *, agent: str, skill: str, call_id: str) -> dict[str, Any]:
+        return self._set_call_status(run_id, agent=agent, skill=skill, call_id=call_id, status="failed")
+
+    def show_call(self, run_id: str, *, agent: str, skill: str, call_id: str) -> dict[str, Any]:
+        manifest = self._read_manifest(run_id, agent, skill, call_id)
+        return {"run_id": run_id, "path": str(self._call_dir(run_id, agent, skill, call_id)), "manifest": manifest}

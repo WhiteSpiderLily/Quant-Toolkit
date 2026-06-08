@@ -161,3 +161,40 @@ def test_write_agent_summary_rejects_closed_run(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="closed run"):
         store.write_agent_summary(run["run_id"], agent="signal-researcher", status="completed", content="# Late\n")
+
+
+def test_create_call_writes_manifest_and_event(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="call")
+
+    call = store.create_call(run["run_id"], agent="signal-researcher", skill="factor-research")
+
+    manifest_path = tmp_path / ".aiqt" / "runs" / run["run_id"] / "signal-researcher" / "factor-research" / call["call_id"] / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["status"] == "in_progress"
+    assert manifest["agent"] == "signal-researcher"
+    assert manifest["skill"] == "factor-research"
+
+
+def test_complete_and_fail_call_update_manifest(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="call status")
+    call = store.create_call(run["run_id"], agent="signal-researcher", skill="factor-research")
+
+    completed = store.complete_call(run["run_id"], agent="signal-researcher", skill="factor-research", call_id=call["call_id"])
+    assert completed["status"] == "completed"
+
+    failed_call = store.create_call(run["run_id"], agent="signal-researcher", skill="data-access")
+    failed = store.fail_call(run["run_id"], agent="signal-researcher", skill="data-access", call_id=failed_call["call_id"])
+    assert failed["status"] == "failed"
+
+
+def test_show_call_returns_manifest(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="show call")
+    call = store.create_call(run["run_id"], agent="strategy-builder", skill="backtest-diagnose")
+
+    data = store.show_call(run["run_id"], agent="strategy-builder", skill="backtest-diagnose", call_id=call["call_id"])
+
+    assert data["manifest"]["call_id"] == call["call_id"]
+    assert data["path"].endswith(call["call_id"])
