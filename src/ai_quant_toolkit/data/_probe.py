@@ -7,15 +7,11 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ai_quant_toolkit.data._credentials import credential_status, read_tushare_token
+from ai_quant_toolkit.data._credentials import aiqt_home, credential_status, read_tushare_token
 
 TTL_SECONDS = 3600
 ENDPOINT_TIMEOUT_SECONDS = 5
 TOTAL_BUDGET_SECONDS = 15
-
-
-def aiqt_home() -> Path:
-    return Path(os.environ.get("AIQT_HOME", Path.home() / ".aiqt")).expanduser()
 
 
 def provider_cache_path() -> Path:

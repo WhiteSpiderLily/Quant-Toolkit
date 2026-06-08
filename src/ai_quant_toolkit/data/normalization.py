@@ -51,7 +51,9 @@ def normalize_ohlcv(
     normalized["date"] = pd.to_datetime(normalized["date"])
     if "symbol" not in normalized.columns or not preserve_symbol:
         normalized["symbol"] = symbol
-    for col in ["open", "high", "low", "close", "volume", "amount"]:
+    for col in ["open", "high", "low", "close"]:
+        normalized[col] = pd.to_numeric(normalized[col], errors="coerce")
+    for col in ["volume", "amount"]:
         if col not in normalized.columns:
             normalized[col] = pd.NA
             warnings.append(f"missing optional column: {col}")

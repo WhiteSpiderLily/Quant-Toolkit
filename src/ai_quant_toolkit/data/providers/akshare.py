@@ -89,7 +89,6 @@ class AkshareClient:
             "provider": self.name,
             "api_name": api_name,
             "provider_version": getattr(self._ak, "__version__", "unknown"),
-            "akshare_version": getattr(self._ak, "__version__", "unknown"),
             "symbol": symbol,
             "symbols": [symbol],
             "adjust": adjust,
@@ -98,5 +97,4 @@ class AkshareClient:
             "end_date": end_date,
             "fetched_at": datetime.now(timezone.utc).isoformat(),
             "warnings": warnings,
-            "normalize_warnings": warnings,
         }

@@ -42,7 +42,7 @@ def test_fetch_ohlcv_normalizes_and_records_metadata() -> None:
     ]
     assert result.metadata["source"] == "akshare"
     assert result.metadata["api_name"] == "stock_zh_a_hist"
-    assert result.metadata["akshare_version"] == "fixture"
+    assert result.metadata["provider_version"] == "fixture"
 
 
 def test_fetch_ohlcv_strips_suffix_for_api_call() -> None:

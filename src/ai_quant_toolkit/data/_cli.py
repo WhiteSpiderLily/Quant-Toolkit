@@ -173,6 +173,9 @@ def cmd_fetch_ohlcv(args: argparse.Namespace) -> int:
         return 1
 
     symbols = read_symbols(args)
+    if not symbols:
+        print_json({"ok": False, "error": {"error_type": "MissingSymbol", "message": "no symbols provided (use --symbol or --symbols-file)"}})
+        return 1
 
     successes: list[tuple[str, DataResult]] = []
     errors: list[tuple[str, DataProviderError]] = []

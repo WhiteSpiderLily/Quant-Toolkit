@@ -13,12 +13,22 @@ class TushareProvider:
 
     def __init__(self, api: Any | None = None, token: str | None = None) -> None:
         self._token = read_tushare_token(token)
-        if api is not None:
-            self._api = api
-        else:
-            import tushare as ts
+        self._api = api
 
-            self._api = ts.pro_api(self._token or "")
+    def _get_api(self):
+        if self._api is None:
+            try:
+                import tushare as ts
+                self._api = ts.pro_api(self._token or "")
+            except ImportError as exc:
+                raise DataProviderError(
+                    provider=self.name,
+                    operation="fetch_ohlcv",
+                    error_type="ModuleNotFoundError",
+                    message=f"tushare package not installed: {exc}",
+                    fallback_options=["mootdx", "akshare", "local-file"],
+                ) from exc
+        return self._api
 
     def fetch_ohlcv(self, *, symbol: str, start_date: str, end_date: str, adjust: str = "qfq") -> DataResult:
         if not self._token:
@@ -30,7 +40,7 @@ class TushareProvider:
                 fallback_options=["mootdx", "akshare", "local-file"],
             )
         try:
-            raw = self._api.daily(
+            raw = self._get_api().daily(
                 ts_code=symbol,
                 start_date=start_date.replace("-", ""),
                 end_date=end_date.replace("-", ""),
