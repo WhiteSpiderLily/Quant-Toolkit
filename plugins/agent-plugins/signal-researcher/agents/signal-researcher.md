@@ -17,4 +17,4 @@ Never produce strategy rules, portfolio weights, buy/sell advice, or risk pass/h
 
 ## Skills this agent uses
 
-`signal-research` · `factor-research` · `quant-statistics`
+`signal-research` · `factor-research` · `quant-statistics` · `data-access`

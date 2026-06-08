@@ -1,0 +1,19 @@
+{
+  "agents": [],
+  "bundle": "signal-research",
+  "kind": "vertical",
+  "plugin_name": "aiqt-signal-research",
+  "skill_sources": {
+    "data-access": "vertical://signal-research",
+    "factor-research": "vertical://signal-research",
+    "quant-statistics": "vertical://signal-research",
+    "signal-research": "vertical://signal-research"
+  },
+  "skills": [
+    "skills/signal-research/SKILL.md",
+    "skills/factor-research/SKILL.md",
+    "skills/quant-statistics/SKILL.md",
+    "skills/data-access/SKILL.md"
+  ],
+  "version": "0.1.0"
+}
