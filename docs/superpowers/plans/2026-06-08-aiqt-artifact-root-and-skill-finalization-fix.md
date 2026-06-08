@@ -154,6 +154,10 @@ def resolve_artifact_root(
     raise ValueError("No project-local .aiqt directory found. Run 'artifact run create' or pass --root.")
 ```
 
+Note: if the user intentionally runs `artifact run create` from the home directory itself, this
+fallback still returns `~/.aiqt`. That is acceptable because the current working directory is the
+chosen project root in that edge case.
+
 - [ ] **Step 2: Run path tests**
 
 Run:
@@ -721,11 +725,15 @@ rtk rg "AGENT=(data-source|signal-researcher|strategy-builder)" plugins/agent-pl
 
 Expected:
 
-- first command prints `25`;
-- second command prints `25`;
+- first command currently prints `25`;
+- second command currently prints `25`;
 - third command prints no matches.
 
 Why `25`: generated docs include 8 agent-plugin skill copies and 17 package bundle skill copies.
+If the count is different, do not treat it as an automatic failure. First inspect
+`scripts/build-bundles.py` output and the generated `bundle.json` files to confirm whether the
+generated bundle count intentionally changed. The real failure condition is a generated skill copy
+missing `artifact call complete` or `artifact agent write-summary`.
 
 - [ ] **Step 3: Run artifact tests**
 
