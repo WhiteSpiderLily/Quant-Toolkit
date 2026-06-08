@@ -162,6 +162,31 @@ class ArtifactStore:
         append_event(self._events_path(run_id), run_id, "run_reopened", {"reason": reason})
         return state
 
+    def _ensure_writable_run(self, run_id: str) -> dict[str, Any]:
+        state = self._read_state(run_id)
+        if state["status"] != "in_progress":
+            raise ValueError(f"closed run rejects writes: {run_id}")
+        return state
+
+    def write_agent_summary(self, run_id: str, *, agent: str, status: str, content: str) -> dict[str, Any]:
+        if status not in RUN_STATUSES:
+            raise ValueError("agent summary status must be in_progress, completed, or stopped")
+        self._ensure_writable_run(run_id)
+        agent_slug = safe_slug(agent, "agent")
+        rel_path = Path(agent_slug) / f"{agent_slug}-summary.md"
+        target = self._run_dir(run_id) / rel_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        payload = {
+            "agent": agent_slug,
+            "status": status,
+            "path": rel_path.as_posix(),
+            "sha256": file_sha256(target),
+            "size_bytes": target.stat().st_size,
+        }
+        append_event(self._events_path(run_id), run_id, "agent_summary_written", payload)
+        return payload
+
     def rename_run(self, run_id: str, *, title: str | None) -> dict[str, Any]:
         state = self._read_state(run_id)
         old_title = state.get("title")

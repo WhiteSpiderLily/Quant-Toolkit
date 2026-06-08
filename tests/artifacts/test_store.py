@@ -137,3 +137,27 @@ def test_show_run_returns_state_and_agents(tmp_path: Path) -> None:
     assert data["run_id"] == run["run_id"]
     assert data["state"]["title"] == "show me"
     assert data["agents"] == ["signal-researcher"]
+
+
+def test_write_agent_summary_overwrites_and_records_event(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="summary")
+
+    first = store.write_agent_summary(run["run_id"], agent="signal-researcher", status="completed", content="# First\n")
+    second = store.write_agent_summary(run["run_id"], agent="signal-researcher", status="stopped", content="# Second\n")
+
+    summary_path = tmp_path / ".aiqt" / "runs" / run["run_id"] / "signal-researcher" / "signal-researcher-summary.md"
+    assert summary_path.read_text(encoding="utf-8") == "# Second\n"
+    assert first["path"] == "signal-researcher/signal-researcher-summary.md"
+    assert second["status"] == "stopped"
+    events = (tmp_path / ".aiqt" / "runs" / run["run_id"] / "events.jsonl").read_text(encoding="utf-8")
+    assert events.count("agent_summary_written") == 2
+
+
+def test_write_agent_summary_rejects_closed_run(tmp_path: Path) -> None:
+    store = ArtifactStore(root=tmp_path / ".aiqt")
+    run = store.create_run(title="closed")
+    store.close_run(run["run_id"], status="completed", reason="done")
+
+    with pytest.raises(ValueError, match="closed run"):
+        store.write_agent_summary(run["run_id"], agent="signal-researcher", status="completed", content="# Late\n")
