@@ -14,6 +14,9 @@ from pathlib import Path
 MANIFEST_HEADING = "## Skills this agent uses"
 SKILL_RE = re.compile(r"`([^`]+)`")
 
+DEPENDENCY_VERBS = ("use", "invoke", "call", "delegate", "dispatch", "run", "apply")
+DEPENDS_HEADING_RE = re.compile(r"^##\s+Depends on skills\s*$", re.IGNORECASE | re.MULTILINE)
+
 
 def read_skills_txt(path: Path) -> tuple[str, ...] | None:
     if not path.exists():
@@ -79,6 +82,81 @@ def tree_hash(directory: Path) -> str:
     return digest.hexdigest()
 
 
+def line_number(text: str, position: int) -> int:
+    return text.count("\n", 0, position) + 1
+
+
+def display_name_from_slug(slug: str) -> str:
+    return " ".join(part.capitalize() for part in slug.split("-"))
+
+
+def agent_plugin_names(root: Path) -> tuple[str, ...]:
+    plugin_root = root / "plugins" / "agent-plugins"
+    return tuple(path.name for path in sorted(plugin_root.glob("*")) if path.is_dir())
+
+
+def fail_vertical_authoring(path: Path, message: str) -> None:
+    fail(f"vertical skill authoring violation in {path}: {message}")
+
+
+def validate_vertical_skill_authoring(root: Path, verticals: dict[str, SkillSource]) -> None:
+    agent_terms: list[str] = []
+    for slug in agent_plugin_names(root):
+        agent_terms.append(slug)
+        agent_terms.append(display_name_from_slug(slug))
+    known_skills = set(verticals)
+
+    for source in sorted(verticals.values(), key=lambda item: item.path.as_posix()):
+        skill_file = source.path / "SKILL.md"
+        if not skill_file.exists():
+            fail_vertical_authoring(skill_file, "missing SKILL.md")
+        text = skill_file.read_text(encoding="utf-8")
+
+        protocol_index = text.find("Agent protocol:")
+        if protocol_index != -1:
+            fail_vertical_authoring(
+                skill_file,
+                f"'Agent protocol:' is not allowed at line {line_number(text, protocol_index)}",
+            )
+
+        for term in sorted(set(agent_terms), key=len, reverse=True):
+            pattern = re.compile(rf"(?<![\w-]){re.escape(term)}(?![\w-])")
+            match = pattern.search(text)
+            if match is not None:
+                fail_vertical_authoring(
+                    skill_file,
+                    f"hardcoded agent plugin name '{term}' at line {line_number(text, match.start())}",
+                )
+
+        heading_match = DEPENDS_HEADING_RE.search(text)
+        if heading_match is not None:
+            fail_vertical_authoring(
+                skill_file,
+                f"'## Depends on skills' is not allowed at line {line_number(text, heading_match.start())}",
+            )
+
+        other_skills = sorted(known_skills - {source.name}, key=len, reverse=True)
+        for other_skill in other_skills:
+            linked_path = re.compile(rf"skills/{re.escape(other_skill)}/SKILL\.md")
+            linked_match = linked_path.search(text)
+            if linked_match is not None:
+                fail_vertical_authoring(
+                    skill_file,
+                    f"hardcoded dependency on skill '{other_skill}' at line {line_number(text, linked_match.start())}",
+                )
+
+            verb_pattern = re.compile(
+                rf"\b(?:{'|'.join(DEPENDENCY_VERBS)})\b[^\n.]*`?{re.escape(other_skill)}`?",
+                re.IGNORECASE,
+            )
+            verb_match = verb_pattern.search(text)
+            if verb_match is not None:
+                fail_vertical_authoring(
+                    skill_file,
+                    f"hardcoded dependency on skill '{other_skill}' at line {line_number(text, verb_match.start())}",
+                )
+
+
 def parse_manifest_file(path: Path) -> list[str] | None:
     lines = path.read_text(encoding="utf-8").splitlines()
     for idx, line in enumerate(lines):
@@ -141,6 +219,7 @@ def build_vertical_index(root: Path) -> tuple[dict[str, SkillSource], list[str]]
 
 def preflight(root: Path) -> tuple[list[AgentManifest], dict[str, SkillSource], list[str]]:
     verticals, warnings = build_vertical_index(root)
+    validate_vertical_skill_authoring(root, verticals)
     manifests: list[AgentManifest] = []
     for plugin_dir in sorted((root / "plugins" / "agent-plugins").glob("*")):
         if not plugin_dir.is_dir():
