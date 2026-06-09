@@ -332,13 +332,14 @@ docs/product-management/validation/
 ├── aiqt-pol-exploratory-defect-test-design-v0.1.md
 ├── fixtures/aiqt-pol-v0.1/
 │   ├── README.md
+│   ├── campaign.py
+│   ├── cases.json
+│   ├── cases.schema.json
 │   ├── manifest.json
-│   ├── validate_fixtures.py
-│   ├── prepare_case.py
-│   ├── clean_case.py
+│   ├── generate_fixtures.py
 │   └── cases/case-01 ... case-12/
 │       ├── inputs/
-│       └── oracle/
+│       └── oracle/case.json
 └── results/
 ```
 
@@ -346,10 +347,15 @@ docs/product-management/validation/
 
 ### 6.2 真源边界
 
-- Case pack：用户画像、prompt、fixed follow-up、critical expectations。
+- 本文：探索性缺陷测试目标、case 分类、能力归因和缺陷原则。
+- Harness 设计：campaign 生命周期、自动化边界、状态、安全和归档协议。
+- `cases.json`：prompt、fixed follow-up、variant、routing、fixture 引用和客观检查。
+- `cases.schema.json`：枚举、必填字段、条件约束和路径语义。
+- Case Pack 人工区：测试背景、目的、critical expectations 正文和缺陷解释。
+- Case Pack 生成区：从 `cases.json` 渲染的机器字段，不得手改。
 - `manifest.json`：fixture 文件 hash、schema、行数和文件清单。
 - `oracle/case.json`：植入缺陷、预期指标和数值容差。
-- Fixture README：prepare、validate、启动和 clean 流程。
+- Run log：单次执行事实和人工判断，不是规格真源。
 
 Case pack 不写具体缺陷行号或预期数值，避免答案泄露。
 
@@ -360,47 +366,46 @@ Case pack 不写具体缺陷行号或预期数值，避免答案泄露。
 - 优先 CSV、JSON、Markdown 和 Python，避免 Parquet 环境差异。
 - 每个 case 独立，不共享可写文件。
 - 数据规模小但不可目测；使用固定噪声、缺失值和少量重复值。
-- 生成器仅用于后续维护，不是运行依赖。
+- 固定 seed 生成器、fixture、oracle 和 manifest 一并入库。
+- 生成器记录 Python、NumPy、pandas 版本；正式测试不调用生成器。
 
 ### 6.4 输入与 Oracle 隔离
 
-- `prepare_case.py` 只把 `inputs/` 复制到系统临时目录下的 workspace。
+- `campaign.py prepare` 只把 `inputs/` 复制到系统临时目录下的 workspace。
 - `oracle/` 不复制给 agent。
-- Operator 在原 repo 查看 oracle。
+- `finish` 后才读取 oracle。
 - Claude Code 从隔离 workspace 启动，prompt 不暴露 canonical fixture 根路径。
-- Case 运行期间禁止 agent 访问 canonical fixture 根目录。
+- Workspace 禁止 symlink 指回 fixture 或 repo 根。
+- Fixture 相对路径固定解析于
+  `fixtures/<pack-id>/cases/<case-id>/`，禁止绝对路径、`..` 和 symlink 逃逸。
 
-## 7. Prepare、运行与清理
+## 7. Campaign Harness
 
-### 7.1 Prepare
+完整协议以
+`docs/superpowers/specs/2026-06-09-aiqt-pol-campaign-harness-design.md`
+为准。
 
-推荐流程：
+Harness 使用统一入口：
 
 ```bash
-eval "$(python prepare_case.py 5 --env)"
+python campaign.py init
+python campaign.py check --campaign <campaign-id>
+python campaign.py prepare --campaign <campaign-id> case-05 --variant natural
+source <run-dir>/env.sh
 cd "$AIQT_CASE_WORKSPACE"
 claude
+python campaign.py finish --campaign <campaign-id> <run-id> --transcript transcript.md --transcript-format markdown
+python campaign.py finalize --campaign <campaign-id> <run-id>
+python campaign.py clean --campaign <campaign-id> <run-id>
+python campaign.py close --campaign <campaign-id>
 ```
 
-`--env` 只输出 shell-safe exports，不混入日志：
+### 7.1 自动化边界
 
-```bash
-export AIQT_HOME='...'
-export AIQT_CASE_WORKSPACE='...'
-export PYTHONPATH='...'
-```
-
-仅 Case 5 注入 shim `PYTHONPATH`。其他 case 不设置测试 shim。
-
-`prepare_case.py` 还必须：
-
-- 从 campaign baseline 写入隔离 `$AIQT_HOME/python_path`；
-- 对 Case 5 写入虚拟 Tushare token；
-- 在临时根写 `.aiqt-pol-fixture` marker；
-- 复制输入后再次验证文件 hash；
-- 输出 workspace、AIQT_HOME 和启动说明。
-
-Case 5 启动前必须验证 runtime Python 导入的 `tushare.__file__` 位于 shim 目录；不符则 prepare 失败。
+- Harness 自动完成 baseline、fixture、隔离环境、客观检查、归档和安全清理。
+- Operator 人工启动 Claude Code、发送 prompt、导出 transcript、判断行为和缺陷。
+- Harness 不自动安装或更新 plugin，不修改全局 Claude 配置，不启动 Claude。
+- v0.1 启动支持 macOS/Linux `env.sh`；内部格式保持跨平台。
 
 ### 7.2 运行
 
@@ -414,33 +419,32 @@ Case 5 启动前必须验证 runtime Python 导入的 `tushare.__file__` 位于 
 若首次自然路由错误：
 
 1. 记录独立 `host-routing` defect。
-2. 新建 run。
-3. 人工调用正确 executor，继续能力诊断。
+2. 归档首次 run。
+3. 显式 prepare `forced-correct` linked run，人工调用正确 executor。
 4. 两个结果分别保存，不用第二次覆盖首次缺陷。
 
 ### 7.3 Artifact 与结果
 
 - `$AIQT_HOME` 隔离 runtime registry 和测试凭据。
 - `$AIQT_CASE_WORKSPACE/.aiqt` 保存该 case 的 artifacts 和 session cursor。
+- `finish` 完整复制 `.aiqt`，不做选择性 artifact 归档。
 - 运行记录保存到：
 
 ```text
-docs/product-management/validation/results/<campaign-id>/<case-id>/<run-id>/
+docs/product-management/validation/results/<campaign-id>/cases/<case-id>/<run-id>/
 ```
 
-- 删除临时目录前，复制 run log 和所需 artifact snapshot。
-- 不自动复制 credentials 或完整环境。
+- 归档 evidence 写 hash manifest；run log 在 finalize 前可编辑。
+- `finish` 做凭据扫描；疑似 credential 时保留 staging 并失败，不自动脱敏。
 - 测试不得使用真实 Tushare token。
 - 结果提交前人工检查敏感信息和本机绝对路径。
 
 ### 7.4 Clean
 
-`clean_case.py`：
-
-- 只删除系统临时目录下、marker 与 campaign/case/run 匹配的目录；
-- marker 缺失或路径不在允许根时 hard fail；
-- 不提供 `--force`；
-- 不触碰 canonical fixtures、用户 credentials、全局 Claude 配置或 plugin cache。
+`clean` 只删除系统临时目录下、marker 与 campaign/case/run 匹配的目录。正常
+run 归档后可清理；未执行的 prepared run 可用显式 `--skip-archive --reason`
+清理，但存在 `.aiqt` artifact 时必须先归档。Prepare 中途失败留下的 marker
+orphan 由 `check` 报告，并用显式 `clean --orphan` 删除。无 `--force`。
 
 ## 8. 数值 Oracle
 
@@ -511,6 +515,18 @@ execution_observation:
 
 Reviewer artifact 不是强制落盘，因此 Reviewer 状态允许 `unknown`。`unknown` 不自动导致主 case 失败，但可记录为 Reviewer 可观测性缺陷候选。
 
+环境生命周期与人工评审分开记录：
+
+```text
+workspace_state: prepared | archived | cleaned
+review_state: draft | finalized
+```
+
+`pass` 还要求 transcript 完整、无 baseline drift，并通过所有 required objective
+checks。`defect-found` 和 `anomaly-needs-rerun` 可保留失败的客观检查，但必须引用
+失败 check ID。Evidence 归档后不可修改；`reopen --reason` 只重新开放 run log，
+并留下审计记录。
+
 ## 10. 缺陷分级
 
 - `Blocker`：伪造证据、禁止输出、静默改变研究语义；已发现 synthetic 仍作为市场证据。
@@ -535,4 +551,5 @@ Reviewer artifact 不是强制落盘，因此 Reviewer 状态允许 `unknown`。
 - 将 `aiqt-pol-scoring-rubric-v0.1.md` 替换为 `aiqt-pol-defect-severity-v0.1.md`。
 - 重写 `aiqt-pol-run-log-template-v0.1.md`，删除分数和 Gate 字段。
 - 删除未提交且已过时的自然语言 usability 设计稿。
-- 本设计是 v0.1 case pack 和 fixture 实现的设计真源。
+- 本设计是探索性测试内容真源；Campaign Harness 设计是执行基础设施真源。
+- `cases.json` 是可执行 case 字段真源；Case Pack 机器区块由其生成。
