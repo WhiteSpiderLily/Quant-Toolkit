@@ -122,15 +122,22 @@ forbidden vertical bundles:
 
 Behavior:
 
-1. Install or update the two required agent bundles.
-2. Read the installed Claude Code plugin manifests, versions, and cache paths.
-3. Compare installed bundle resources with the current source bundle resources.
-4. Run a minimal plugin-resource smoke check.
-5. Fail if the installed resources still point to stale content.
-6. Fail and list conflicts if any forbidden vertical bundle is enabled or
-   installed in the tested scope.
+1. Inspect the tested user scope and fail before mutation if any forbidden
+   vertical bundle is installed or enabled.
+2. Install or update the two required agent bundles through the existing AIQT
+   Claude installer; do not add a second plugin-install implementation.
+3. Read the installed Claude Code plugin manifests, versions, and cache paths.
+4. Compare installed bundle resources with the current source bundle resources.
+5. Run a minimal plugin-resource smoke check.
+6. Fail if the installed resources still point to stale content.
 
 `setup` does not automatically uninstall or disable user plugins.
+
+The existing installer already performs marketplace add/update and plugin
+install/update with structured command failure reporting. `setup` stops on the
+first failed required-bundle installation and reports any bundle installed
+before that failure. It does not attempt rollback; rerunning `setup` is the
+recovery path.
 
 ## 7. `start`
 
@@ -155,6 +162,8 @@ Before creating a run, `start`:
 3. Checks that the current Claude Code plugin state matches the fixed `setup`
    requirements; no setup marker or global runner state is used.
 4. Rejects an unknown or removed Case.
+5. Creates `results/<run-id>/`, writes `baseline.json`, and writes the initial
+   `run-state.json` with `phase: prepared` before entering the run shell.
 
 Each run receives an internally generated run ID. The ID is used only in paths
 and evidence metadata. The user never records or passes it.
