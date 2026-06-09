@@ -219,11 +219,11 @@ def write_run_shell(
 
 aiqt-pol() {{
     command "{console_script}" "$@"
-    status=$?
-    if [ "$status" -eq {_SHELL_EXIT_SIGNAL} ]; then
+    _pol_status=$?
+    if [ "$_pol_status" -eq {_SHELL_EXIT_SIGNAL} ]; then
         exit 0
     fi
-    return "$status"
+    return "$_pol_status"
 }}
 
 cat '{context.run_root / "launch-instructions.md"}'
