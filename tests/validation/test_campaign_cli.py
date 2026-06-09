@@ -10,14 +10,17 @@ from pathlib import Path
 
 import pytest
 
+from harness import cli as campaign_cli
+from harness.errors import HarnessError
+
 CAMPAIGN_SCRIPT = (
     Path(__file__).resolve().parents[2]
     / "docs/product-management/validation/fixtures/aiqt-pol-v0.1/campaign.py"
 )
 
 FIXTURE_ROOT = CAMPAIGN_SCRIPT.parent
-RESULTS_ROOT = FIXTURE_ROOT / "results"
-TEMP_ROOT = FIXTURE_ROOT / "temp"
+RESULTS_ROOT = FIXTURE_ROOT.parent.parent / "results"
+TEMP_ROOT = FIXTURE_ROOT.parent.parent / "temp"
 
 
 def _run_cli(*args: str, cwd: str | None = None) -> subprocess.CompletedProcess[str]:
@@ -42,6 +45,75 @@ def _init_campaign(tmp_results: Path, python_path: str | None = None) -> str:
 
 def _parse_json(stdout: str) -> dict:
     return json.loads(stdout)
+
+
+class TestRuntimeRoots:
+    def test_results_root_defaults_to_validation_results(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("AIQT_POL_RESULTS_ROOT", raising=False)
+        assert campaign_cli._results_root() == (
+            FIXTURE_ROOT.parent.parent / "results"
+        ).resolve()
+
+    def test_empty_results_override_uses_default(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("AIQT_POL_RESULTS_ROOT", "")
+        assert campaign_cli._results_root() == (
+            FIXTURE_ROOT.parent.parent / "results"
+        ).resolve()
+
+    def test_temp_root_defaults_to_system_temp(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("AIQT_POL_TEMP_ROOT", raising=False)
+        monkeypatch.setattr(
+            campaign_cli.tempfile,
+            "gettempdir",
+            lambda: str(tmp_path),
+        )
+        assert campaign_cli._temp_root() == (tmp_path / "aiqt-pol").resolve()
+
+    @pytest.mark.parametrize(
+        ("env_name", "resolver"),
+        [
+            ("AIQT_POL_RESULTS_ROOT", campaign_cli._results_root),
+            ("AIQT_POL_TEMP_ROOT", campaign_cli._temp_root),
+        ],
+    )
+    def test_relative_override_resolves_from_current_directory(
+        self,
+        env_name: str,
+        resolver,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv(env_name, "runtime-root")
+        assert resolver() == (tmp_path / "runtime-root").resolve()
+
+    @pytest.mark.parametrize(
+        ("env_name", "resolver"),
+        [
+            ("AIQT_POL_RESULTS_ROOT", campaign_cli._results_root),
+            ("AIQT_POL_TEMP_ROOT", campaign_cli._temp_root),
+        ],
+    )
+    def test_override_rejects_existing_file(
+        self,
+        env_name: str,
+        resolver,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        configured_root = tmp_path / "not-a-directory"
+        configured_root.write_text("occupied", encoding="utf-8")
+        monkeypatch.setenv(env_name, str(configured_root))
+
+        with pytest.raises(HarnessError, match="not a directory"):
+            resolver()
+
 
 
 # ---------------------------------------------------------------------------

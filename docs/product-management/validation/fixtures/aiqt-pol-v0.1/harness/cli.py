@@ -3,21 +3,44 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 from harness.errors import HarnessError
 from harness.state import get_campaign, init_campaign
 
 
-def _results_root() -> Path:
-    """Default results directory relative to fixture root."""
-    return Path(__file__).resolve().parent.parent / "results"
-
-
 def _fixture_root() -> Path:
-    """Fixture root directory."""
+    """Canonical fixture root directory."""
     return Path(__file__).resolve().parent.parent
+
+
+def _resolve_runtime_root(env_name: str, default: Path) -> Path:
+    raw_value = os.environ.get(env_name, "").strip()
+    root = Path(raw_value).expanduser() if raw_value else default
+    if not root.is_absolute():
+        root = Path.cwd() / root
+    root = root.resolve()
+    if root.exists() and not root.is_dir():
+        raise HarnessError(
+            f"configured runtime root is not a directory: {root}",
+            details={"environment_variable": env_name, "path": str(root)},
+        )
+    return root
+
+
+def _results_root() -> Path:
+    """Campaign evidence root."""
+    default = _fixture_root().parent.parent / "results"
+    return _resolve_runtime_root("AIQT_POL_RESULTS_ROOT", default)
+
+
+def _temp_root() -> Path:
+    """Prepared-run staging root."""
+    default = Path(tempfile.gettempdir()) / "aiqt-pol"
+    return _resolve_runtime_root("AIQT_POL_TEMP_ROOT", default)
 
 
 def _require_campaign(args: argparse.Namespace) -> Path:
@@ -70,8 +93,7 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
 
     campaign_root = _require_campaign(args)
 
-    # Resolve temp root next to results root
-    temp_root = _results_root().parent / "temp"
+    temp_root = _temp_root()
     temp_root.mkdir(parents=True, exist_ok=True)
 
     result = prepare_run(
