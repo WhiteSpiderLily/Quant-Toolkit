@@ -1,6 +1,7 @@
 {
   "agents": [
-    "agents/strategy-builder.md"
+    "agents/strategy-build-executor.md",
+    "agents/strategy-build-reviewer.md"
   ],
   "bundle": "strategy-builder",
   "kind": "agent",

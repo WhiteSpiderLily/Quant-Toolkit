@@ -24,12 +24,12 @@ If runtime fails, run:
 `python -m ai_quant_toolkit doctor`
 ## Artifact Protocol
 
-When this skill generates evidence, write it into the current agent's AIQT run. Set `AGENT` to the
-current agent slug, not this skill's source vertical/plugin name. Examples: `signal-researcher` or
-`strategy-builder`. Set `SKILL` to this skill slug.
+When this skill generates evidence, write it into the current subagent's AIQT run. Set `AGENT` to
+the current subagent slug (e.g. `signal-research-executor`, `strategy-build-executor` for research
+evidence; reviewer artifacts take the reviewer subagent slug). Set `SKILL` to this skill slug.
 
 ```bash
-AGENT=current-agent-slug
+AGENT=current-subagent-slug
 SKILL=quant-statistics
 ```
 

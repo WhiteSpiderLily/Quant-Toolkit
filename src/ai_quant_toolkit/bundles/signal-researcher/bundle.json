@@ -1,6 +1,7 @@
 {
   "agents": [
-    "agents/signal-researcher.md"
+    "agents/signal-research-executor.md",
+    "agents/signal-research-reviewer.md"
   ],
   "bundle": "signal-researcher",
   "kind": "agent",
