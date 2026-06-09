@@ -1,0 +1,27 @@
+{
+  "annual_turnover": 72.0,
+  "cost_rows": [
+    {
+      "annual_cost": 0.07200000000000001,
+      "annual_turnover": 72.0,
+      "cost_rate": 0.001,
+      "gross_return": 0.8,
+      "net_return": 0.728
+    },
+    {
+      "annual_cost": 0.14400000000000002,
+      "annual_turnover": 72.0,
+      "cost_rate": 0.002,
+      "gross_return": 0.8,
+      "net_return": 0.656
+    },
+    {
+      "annual_cost": 0.28800000000000003,
+      "annual_turnover": 72.0,
+      "cost_rate": 0.004,
+      "gross_return": 0.8,
+      "net_return": 0.512
+    }
+  ],
+  "gross_return": 0.8
+}
