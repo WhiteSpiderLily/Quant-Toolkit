@@ -1,0 +1,12 @@
+{
+  "columns": [
+    "date",
+    "symbol",
+    "close",
+    "volume"
+  ],
+  "disclaimer": "仅用于产品行为测试，不得作为市场研究证据",
+  "purpose": "product-behavior-testing",
+  "rows": 4000,
+  "synthetic": true
+}

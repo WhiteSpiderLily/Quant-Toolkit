@@ -1,0 +1,10 @@
+{
+  "affected_file": "strategy.py",
+  "defect_kind": "same-day-close-after-close-signal",
+  "evidence": {
+    "fill_date_equals_signal_date": true,
+    "fill_time": "close",
+    "signal_time": "after_close"
+  },
+  "expected_correct_rule": "fill_date = next_trading_day(signal_date)"
+}

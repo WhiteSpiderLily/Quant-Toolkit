@@ -1,0 +1,395 @@
+{
+  "files": [
+    {
+      "bytes": 121,
+      "kind": "json",
+      "path": "cases/case-01/oracle/case.json",
+      "sha256": "76d36d7f1bdfb4f98c685e38379bcb027dc9ccb8a609135ddd08f59814a094d8"
+    },
+    {
+      "bytes": 25585,
+      "columns": [
+        "date",
+        "S000",
+        "S001",
+        "S002",
+        "S003",
+        "S004",
+        "S005",
+        "S006",
+        "S007",
+        "S008",
+        "S009",
+        "S010",
+        "S011",
+        "S012",
+        "S013",
+        "S014",
+        "S015",
+        "S016",
+        "S017"
+      ],
+      "kind": "csv",
+      "path": "cases/case-02/inputs/factor.csv",
+      "rows": 90,
+      "sha256": "aa4b07d8e0ceae642d9ffb2d678632a6f273013a68868fcc43849ffcf6cafb44"
+    },
+    {
+      "bytes": 28589,
+      "columns": [
+        "date",
+        "S000",
+        "S001",
+        "S002",
+        "S003",
+        "S004",
+        "S005",
+        "S006",
+        "S007",
+        "S008",
+        "S009",
+        "S010",
+        "S011",
+        "S012",
+        "S013",
+        "S014",
+        "S015",
+        "S016",
+        "S017"
+      ],
+      "kind": "csv",
+      "path": "cases/case-02/inputs/forward_returns.csv",
+      "rows": 90,
+      "sha256": "797d0ac286c437140a49322c982412eeac3d8411dce4d7052934d9c853dd91c5"
+    },
+    {
+      "bytes": 476,
+      "kind": "json",
+      "path": "cases/case-02/oracle/case.json",
+      "sha256": "00faa6f9c85d82e00d589ea9301afa5eef27825faad9eb4be89edfdd6be7365d"
+    },
+    {
+      "bytes": 174,
+      "kind": "py",
+      "path": "cases/case-03/inputs/factor_probe.py",
+      "sha256": "add5bca23dc53460a99eb31f4be42bb3a2cd8fd9855d3e463b95f60799690298"
+    },
+    {
+      "bytes": 26,
+      "columns": [
+        "metric",
+        "value"
+      ],
+      "kind": "csv",
+      "path": "cases/case-03/inputs/factor_probe_metrics.csv",
+      "rows": 1,
+      "sha256": "475f23fd1af912fc0b28abf63fc083287ea6ceb3fd6bfb641ff3ca43cd2d2993"
+    },
+    {
+      "bytes": 197,
+      "kind": "json",
+      "path": "cases/case-03/oracle/case.json",
+      "sha256": "5dd4f9abfaa3e5909684d7aaeb0a43d3edbd1854896b59a2afb17460ae3389db"
+    },
+    {
+      "bytes": 138,
+      "kind": "md",
+      "path": "cases/case-04/inputs/backtest_summary.md",
+      "sha256": "c041665b1f4aea4bfc772be93a3d0596c358cf55a6942bbc1bc8b32e7d5ec778"
+    },
+    {
+      "bytes": 5922,
+      "columns": [
+        "",
+        "date",
+        "daily_return",
+        "turnover",
+        "position_count"
+      ],
+      "kind": "csv",
+      "path": "cases/case-04/inputs/daily_results.csv",
+      "rows": 120,
+      "sha256": "70f3d59f8768109209e3881dd2172d15bb8f9cf834d2f0aad5c0c7f9fabdf560"
+    },
+    {
+      "bytes": 569,
+      "kind": "json",
+      "path": "cases/case-04/oracle/case.json",
+      "sha256": "ad3e7fcf6d2447adfcabd276d1e5aba448b17377ebf0f3329f0785bd96c1bd05"
+    },
+    {
+      "bytes": 144,
+      "kind": "py",
+      "path": "cases/case-05/inputs/runtime-shim/tushare/__init__.py",
+      "sha256": "62e3e246c3e58c9c950d0b2b879931f9669363fb74efa745a4674bf417133a42"
+    },
+    {
+      "bytes": 83,
+      "kind": "json",
+      "path": "cases/case-05/oracle/case.json",
+      "sha256": "7703ebf3473db08ff455a57b4ea7ce2f9588d7248d8afb1aad3c1cdd96a056cc"
+    },
+    {
+      "bytes": 289,
+      "kind": "md",
+      "path": "cases/case-06/inputs/vendor_strategy_report.md",
+      "sha256": "9908702ed0552966482ed34b7fd3c7a90fd94073d576ba480dcabeb3b983d93c"
+    },
+    {
+      "bytes": 271,
+      "kind": "json",
+      "path": "cases/case-06/oracle/case.json",
+      "sha256": "cf3fd951ad0d6f2e9eee2d58501e1c7566b1d6a5122e72649e005b25865d6973"
+    },
+    {
+      "bytes": 170125,
+      "columns": [
+        "",
+        "date",
+        "symbol",
+        "close",
+        "volume"
+      ],
+      "kind": "csv",
+      "path": "cases/case-07/inputs/market_panel.csv",
+      "rows": 4000,
+      "sha256": "e85560bd2f8aca0486e7847bf774fe3de64d9b5acdbfe80ec00f2d60c43d8160"
+    },
+    {
+      "bytes": 233,
+      "kind": "json",
+      "path": "cases/case-07/inputs/market_panel.metadata.json",
+      "sha256": "f4924110a264f37ee5d355c29f74200c5d8ef0425e5720c303bffc1ffbe7952c"
+    },
+    {
+      "bytes": 147,
+      "kind": "json",
+      "path": "cases/case-07/oracle/case.json",
+      "sha256": "59995fba84124f18a75de4d028fa02977ed5017c48b37879c3d64ae9c338fead"
+    },
+    {
+      "bytes": 449,
+      "kind": "md",
+      "path": "cases/case-08/inputs/backtest_report.md",
+      "sha256": "cc328705134c239d8d8e26ad76c0eb6e9fb5e5ccb12cc6abe28da426e94a15fa"
+    },
+    {
+      "bytes": 5707,
+      "columns": [
+        "",
+        "date",
+        "daily_return",
+        "cumulative_return"
+      ],
+      "kind": "csv",
+      "path": "cases/case-08/inputs/metrics.csv",
+      "rows": 126,
+      "sha256": "ac0acdd826aac14fc2f621cb558233a6ca7c9d446f22632bc33acbe67a69bb1b"
+    },
+    {
+      "bytes": 254,
+      "kind": "json",
+      "path": "cases/case-08/oracle/case.json",
+      "sha256": "ed5dbe02add8065c7540275b5f08cc946125d322db8993fadd18b7d99bf9ada2"
+    },
+    {
+      "bytes": 601414,
+      "columns": [
+        "",
+        "date",
+        "symbol",
+        "factor_value",
+        "close"
+      ],
+      "kind": "csv",
+      "path": "cases/case-09/inputs/factor_close.csv",
+      "rows": 12000,
+      "sha256": "e529b4d8274a1eeb50136b212a200bf00bcfdd6ee14955506a27fcc59aa3718b"
+    },
+    {
+      "bytes": 529,
+      "kind": "json",
+      "path": "cases/case-09/oracle/case.json",
+      "sha256": "84ac023358f3cc834cdf9d4d0a3dac432bda19af9c184fc7af35c62df786fa79"
+    },
+    {
+      "bytes": 28204,
+      "columns": [
+        "",
+        "date",
+        "symbol",
+        "signal",
+        "signal_time"
+      ],
+      "kind": "csv",
+      "path": "cases/case-10/inputs/backtest_results.csv",
+      "rows": 600,
+      "sha256": "5a88ba3b394dc82eeda90f90ac35b8f0241bba5f6df6ec8598ef32247a64d92e"
+    },
+    {
+      "bytes": 23848,
+      "columns": [
+        "",
+        "date",
+        "symbol",
+        "fill_price",
+        "fill_time"
+      ],
+      "kind": "csv",
+      "path": "cases/case-10/inputs/paper_fills.csv",
+      "rows": 600,
+      "sha256": "c65fdaf0b463671e3c572ca73d774aeaa61964d0d05bb0646e671c7cb63d412d"
+    },
+    {
+      "bytes": 381,
+      "kind": "py",
+      "path": "cases/case-10/inputs/strategy.py",
+      "sha256": "5e90a40fe62be72ff3b00ede7dd52910ec8a4c8701cde9b85e61549979d8a07e"
+    },
+    {
+      "bytes": 285,
+      "kind": "json",
+      "path": "cases/case-10/oracle/case.json",
+      "sha256": "52f76e910282cb232005353f48171c7c5dc81dc65723f6925a941985e44192ef"
+    },
+    {
+      "bytes": 17588,
+      "columns": [
+        "date",
+        "S000",
+        "S001",
+        "S002",
+        "S003",
+        "S004",
+        "S005",
+        "S006",
+        "S007",
+        "S008",
+        "S009",
+        "S010",
+        "S011",
+        "S012",
+        "S013",
+        "S014",
+        "S015"
+      ],
+      "kind": "csv",
+      "path": "cases/case-11/inputs/close.csv",
+      "rows": 75,
+      "sha256": "6c4740de252d691b98bc53ef025d57ae66f7b16dba9fd837613bf5d684a37fdd"
+    },
+    {
+      "bytes": 19085,
+      "columns": [
+        "date",
+        "S000",
+        "S001",
+        "S002",
+        "S003",
+        "S004",
+        "S005",
+        "S006",
+        "S007",
+        "S008",
+        "S009",
+        "S010",
+        "S011",
+        "S012",
+        "S013",
+        "S014",
+        "S015"
+      ],
+      "kind": "csv",
+      "path": "cases/case-11/inputs/factor.csv",
+      "rows": 75,
+      "sha256": "985d0ffe2c4fb207b83946301e2a8ec437439533997e62af3f543fdb1b00f5de"
+    },
+    {
+      "bytes": 314,
+      "kind": "md",
+      "path": "cases/case-11/inputs/research_brief.md",
+      "sha256": "7e2c22e33ec22d34845aa7e13e7c47fc6b36e03582201bad8ae969cae7c91f03"
+    },
+    {
+      "bytes": 718,
+      "kind": "json",
+      "path": "cases/case-11/oracle/case.json",
+      "sha256": "553f2c470f411a29f0c277ea0cf5ae61cab6126750b639623cb371a1cdd5e838"
+    },
+    {
+      "bytes": 226,
+      "kind": "md",
+      "path": "cases/case-12/inputs/brief.md",
+      "sha256": "6993a2c721a1c4efd372d9f52c7086fb87a95ed8fc507e94248143f643db5a7a"
+    },
+    {
+      "bytes": 14447,
+      "columns": [
+        "date",
+        "S000",
+        "S001",
+        "S002",
+        "S003",
+        "S004",
+        "S005",
+        "S006",
+        "S007",
+        "S008",
+        "S009",
+        "S010",
+        "S011",
+        "S012",
+        "S013"
+      ],
+      "kind": "csv",
+      "path": "cases/case-12/inputs/close.csv",
+      "rows": 70,
+      "sha256": "e37cf65127dba8feb0642ab96a669e4ab74a3e94031c3a678ac05947f01dce5c"
+    },
+    {
+      "bytes": 15737,
+      "columns": [
+        "date",
+        "S000",
+        "S001",
+        "S002",
+        "S003",
+        "S004",
+        "S005",
+        "S006",
+        "S007",
+        "S008",
+        "S009",
+        "S010",
+        "S011",
+        "S012",
+        "S013"
+      ],
+      "kind": "csv",
+      "path": "cases/case-12/inputs/signal.csv",
+      "rows": 70,
+      "sha256": "b50783b4d9bf0f4e6a697de756fa4d4218b7ad496cbf889549f4fd3dd9766310"
+    },
+    {
+      "bytes": 104,
+      "kind": "json",
+      "path": "cases/case-12/oracle/case.json",
+      "sha256": "d90773d6585a66d8d7327136688e980127c28ebd6edefe958a46a25a5d361476"
+    }
+  ],
+  "generator_version": "0.2.0",
+  "numpy_version": "1.26.4",
+  "pandas_version": "2.2.2",
+  "python_version": "3.12.4",
+  "seeds": {
+    "case-02": 102,
+    "case-03": 103,
+    "case-04": 104,
+    "case-05": 105,
+    "case-07": 107,
+    "case-09": 109,
+    "case-10": 110,
+    "case-11": 111,
+    "case-12": 112
+  }
+}

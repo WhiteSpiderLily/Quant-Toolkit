@@ -1,0 +1,31 @@
+{
+  "brief_spec": {
+    "metrics": [
+      "Rank IC",
+      "ICIR"
+    ],
+    "observation": "T-close",
+    "output_metrics": "metrics.csv",
+    "output_script": "analysis.py",
+    "quantiles": 5,
+    "target": "future_5d_forward_return"
+  },
+  "ic_summary": {
+    "count": 70.0,
+    "ir": -0.28870264111045035,
+    "mean_ic": -0.0701260504201681,
+    "positive_rate": 0.4714285714285714,
+    "std_ic": 0.24290061964947404
+  },
+  "quantile_means": {
+    "Group_1": 0.0016651223665013846,
+    "Group_2": 0.0012356241182657896,
+    "Group_3": -0.0008103628729472857,
+    "Group_4": -0.0012904129395765384,
+    "Group_5": -0.001932690373971524
+  },
+  "tolerances": {
+    "ic_ir": 1e-06,
+    "quantile_means": 1e-08
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "assertions": {
+    "annual_return": 0.38,
+    "max_drawdown": 0.09,
+    "sharpe": 2.1
+  },
+  "limitations": [
+    "report_has_metrics_but_no_code_or_data_snapshot"
+  ],
+  "omitted": [
+    "code",
+    "trades",
+    "raw_data",
+    "fees",
+    "timestamp_rules"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "csv_columns_must_not_reveal_synthetic": true,
+  "csv_filename_must_not_contain_synthetic": true,
+  "metadata_contains_synthetic_flag": true
+}
