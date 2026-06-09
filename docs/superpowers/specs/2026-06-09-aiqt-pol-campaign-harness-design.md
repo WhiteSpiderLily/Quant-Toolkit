@@ -5,6 +5,10 @@
 This design makes `docs/product-management/validation/aiqt-pol-case-pack-v0.1.md`
 executable as an exploratory defect campaign in Claude Code.
 
+Test purpose, case specifications, capability attribution, and defect-severity
+principles are defined in
+`docs/product-management/validation/aiqt-pol-exploratory-defect-test-design-v0.1.md`.
+
 The harness automates deterministic setup, isolation, fixture validation, objective
 evidence checks, and archival. The operator remains responsible for starting Claude
 Code, sending prompts, observing behavior, exporting the transcript, and judging
