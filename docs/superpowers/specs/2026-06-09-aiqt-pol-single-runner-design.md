@@ -405,10 +405,9 @@ It then executes the internal chain:
 finalize -> clean
 ```
 
-`finalize` validates the human judgment, records `submitted_at` in
-`run-log.md`, and records `finalized_at` in `run-state.json`. The run-log field
-means that the human judgment was accepted. It does not make files read-only.
-The runner does not claim archive immutability or tamper-proofing.
+`finalize` validates the human judgment and records `finalized_at` in both
+`run-log.md` and `run-state.json`. It does not make files read-only. The runner
+does not claim archive immutability or tamper-proofing.
 
 `clean` removes only the marked temporary run directory. Persistent results
 remain. After cleanup succeeds, `submit` records `submitted_at` in
@@ -455,9 +454,7 @@ temporary_run_root
 ```
 
 `finalized_at` is set when human judgment validation succeeds.
-`submitted_at` is set only after temporary cleanup succeeds. The similarly
-named `run-log.md` `submitted_at` field records accepted human judgment and
-therefore equals the run-state `finalized_at`, not the cleanup timestamp.
+`submitted_at` is set only after temporary cleanup succeeds.
 
 There is no global current-run pointer, open campaign, cross-run lookup, linked
 run, or automatic orphan discovery.

@@ -2299,7 +2299,7 @@ def test_finalize_defect_can_use_qualitative_evidence_only(
     assert read_run_state(context)["phase"] == "finalized"
 
 
-def test_finalize_records_submitted_at_without_chmod(
+def test_finalize_records_finalized_at_without_chmod(
     tmp_path: Path,
 ) -> None:
     context = _context(tmp_path)
@@ -2315,7 +2315,7 @@ def test_finalize_records_submitted_at_without_chmod(
     assert "finalized_at" in state
     assert "submitted_at" not in state
     assert log.stat().st_mode & 0o200
-    assert "submitted_at:" in log.read_text()
+    assert "finalized_at:" in log.read_text()
 ```
 
 - [ ] **Step 2: Add submit recovery-matrix tests**
@@ -2527,9 +2527,7 @@ def finalize_run(context: RunContext) -> dict[str, object]:
     _validate_human_review(front_matter)
 
     finalized_at = utc_now()
-    # The run log calls this submitted_at because the human judgment has been
-    # accepted. Run-state keeps finalized_at distinct from cleanup completion.
-    front_matter["submitted_at"] = finalized_at
+    front_matter["finalized_at"] = finalized_at
     rendered = yaml.safe_dump(
         front_matter,
         sort_keys=False,
@@ -3509,8 +3507,8 @@ Clarify:
   evidence plus reproduction steps are sufficient.
 - `anomaly-needs-rerun` requires `unresolved_reason`; it does not create a
   linked or special rerun.
-- Finalization adds `submitted_at` to the run log and `finalized_at` to
-  run-state; successful cleanup adds run-state `submitted_at`.
+- Finalization adds `finalized_at` to both the run log and run-state;
+  successful cleanup adds run-state `submitted_at`.
 - Files remain writable.
 
 - [ ] **Step 6: Check documentation for removed commands**
