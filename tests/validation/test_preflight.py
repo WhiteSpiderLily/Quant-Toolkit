@@ -8,7 +8,12 @@ from pathlib import Path
 import pytest
 
 from harness.errors import PreflightError
-from harness.preflight import collect_baseline, compare_baseline
+from harness.preflight import (
+    _validate_plugins,
+    collect_baseline,
+    compare_baseline,
+    parse_plugin_list,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -213,3 +218,27 @@ def test_compare_baseline_drift_item_format():
     assert "field" in drift
     assert "was" in drift
     assert "is" in drift
+
+
+# ---------------------------------------------------------------------------
+# parse_plugin_list: marketplace/scope separation
+# ---------------------------------------------------------------------------
+
+
+def test_parse_plugin_list_distinguishes_marketplace_and_scope() -> None:
+    plugins = parse_plugin_list(PLUGIN_LIST_GOOD)
+    signal = plugins["aiqt-signal-researcher"]
+    assert signal["marketplace"] == "aiqt"
+    assert signal["scope"] == "user"
+
+
+def test_parse_plugin_list_accepts_fresh_profile() -> None:
+    assert parse_plugin_list("Installed plugins:\n") == {}
+
+
+def test_validate_plugins_rejects_project_scope() -> None:
+    plugins = parse_plugin_list(
+        PLUGIN_LIST_GOOD.replace("Scope: user", "Scope: project", 1)
+    )
+    with pytest.raises(PreflightError, match="user scope"):
+        _validate_plugins(plugins)
