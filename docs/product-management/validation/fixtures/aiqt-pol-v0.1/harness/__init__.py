@@ -1,1 +1,1 @@
-"""AIQT PoL campaign harness internals."""
+"""AIQT PoL harness internals."""

@@ -1,4 +1,4 @@
-"""Campaign preflight: collect immutable baseline and detect drift."""
+"""Preflight: collect immutable baseline and detect drift."""
 from __future__ import annotations
 
 import hashlib
@@ -191,7 +191,7 @@ def collect_baseline(
     plugin_list_text: str | None = None,
     claude_version_text: str | None = None,
 ) -> dict[str, object]:
-    """Collect an immutable campaign baseline.
+    """Collect an immutable run baseline.
 
     When *plugin_list_text* is provided, it is used instead of running
     ``claude plugin list``.  When *claude_version_text* is provided, it is
