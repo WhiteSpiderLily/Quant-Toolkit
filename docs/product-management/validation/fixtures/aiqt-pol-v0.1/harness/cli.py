@@ -346,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # check
     check_parser = sub.add_parser("check", help="Check campaign state")
-    check_parser.add_argument("--campaign", default="", help="Campaign ID")
+    check_parser.add_argument("--campaign", required=True, help="Campaign ID")
     check_parser.add_argument("--json", action="store_true", help="JSON output mode")
 
     # prepare

@@ -203,11 +203,8 @@ failed_objective_check_ids: []
 class TestErrorFormat:
     def test_json_error_on_missing_campaign(self) -> None:
         proc = _run_cli("check", "--json")
-        assert proc.returncode == 1
-        data = _parse_json(proc.stdout)
-        assert data["ok"] is False
-        assert "error_type" in data
-        assert "message" in data
+        # argparse handles required --campaign, exits 2
+        assert proc.returncode == 2
 
     def test_json_error_on_invalid_campaign(self) -> None:
         proc = _run_cli("check", "--campaign", "nonexistent", "--json")
@@ -217,8 +214,8 @@ class TestErrorFormat:
 
     def test_human_error_on_missing_campaign(self) -> None:
         proc = _run_cli("check")
-        assert proc.returncode == 1
-        assert "Error:" in proc.stderr
+        # argparse handles required --campaign, exits 2
+        assert proc.returncode == 2
 
 
 # ---------------------------------------------------------------------------

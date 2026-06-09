@@ -235,13 +235,13 @@ def reopen_run(
 
     run_result_root = campaign_root / "cases" / case_id / run_id
     log_path = run_result_root / "run-log.md"
+    reopened_at = utc_now()
 
     if log_path.is_file():
         # Make writable
         log_path.chmod(stat.S_IWUSR | stat.S_IRUSR)
 
         content = log_path.read_text(encoding="utf-8")
-        reopened_at = utc_now()
 
         # Append audit event
         audit_entry = f"- **Reopened** at {reopened_at}: {reason}\n"
@@ -249,7 +249,6 @@ def reopen_run(
         atomic_write_text(log_path, content)
 
     # Update registry
-    reopened_at = utc_now()
     lock = _campaign_lock(campaign_root)
     with lock:
         state = _read_state(campaign_root)

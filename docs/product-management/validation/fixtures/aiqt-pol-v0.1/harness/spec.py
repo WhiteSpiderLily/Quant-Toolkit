@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,12 @@ def _validate_schema(document: dict[str, Any], schema: dict[str, Any]) -> None:
     )
 
 
+_ID_KEY_MAP: dict[str, str] = {
+    "objective_checks": "check_id",
+    "fixed_follow_ups": "follow_up_id",
+}
+
+
 def _check_unique_ids(cases: list[dict[str, Any]], field: str, label: str) -> None:
     for value in cases:
         if field not in value:
@@ -39,7 +46,8 @@ def _check_unique_ids(cases: list[dict[str, Any]], field: str, label: str) -> No
         items = value[field]
         if isinstance(items, list):
             if items and isinstance(items[0], dict):
-                ids = [it.get(f"{field[:-1]}_id", it.get("check_id")) for it in items]
+                id_key = _ID_KEY_MAP.get(field, "check_id")
+                ids = [it.get(id_key) for it in items]
             else:
                 ids = list(items)
             for item_id in ids:
@@ -135,8 +143,6 @@ def fixture_case_root(root: Path, pack_id: str, case_id: str) -> Path:
 # ---------------------------------------------------------------------------
 # Renderer: generated blocks and case pack rendering
 # ---------------------------------------------------------------------------
-
-import re
 
 _BEGIN_RE = re.compile(r"^<!--\s*BEGIN GENERATED:\s*(.+?)\s*-->\s*$")
 _END_RE = re.compile(r"^<!--\s*END GENERATED:\s*(.+?)\s*-->\s*$")

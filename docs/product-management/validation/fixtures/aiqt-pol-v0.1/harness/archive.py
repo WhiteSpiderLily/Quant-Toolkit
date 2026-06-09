@@ -229,6 +229,7 @@ def _archive_to_staging(
     # 2. Copy transcript (if provided) to evidence/transcript.<fmt>
     transcript_status = "present"
     if transcript is not None and transcript.is_file():
+        (staging / "evidence").mkdir(parents=True, exist_ok=True)
         ext = transcript_format if transcript_format else transcript.suffix.lstrip(".")
         if not ext:
             ext = "txt"

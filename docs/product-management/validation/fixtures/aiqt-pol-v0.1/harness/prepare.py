@@ -304,6 +304,9 @@ def discard_prepared_run(
 ) -> dict[str, object]:
     """Discard a prepared run. Validates workspace_state is prepared,
     checks no .aiqt files exist, deletes temp dir, updates registry."""
+    # Validate state under lock, then release before filesystem I/O.
+    # Deliberate: avoids holding the filelock during potentially slow rmtree.
+    # Single-operator campaign makes the TOCTOU window negligible.
     lock = _campaign_lock(campaign_root)
     with lock:
         state = _read_state(campaign_root)
