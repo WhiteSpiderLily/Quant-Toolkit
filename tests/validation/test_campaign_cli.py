@@ -19,8 +19,6 @@ CAMPAIGN_SCRIPT = (
 )
 
 FIXTURE_ROOT = CAMPAIGN_SCRIPT.parent
-RESULTS_ROOT = FIXTURE_ROOT.parent.parent / "results"
-TEMP_ROOT = FIXTURE_ROOT.parent.parent / "temp"
 
 
 def _run_cli(*args: str, cwd: str | None = None) -> subprocess.CompletedProcess[str]:
@@ -32,15 +30,6 @@ def _run_cli(*args: str, cwd: str | None = None) -> subprocess.CompletedProcess[
         cwd=cwd or str(FIXTURE_ROOT),
         timeout=30,
     )
-
-
-def _init_campaign(tmp_results: Path, python_path: str | None = None) -> str:
-    """Helper: init a campaign using the CLI with a temporary results dir."""
-    py = python_path or sys.executable
-    proc = _run_cli("init", "--python", py, "--model", "test-model", "--json")
-    assert proc.returncode == 0, proc.stderr
-    data = json.loads(proc.stdout)
-    return data["campaign_id"]
 
 
 def _parse_json(stdout: str) -> dict:
@@ -168,7 +157,9 @@ class TestFullLifecycle:
         run_id = data["run_id"]
         _run_cli("clean", "--campaign", cid, run_id, "--skip-archive", "--reason", "test cleanup")
 
-    def test_lifecycle_finish_finalize_verify_clean_close(self) -> None:
+    def test_lifecycle_finish_finalize_verify_clean_close(
+        self, cli_runtime_roots: dict[str, Path]
+    ) -> None:
         """Full lifecycle from init through close using case-02 (has no secret patterns)."""
         # 1. Init
         proc = _run_cli("init", "--python", sys.executable, "--model", "sonnet", "--json")
@@ -206,7 +197,7 @@ class TestFullLifecycle:
         assert finish_data["ok"] is True
 
         # 5. Write a run-log.md (the archive creates one but we need front matter for finalize)
-        campaign_root = RESULTS_ROOT / cid
+        campaign_root = cli_runtime_roots["results"] / cid
         archive_root = campaign_root / "cases" / "case-02" / run_id
         run_log = archive_root / "run-log.md"
         # Write a valid run-log with front matter
@@ -265,6 +256,27 @@ failed_objective_check_ids: []
         close_data = _parse_json(proc.stdout)
         assert close_data["ok"] is True
         assert close_data["state"] == "closed"
+
+    def test_runtime_artifacts_stay_outside_fixture_root(
+        self, cli_runtime_roots: dict[str, Path]
+    ) -> None:
+        proc = _run_cli(
+            "init", "--python", sys.executable, "--model", "sonnet", "--json",
+        )
+        assert proc.returncode == 0, proc.stderr
+        campaign_id = _parse_json(proc.stdout)["campaign_id"]
+
+        proc = _run_cli(
+            "prepare", "--campaign", campaign_id, "case-02",
+            "--variant", "natural", "--json",
+        )
+        assert proc.returncode == 0, proc.stderr
+        run = _parse_json(proc.stdout)
+
+        assert (cli_runtime_roots["results"] / campaign_id).is_dir()
+        assert Path(run["run_root"]).is_relative_to(cli_runtime_roots["temp"])
+        assert not (FIXTURE_ROOT / "results").exists()
+        assert not (FIXTURE_ROOT / "temp").exists()
 
 
 # ---------------------------------------------------------------------------
@@ -340,10 +352,12 @@ class TestNoClaudeInvocation:
 
 
 class TestCheckReadOnly:
-    def test_check_creates_no_new_files(self) -> None:
+    def test_check_creates_no_new_files(
+        self, cli_runtime_roots: dict[str, Path]
+    ) -> None:
         proc = _run_cli("init", "--python", sys.executable, "--model", "sonnet", "--json")
         cid = _parse_json(proc.stdout)["campaign_id"]
-        campaign_dir = RESULTS_ROOT / cid
+        campaign_dir = cli_runtime_roots["results"] / cid
 
         files_before = set(campaign_dir.rglob("*"))
 
@@ -401,12 +415,14 @@ class TestFixturesRegenerate:
 
 
 class TestOrphanCleanup:
-    def test_clean_orphan_via_cli(self) -> None:
+    def test_clean_orphan_via_cli(
+        self, cli_runtime_roots: dict[str, Path]
+    ) -> None:
         proc = _run_cli("init", "--python", sys.executable, "--model", "sonnet", "--json")
         cid = _parse_json(proc.stdout)["campaign_id"]
 
         # Create an orphan directory with a valid marker
-        orphan_dir = TEMP_ROOT / "orphan_test"
+        orphan_dir = cli_runtime_roots["temp"] / "orphan_test"
         orphan_dir.mkdir(parents=True, exist_ok=True)
         marker = {
             "case_id": "case-02",
@@ -472,7 +488,9 @@ class TestHelpText:
 
 
 class TestReopen:
-    def test_reopen_finalized_run(self) -> None:
+    def test_reopen_finalized_run(
+        self, cli_runtime_roots: dict[str, Path]
+    ) -> None:
         """Full lifecycle including reopen after finalize."""
         # Init + Prepare
         proc = _run_cli("init", "--python", sys.executable, "--model", "sonnet", "--json")
@@ -499,7 +517,7 @@ class TestReopen:
                  "--transcript", str(transcript), "--transcript-format", "markdown", "--json")
 
         # Write run-log
-        campaign_root = RESULTS_ROOT / cid
+        campaign_root = cli_runtime_roots["results"] / cid
         run_log = campaign_root / "cases" / "case-02" / run_id / "run-log.md"
         if run_log.exists():
             run_log.chmod(0o644)

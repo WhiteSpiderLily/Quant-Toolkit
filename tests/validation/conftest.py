@@ -18,3 +18,17 @@ if str(HARNESS_ROOT) not in sys.path:
 @pytest.fixture
 def harness_root() -> Path:
     return HARNESS_ROOT
+
+
+@pytest.fixture(autouse=True)
+def cli_runtime_roots(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> dict[str, Path]:
+    roots = {
+        "results": tmp_path / "campaign-results",
+        "temp": tmp_path / "campaign-temp",
+    }
+    monkeypatch.setenv("AIQT_POL_RESULTS_ROOT", str(roots["results"]))
+    monkeypatch.setenv("AIQT_POL_TEMP_ROOT", str(roots["temp"]))
+    return roots

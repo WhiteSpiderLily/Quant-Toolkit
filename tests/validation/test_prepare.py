@@ -407,29 +407,25 @@ def test_run_state_json_is_final_write(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_cli_prepare_basic(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
-    """CLI prepare creates a run with correct fields."""
-    # First init a campaign via CLI
-    proc_init = _run_cli("init", "--python", sys.executable, "--model", "test-model", "--json")
+def test_cli_prepare_basic(
+    cli_runtime_roots: dict[str, Path],
+) -> None:
+    """CLI prepare creates a run under the isolated temp root."""
+    proc_init = _run_cli(
+        "init", "--python", sys.executable, "--model", "test-model", "--json",
+    )
     assert proc_init.returncode == 0, proc_init.stderr
     cid = json.loads(proc_init.stdout)["campaign_id"]
 
-    # Create a temp dir for prepared runs
-    temp_dir = tmp_path / "cli_temp"
-    temp_dir.mkdir()
-
-    # Monkeypatch the results root so CLI uses our temp
-    # We need to pass temp_root somehow — the CLI picks a default
-    # The CLI's prepare will use a temp dir under the results root
     proc = _run_cli(
-        "prepare", "--campaign", cid, "case-02", "--variant", "natural", "--json"
+        "prepare", "--campaign", cid, "case-02",
+        "--variant", "natural", "--json",
     )
     assert proc.returncode == 0, proc.stderr + proc.stdout
     output = json.loads(proc.stdout)
     assert output["ok"] is True
-    assert "run_id" in output
-    assert "run_root" in output
     assert output["case_id"] == "case-02"
+    assert Path(output["run_root"]).is_relative_to(cli_runtime_roots["temp"])
 
 
 # ---------------------------------------------------------------------------
@@ -437,7 +433,7 @@ def test_cli_prepare_basic(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> N
 # ---------------------------------------------------------------------------
 
 
-def test_cli_clean_skip_archive(tmp_path: Path) -> None:
+def test_cli_clean_skip_archive() -> None:
     """CLI clean with --skip-archive for a prepared run."""
     proc_init = _run_cli("init", "--python", sys.executable, "--model", "test-model", "--json")
     assert proc_init.returncode == 0, proc_init.stderr
@@ -463,7 +459,7 @@ def test_cli_clean_skip_archive(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_cli_clean_orphan(tmp_path: Path) -> None:
+def test_cli_clean_orphan() -> None:
     """CLI clean with --orphan for orphan directory cleanup."""
     # Use CLI for init so campaign is in the default results root
     proc_init = _run_cli("init", "--python", sys.executable, "--model", "test-model", "--json")

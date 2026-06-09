@@ -329,13 +329,18 @@ def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_cli_init_creates_campaign(tmp_path: Path) -> None:
-    results = tmp_path / "results"
-    proc = _run_cli("init", "--python", sys.executable, "--model", "test-model")
+def test_cli_init_creates_campaign(
+    cli_runtime_roots: dict[str, Path],
+) -> None:
+    proc = _run_cli(
+        "init", "--python", sys.executable, "--model", "test-model", "--json",
+    )
     assert proc.returncode == 0, proc.stderr
+    campaign_id = json.loads(proc.stdout)["campaign_id"]
+    assert (cli_runtime_roots["results"] / campaign_id).is_dir()
 
 
-def test_cli_check_fresh_campaign(tmp_path: Path) -> None:
+def test_cli_check_fresh_campaign() -> None:
     # init first
     proc_init = _run_cli("init", "--python", sys.executable, "--model", "test-model", "--json")
     assert proc_init.returncode == 0, proc_init.stderr
