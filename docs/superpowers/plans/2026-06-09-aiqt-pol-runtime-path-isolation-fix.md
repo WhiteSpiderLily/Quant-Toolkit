@@ -306,7 +306,18 @@ exist.
 - [ ] **Step 4: Replace fixture-local path references in CLI tests**
 
 In `tests/validation/test_campaign_cli.py`, update tests that inspect result or
-temporary paths:
+temporary paths. Replace all four current fixture-local constant references:
+
+- Line 137, `campaign_root = RESULTS_ROOT / cid`, inside
+  `test_lifecycle_finish_finalize_verify_clean_close`.
+- Line 274, `campaign_dir = RESULTS_ROOT / cid`, inside
+  `test_check_creates_no_new_files`.
+- Line 337, `orphan_dir = TEMP_ROOT / "orphan_test"`, inside
+  `test_clean_orphan_via_cli`.
+- Line 430, `campaign_root = RESULTS_ROOT / cid`, inside
+  `test_reopen_finalized_run`.
+
+Use these method signatures and replacements:
 
 ```python
 def test_lifecycle_finish_finalize_verify_clean_close(
@@ -341,6 +352,8 @@ def test_reopen_finalized_run(
 ```
 
 Keep `_run_cli` unchanged; subprocesses inherit the autouse fixture environment.
+The remaining `_run_cli` calls in `test_state.py` and `test_prepare.py` require no
+path-specific edits because they do not inspect runtime locations.
 
 - [ ] **Step 5: Make state CLI tests prove isolation**
 
@@ -438,6 +451,14 @@ rtk sh -c 'test ! -e docs/product-management/validation/fixtures/aiqt-pol-v0.1/t
 ```
 
 Expected: both commands exit 0.
+
+Verify no deleted fixture-local constants or references remain:
+
+```bash
+rtk rg -n 'RESULTS_ROOT|TEMP_ROOT' tests/validation/test_campaign_cli.py
+```
+
+Expected: no matches; `rg` exits 1.
 
 - [ ] **Step 9: Commit**
 
