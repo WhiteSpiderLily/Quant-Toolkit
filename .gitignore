@@ -35,6 +35,9 @@ htmlcov/
 data/raw/
 data/processed/
 docs/product-management/validation/results/
+# Defensive: runtime state never belongs in canonical fixture packs
+docs/product-management/validation/fixtures/*/results/
+docs/product-management/validation/fixtures/*/temp/
 
 # Environment & secrets
 .env

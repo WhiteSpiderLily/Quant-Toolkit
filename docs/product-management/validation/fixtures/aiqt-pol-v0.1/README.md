@@ -9,6 +9,27 @@ python -m pip install -e .
 python -m pip install -r docs/product-management/validation/fixtures/aiqt-pol-v0.1/requirements-validation.txt
 ```
 
+## Runtime Paths
+
+Canonical fixtures and harness source stay in this directory. Runtime state is
+stored elsewhere:
+
+- Campaign evidence: `docs/product-management/validation/results/`
+- Prepared-run staging: `${TMPDIR}/aiqt-pol/`
+
+Override either root before invoking `campaign.py`:
+
+```bash
+export AIQT_POL_RESULTS_ROOT=/path/to/results
+export AIQT_POL_TEMP_ROOT=/path/to/temp
+```
+
+Empty variables use the defaults. Relative override paths resolve from the current
+working directory. A configured path that already exists as a file is rejected.
+
+Validation tests override both roots with pytest temporary directories. Running
+the suite must not create `results/` or `temp/` inside this fixture pack.
+
 ## Full Lifecycle
 
 ```bash
