@@ -112,9 +112,9 @@ test infrastructure, not the portable product core.
 Create:
 
 ```text
-filelock>=3.15
-jsonschema>=4.22
-PyYAML>=6.0
+filelock>=3.12
+jsonschema>=4.20
+pyyaml>=6.0
 ```
 
 Do not modify `pyproject.toml`; it already contains unrelated uncommitted version
@@ -213,6 +213,12 @@ rtk pytest tests/validation/test_io.py -q
 Expected: collection fails because `harness.errors` and `harness.io` do not exist.
 
 - [ ] **Step 5: Implement error and IO primitives**
+
+Create `harness/__init__.py`:
+
+```python
+"""AIQT PoL campaign harness internals."""
+```
 
 `harness/errors.py`:
 
@@ -763,8 +769,23 @@ Use:
 }
 ```
 
-Compute oracle through `cost_sensitivity()`. Expected net returns are `0.728`,
-`0.656`, and `0.512`.
+Compute and store the oracle by calling the product primitive:
+
+```python
+from ai_quant_toolkit.backtest.costs import cost_sensitivity
+
+
+cost_rows = cost_sensitivity(
+    gross_return=0.8,
+    annual_turnover=72.0,
+    cost_rates=[0.001, 0.002, 0.004],
+)
+oracle["expected_metrics"]["cost_sensitivity"] = cost_rows
+```
+
+Do not hardcode net-return oracle rows in the generator. The current primitive
+produces net returns `0.728`, `0.656`, and `0.512`; tests compare generated oracle
+content to a fresh primitive call.
 
 - [ ] **Step 7: Generate Case 5 shim**
 
@@ -1070,6 +1091,8 @@ rtk git commit -m "feat(validation): add campaign preflight"
 
 **Files:**
 - Create: `harness/state.py`
+- Create: `harness/cli.py`
+- Create: `campaign.py`
 - Create: `tests/validation/test_state.py`
 
 - [ ] **Step 1: Write failing state tests**
@@ -1086,6 +1109,9 @@ Cover:
 - linked runs must share campaign and case;
 - close rejects prepared runs;
 - file lock preserves concurrent registrations.
+- minimal CLI supports `init` and read-only `check`;
+- minimal CLI catches `HarnessError` and supports stable `--json` errors;
+- neither command invokes or mutates Claude.
 
 - [ ] **Step 2: Run tests and verify failure**
 
@@ -1123,6 +1149,27 @@ Registry schema:
 
 Use `filelock.FileLock` on `<campaign>/.campaign.lock`; all writes are atomic.
 
+Create the first CLI slice:
+
+```text
+init --python PATH --model ID [--plugin-list-file PATH] [--json]
+check --campaign ID [--json]
+```
+
+`campaign.py` is the permanent thin entry point:
+
+```python
+#!/usr/bin/env python3
+from harness.cli import main
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+`harness.cli.main()` initially dispatches only `init` and `check`. Later tasks extend
+the same parser; do not create a second entry point.
+
 - [ ] **Step 4: Run tests**
 
 ```bash
@@ -1132,15 +1179,19 @@ rtk pytest tests/validation/test_state.py -q
 - [ ] **Step 5: Commit**
 
 ```bash
-rtk git add docs/product-management/validation/fixtures/aiqt-pol-v0.1/harness/state.py \
+rtk git add docs/product-management/validation/fixtures/aiqt-pol-v0.1/campaign.py \
+  docs/product-management/validation/fixtures/aiqt-pol-v0.1/harness/cli.py \
+  docs/product-management/validation/fixtures/aiqt-pol-v0.1/harness/state.py \
   tests/validation/test_state.py
-rtk git commit -m "feat(validation): track campaign run state"
+rtk git commit -m "feat(validation): initialize campaign state"
 ```
 
 ### Task 9: Prepare Isolated Runs
 
 **Files:**
 - Create: `harness/prepare.py`
+- Modify: `harness/cli.py`
+- Modify: `harness/state.py`
 - Create: `tests/validation/test_prepare.py`
 
 - [ ] **Step 1: Write failing prepare tests**
@@ -1161,6 +1212,9 @@ Test:
 - `run-state.json` is the final write inside the run root; registry registration
   follows under the campaign lock, and registration failure leaves a reportable
   unregistered staging directory.
+- CLI supports `prepare` and prepared-run `clean --skip-archive`;
+- prepared-run clean refuses when workspace `.aiqt` contains any file;
+- cleanup validates temp root, marker, campaign ID, and run ID.
 
 - [ ] **Step 2: Run tests and verify failure**
 
@@ -1175,6 +1229,9 @@ Public API:
 - `prepare_run(campaign_root: Path, fixture_root: Path, case_id: str,
   variant_name: str, temp_root: Path, linked_run: str | None) ->
   dict[str, object]`
+- `discard_prepared_run(campaign_root: Path, run_id: str, reason: str) ->
+  dict[str, object]`
+- `clean_orphan(campaign_root: Path, orphan: Path) -> dict[str, object]`
 
 `env.sh`:
 
@@ -1190,6 +1247,17 @@ out-of-scope reply, workspace path, and launch command; it excludes expected def
 and oracle values. Special-case `inputs/runtime-shim/`: copy it to the private
 runtime directory and exclude it from the user workspace.
 
+Extend the CLI:
+
+```text
+prepare --campaign ID CASE --variant NAME [--linked-run ID] [--json]
+clean --campaign ID RUN --skip-archive --reason TEXT [--json]
+clean --campaign ID --orphan PATH [--json]
+```
+
+At this layer, `clean` intentionally supports only abandoned prepared runs and
+orphans. Archived-run cleanup is added with review lifecycle support in Task 11.
+
 - [ ] **Step 4: Run tests**
 
 ```bash
@@ -1199,10 +1267,51 @@ rtk pytest tests/validation/test_prepare.py -q
 - [ ] **Step 5: Commit**
 
 ```bash
-rtk git add docs/product-management/validation/fixtures/aiqt-pol-v0.1/harness/prepare.py \
+rtk git add docs/product-management/validation/fixtures/aiqt-pol-v0.1/harness/cli.py \
+  docs/product-management/validation/fixtures/aiqt-pol-v0.1/harness/prepare.py \
+  docs/product-management/validation/fixtures/aiqt-pol-v0.1/harness/state.py \
   tests/validation/test_prepare.py
 rtk git commit -m "feat(validation): prepare isolated case runs"
 ```
+
+## Layer 1 Checkpoint
+
+Tasks 1-9 produce the first usable setup slice:
+
+```text
+init -> check -> prepare -> source env.sh
+```
+
+First verify lifecycle cleanup without starting Claude:
+
+```bash
+cd docs/product-management/validation/fixtures/aiqt-pol-v0.1
+python campaign.py init --python "$(command -v python)" --model sonnet
+python campaign.py check --campaign <campaign-id>
+python campaign.py prepare --campaign <campaign-id> case-02 --variant natural
+source <run-dir>/env.sh
+python campaign.py clean --campaign <campaign-id> <run-id> \
+  --skip-archive --reason "Layer 1 prepare/clean smoke"
+```
+
+Then prepare a separate run and optionally start Claude:
+
+```bash
+python campaign.py prepare --campaign <campaign-id> case-02 --variant natural
+source <run-dir>/env.sh
+cd "$AIQT_CASE_WORKSPACE"
+claude
+```
+
+The implementer may pause here and run one or two cases to validate setup,
+discoverability, forced routing, and Case 5 shim behavior before building Layer 2.
+If Claude creates any `.aiqt` file, do not clean, delete, or mutate that run. Keep the
+prepared run until Task 10 can archive it. Therefore Layer 1 is suitable for setup
+validation and early product observation, but not yet a complete retained-evidence
+workflow.
+
+Tasks 10-13 are Layer 2: immutable archival, human review/finalization, full CLI, and
+campaign-level verification.
 
 ### Task 10: Finish and Immutable Evidence Archive
 
@@ -1319,11 +1428,11 @@ Public API:
   dict[str, object]`
 - `clean_run(campaign_root: Path, run_id: str, skip_archive: bool,
   reason: str | None) -> dict[str, object]`
-- `clean_orphan(campaign_root: Path, orphan: Path) -> dict[str, object]`
 - `close_campaign(campaign_root: Path) -> dict[str, object]`
 
 `close_campaign` permits a draft archived run only when its run-log front matter has
 a non-empty `non_finalization_reason`; otherwise it fails.
+Archived cleanup uses `clean_run`; orphan cleanup reuses `clean_orphan` from Task 9.
 
 - [ ] **Step 4: Replace scoring rubric**
 
@@ -1358,8 +1467,8 @@ rtk git commit -m "docs(validation): replace scoring with defect review"
 ### Task 12: Unified CLI and End-to-End Integration
 
 **Files:**
-- Create: `harness/cli.py`
-- Create: `campaign.py`
+- Modify: `harness/cli.py`
+- Modify: `campaign.py`
 - Create: `tests/validation/test_cli.py`
 - Create: `fixtures/aiqt-pol-v0.1/README.md`
 - Modify: `.gitignore`
@@ -1408,17 +1517,6 @@ close --campaign ID [--json]
 render-case-pack [--check] [--json]
 fixtures verify [--json]
 fixtures regenerate [--accept-changes] [--allow-generator-version-change] [--json]
-```
-
-`campaign.py`:
-
-```python
-#!/usr/bin/env python3
-from harness.cli import main
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
 ```
 
 Catch only `HarnessError` at the CLI boundary. Human mode writes reason and fix to
