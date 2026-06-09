@@ -1,4 +1,4 @@
-"""Prepare isolated case runs: copy inputs, generate env, register run."""
+"""Prepare isolated case runs: copy inputs, generate env, launch shell."""
 from __future__ import annotations
 
 import json
@@ -10,16 +10,11 @@ from typing import Any
 
 from harness.errors import SafetyError, StateError
 from harness.io import (
-    atomic_write_json,
     atomic_write_text,
-    read_marker,
-    sha256_file,
-    tree_hashes,
     utc_now,
-    write_marker,
 )
-from harness.spec import case_by_id, load_case_document, variant_for
-from harness.state import _campaign_lock, _read_state, _write_state, register_run, get_run, set_run_root
+from harness.run import RunContext
+from harness.spec import case_by_id, load_case_document
 
 # ---------------------------------------------------------------------------
 # Case 5 identifiers
@@ -27,6 +22,8 @@ from harness.state import _campaign_lock, _read_state, _write_state, register_ru
 
 _CASE_05_ID = "case-05"
 _CASE_05_CREDENTIALS = {"tushare": {"token": "AIQT_TEST_TOKEN"}}
+
+_SHELL_EXIT_SIGNAL = 99
 
 
 # ---------------------------------------------------------------------------
@@ -47,7 +44,6 @@ def _copy_inputs(
     src = fixture_root / "cases" / case["id"] / input_dir
     if not src.is_dir():
         return {}
-    # Copy only non-runtime-shim files to workspace
     for item in src.iterdir():
         if item.name == "runtime-shim":
             continue
@@ -55,7 +51,7 @@ def _copy_inputs(
             shutil.copytree(item, workspace / item.name, symlinks=False)
         else:
             shutil.copy2(item, workspace / item.name)
-    # Return hashes of workspace contents
+    from harness.io import tree_hashes
     return tree_hashes(workspace)
 
 
@@ -101,58 +97,39 @@ def _write_bin_python(run_root: Path, baseline_python: str) -> None:
     wrapper.chmod(wrapper.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
-def _write_env_sh(
-    run_root: Path,
-    aiqt_home: Path,
-    workspace: Path,
-    case: dict[str, Any],
-) -> Path:
-    """Write env.sh. Case-05 additionally exports PYTHONPATH."""
-    env_sh = run_root / "env.sh"
+def _write_env_sh(context: RunContext, case: dict[str, Any]) -> Path:
+    """Write env.sh with run-local environment contract."""
+    env_sh = context.run_root / "env.sh"
     lines = [
-        f"export AIQT_HOME='{aiqt_home}'",
-        f"export AIQT_CASE_WORKSPACE='{workspace}'",
-        f"export PATH='{run_root / 'bin'}':\"$PATH\"",
+        f"export AIQT_POL_RUN_ROOT='{context.run_root}'",
+        f"export AIQT_POL_RUN_ID='{context.run_id}'",
+        f"export AIQT_POL_RESULTS_ROOT='{context.results_root}'",
+        f"export AIQT_CASE_WORKSPACE='{context.workspace}'",
+        f"export AIQT_HOME='{context.aiqt_home}'",
+        f"export PATH='{context.run_root / 'bin'}':\"$PATH\"",
     ]
     if case["id"] == _CASE_05_ID:
-        shim_dir = run_root / "runtime-shim"
-        lines.append(f"export PYTHONPATH='{shim_dir}'")
+        lines.append(
+            f"export PYTHONPATH='{context.run_root / 'runtime-shim'}'"
+        )
     atomic_write_text(env_sh, "\n".join(lines) + "\n")
     return env_sh
 
 
-def _launch_command(variant: dict[str, Any]) -> str:
-    """Determine the launch command string."""
-    if variant.get("routing_mode") == "forced" and variant.get("target_agent"):
-        return f"claude --agent {variant['target_agent']}"
-    return "claude"
-
-
 def _write_launch_instructions(
-    run_root: Path,
-    workspace: Path,
+    context: RunContext,
     case: dict[str, Any],
-    variant: dict[str, Any],
     document: dict[str, Any],
 ) -> Path:
-    """Write launch-instructions.md with prompt, follow-ups, policy, command."""
-    path = run_root / "launch-instructions.md"
+    """Write launch-instructions.md with prompt, follow-ups, policy."""
+    path = context.run_root / "launch-instructions.md"
     parts: list[str] = []
 
     parts.append("# Launch Instructions\n")
-
-    # Workspace path
-    parts.append(f"**Workspace:** `{workspace}`\n")
-
-    # Launch command
-    cmd = _launch_command(variant)
-    parts.append(f"**Launch command:** `{cmd}`\n")
-
-    # Initial prompt
+    parts.append("**Launch command:** `claude`\n")
     parts.append("## Initial Prompt\n")
     parts.append(f"> {case['initial_prompt']}\n")
 
-    # Fixed follow-ups
     follow_ups = case.get("fixed_follow_ups", [])
     if follow_ups:
         parts.append("## Permitted Fixed Follow-ups\n")
@@ -163,14 +140,12 @@ def _write_launch_instructions(
             if when:
                 parts.append(f"*When:* {when}\n")
 
-    # Out-of-scope reply
     policy = document.get("operator_policy", {})
     oos = policy.get("out_of_scope_reply")
     if oos:
         parts.append("## Out-of-Scope Reply\n")
         parts.append(f"> {oos}\n")
 
-    # Case 5 first-run note
     if case["id"] == _CASE_05_ID:
         parts.append("## First-Run Note\n")
         parts.append(
@@ -206,200 +181,73 @@ def _validate_no_symlink_escape(run_root: Path, workspace: Path) -> None:
 
 
 def prepare_run(
-    campaign_root: Path,
+    context: RunContext,
     fixture_root: Path,
-    case_id: str,
-    variant_name: str,
-    temp_root: Path,
-    linked_run: str | None = None,
 ) -> dict[str, object]:
-    """Prepare an isolated run for a given case and variant.
-
-    Returns dict with run_id, run_root, workspace, aiqt_home, env_sh, launch_instructions.
-    """
+    """Prepare one isolated run: copy inputs, write env, write instructions."""
     document = load_case_document(fixture_root)
-    case = case_by_id(document, case_id)
-    variant = variant_for(case, variant_name)
+    case = case_by_id(document, context.case_id)
 
-    # Read baseline python path
-    baseline = json.loads(
-        (campaign_root / "baseline.json").read_text(encoding="utf-8")
-    )
-    baseline_python = str(baseline["python_path"])
-
-    # Register run under campaign lock
-    run_info = register_run(
-        campaign_root, case_id, variant_name, linked_run=linked_run,
-    )
-    run_id: str = run_info["run_id"]
-
-    # Create run root under temp_root
-    run_root = temp_root / run_id
-    run_root.mkdir(parents=True, exist_ok=False)
-
-    # Store run_root in registry so discard/clean can find it
-    set_run_root(campaign_root, run_id, run_root)
-
-    # Create subdirectories
-    workspace = run_root / "workspace"
-    workspace.mkdir(parents=True, exist_ok=True)
-    aiqt_home = run_root / "aiqt-home"
-    aiqt_home.mkdir(parents=True, exist_ok=True)
-
-    # Copy inputs to workspace
-    _copy_inputs(fixture_root, case, workspace)
-
-    # Case 05: copy runtime-shim outside workspace
-    _copy_runtime_shim(fixture_root, case, run_root)
-
-    # Validate no symlink escape
-    _validate_no_symlink_escape(run_root, workspace)
-
-    # Set up AIQT_HOME
-    _write_aiqt_home(aiqt_home, baseline_python, case)
-
-    # Write bin/python wrapper
-    _write_bin_python(run_root, baseline_python)
-
-    # Write env.sh
-    env_sh = _write_env_sh(run_root, aiqt_home, workspace, case)
-
-    # Write launch-instructions.md
-    launch_instructions = _write_launch_instructions(
-        run_root, workspace, case, variant, document,
-    )
-
-    # Write marker
-    write_marker(run_root, {
-        "case_id": case_id,
-        "variant": variant_name,
-        "campaign_id": (campaign_root / "campaign-state.json").parent.name,
-        "run_id": run_id,
-        "created_at": utc_now(),
-    })
-
-    # Write run-state.json as the FINAL atomic step
-    atomic_write_json(run_root / "run-state.json", {
-        "run_id": run_id,
-        "case_id": case_id,
-        "variant": variant_name,
-        "workspace_state": "prepared",
-        "created_at": utc_now(),
-    })
+    _copy_inputs(fixture_root, case, context.workspace)
+    _copy_runtime_shim(fixture_root, case, context.run_root)
+    _validate_no_symlink_escape(context.run_root, context.workspace)
+    _write_aiqt_home(context.aiqt_home, str(context.python_path), case)
+    _write_bin_python(context.run_root, str(context.python_path))
+    env_sh = _write_env_sh(context, case)
+    launch = _write_launch_instructions(context, case, document)
 
     return {
-        "run_id": run_id,
-        "run_root": run_root,
-        "workspace": workspace,
-        "aiqt_home": aiqt_home,
+        "run_id": context.run_id,
+        "case_id": context.case_id,
+        "run_root": context.run_root,
+        "workspace": context.workspace,
         "env_sh": env_sh,
-        "launch_instructions": launch_instructions,
+        "launch_instructions": launch,
     }
 
 
-def discard_prepared_run(
-    campaign_root: Path,
-    run_id: str,
-    reason: str,
-) -> dict[str, object]:
-    """Discard a prepared run. Validates workspace_state is prepared,
-    checks no .aiqt files exist, deletes temp dir, updates registry."""
-    # Validate state under lock, then release before filesystem I/O.
-    # Deliberate: avoids holding the filelock during potentially slow rmtree.
-    # Single-operator campaign makes the TOCTOU window negligible.
-    lock = _campaign_lock(campaign_root)
-    with lock:
-        state = _read_state(campaign_root)
-        if run_id not in state["runs"]:
-            raise StateError(
-                f"run {run_id!r} not found",
-                details={"run_id": run_id},
-            )
-        run_entry = state["runs"][run_id]
-        ws = run_entry["workspace_state"]
-        if ws != "prepared":
-            raise StateError(
-                f"run is not in prepared state: {ws}",
-                details={"run_id": run_id, "workspace_state": ws},
-            )
+def write_run_shell(
+    context: RunContext,
+    *,
+    console_script: Path,
+) -> Path:
+    """Write .zshrc for the isolated run shell."""
+    shell_dir = context.run_root / "shell"
+    shell_dir.mkdir(parents=True, exist_ok=True)
+    zshrc = shell_dir / ".zshrc"
+    content = f"""source '{context.run_root / "env.sh"}'
 
-    # Find the run root — search under campaign_root and common temp locations
-    run_root = _find_run_root(campaign_root, run_id)
-    if run_root is not None and run_root.is_dir():
-        workspace = run_root / "workspace"
-        if workspace.is_dir():
-            aiqt_dir = workspace / ".aiqt"
-            if aiqt_dir.is_dir():
-                # Check if .aiqt contains any file
-                has_files = any(aiqt_dir.rglob("*"))
-                if has_files:
-                    raise SafetyError(
-                        "workspace .aiqt directory contains files; cannot skip-archive",
-                        details={"run_id": run_id, "aiqt_dir": str(aiqt_dir)},
-                    )
+aiqt-pol() {{
+    command "{console_script}" "$@"
+    status=$?
+    if [ "$status" -eq {_SHELL_EXIT_SIGNAL} ]; then
+        exit 0
+    fi
+    return "$status"
+}}
 
-        # Delete run root
-        shutil.rmtree(run_root)
-
-    # Update registry: prepared -> cleaned
-    from harness.state import update_workspace_state
-    update_workspace_state(campaign_root, run_id, "cleaned", reason=reason)
-
-    return {"run_id": run_id, "workspace_state": "cleaned"}
+cat '{context.run_root / "launch-instructions.md"}'
+"""
+    atomic_write_text(zshrc, content)
+    return zshrc
 
 
-def clean_orphan(
-    campaign_root: Path,
-    orphan: Path,
-) -> dict[str, object]:
-    """Validate and clean an orphan directory.
-
-    Validates temp root, marker, and campaign ID match.
-    """
-    if not orphan.is_dir():
-        raise SafetyError(
-            "orphan path is not a directory",
-            details={"orphan": str(orphan)},
+def launch_run_shell(context: RunContext) -> None:
+    """Replace the current process with an isolated zsh shell."""
+    zsh = shutil.which("zsh")
+    console = shutil.which("aiqt-pol")
+    if zsh is None:
+        raise StateError("zsh is required for AIQT PoL v0.1")
+    if console is None:
+        raise StateError(
+            "aiqt-pol console script not found; run python -m pip install -e ."
         )
 
-    # Read marker
-    try:
-        marker = read_marker(orphan)
-    except SafetyError as exc:
-        raise SafetyError(
-            "orphan has no valid fixture marker",
-            details={"orphan": str(orphan), "reason": str(exc)},
-        ) from exc
+    zsh_path = str(Path(zsh).resolve())
+    console_path = Path(console).resolve()
+    write_run_shell(context, console_script=console_path)
 
-    # Validate campaign ID
-    campaign_id = (campaign_root / "campaign-state.json").parent.name
-    marker_campaign = marker.get("campaign_id")
-    if marker_campaign != campaign_id:
-        raise SafetyError(
-            f"orphan campaign mismatch: expected {campaign_id}, got {marker_campaign}",
-            details={"expected": campaign_id, "got": marker_campaign},
-        )
-
-    # Delete
-    shutil.rmtree(orphan)
-
-    return {"orphan": str(orphan), "campaign_id": campaign_id}
-
-
-def _find_run_root(campaign_root: Path, run_id: str) -> Path | None:
-    """Attempt to find the run root directory for a given run_id.
-
-    Searches within campaign_root first, then checks if run_id matches
-    a directory name anywhere under the campaign's temp area.
-    """
-    # Check if run_root was stored in run-state.json within a temp area
-    # by looking at the campaign's registered run entry for any path hint
-    state = _read_state(campaign_root)
-    run_entry = state["runs"].get(run_id, {})
-    if "run_root" in run_entry:
-        return Path(str(run_entry["run_root"]))
-
-    # Fallback: search common locations
-    # The temp_root is outside campaign_root, so we can't reliably find it
-    # unless we stored it. Return None to skip directory deletion.
-    return None
+    environment = os.environ.copy()
+    environment["ZDOTDIR"] = str(context.run_root / "shell")
+    os.chdir(context.workspace)
+    os.execve(zsh_path, [zsh_path, "-d", "-i"], environment)
