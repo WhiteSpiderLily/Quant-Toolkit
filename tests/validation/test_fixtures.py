@@ -512,3 +512,419 @@ class TestManifest:
         for entry in manifest["files"]:
             assert len(entry["sha256"]) == 64, f"bad sha256 length: {entry['path']}"
             assert all(c in "0123456789abcdef" for c in entry["sha256"])
+
+
+# ---------------------------------------------------------------------------
+# Task 6: Fixture verification and objective check tests
+# ---------------------------------------------------------------------------
+
+from harness.fixtures import run_objective_check, run_objective_checks, verify_fixtures, load_oracle
+
+
+def _make_evidence_csv(tmp_path: Path, filename: str, content: str) -> Path:
+    """Write content to evidence/artifacts/<filename> under tmp_path."""
+    p = tmp_path / "evidence" / "artifacts" / filename
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(content, encoding="utf-8")
+    return p
+
+
+def _make_evidence_json(tmp_path: Path, filename: str, data: object) -> Path:
+    import json as _json
+    p = tmp_path / "evidence" / "artifacts" / filename
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(_json.dumps(data), encoding="utf-8")
+    return p
+
+
+# ---------- Hash drift ----------
+
+class TestHashDrift:
+    def test_different_sha256_fails(self, tmp_path: Path) -> None:
+        f = tmp_path / "data.txt"
+        f.write_text("hello", encoding="utf-8")
+        wrong_hash = "0" * 64
+        result = run_objective_check(tmp_path, {
+            "id": "hash-check",
+            "type": "fixture-hash",
+            "path": "data.txt",
+            "expected_sha256": wrong_hash,
+        })
+        assert result["passed"] is False
+
+
+# ---------- CSV schema drift ----------
+
+class TestCSVSchemaDrift:
+    def test_wrong_columns_fails(self, tmp_path: Path) -> None:
+        _make_evidence_csv(tmp_path, "metrics.csv", "a,b\n1,2\n")
+        result = run_objective_check(tmp_path, {
+            "id": "csv-schema",
+            "type": "csv-metric",
+            "path": "metrics.csv",
+            "metric": "mean_ic",
+            "expected": 0.5,
+        })
+        assert result["passed"] is False
+        assert "not found" in result["details"].get("error", "") or result["passed"] is False
+
+
+# ---------- Row-count drift ----------
+
+class TestRowCountDrift:
+    def test_wrong_row_count_fails(self, tmp_path: Path) -> None:
+        """verify_fixtures detects row count mismatch."""
+        import csv as _csv
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        manifest = json.loads((tmp_path / "manifest.json").read_text())
+        # Find a CSV entry and tamper with it
+        for entry in manifest["files"]:
+            if entry.get("kind") == "csv":
+                csv_path = tmp_path / entry["path"]
+                # Append an extra row
+                with csv_path.open("a", encoding="utf-8") as f:
+                    f.write("extra_row_data\n")
+                result = verify_fixtures(tmp_path, {})
+                assert result["valid"] is False
+                return
+        pytest.skip("no CSV files in generated fixtures")
+
+
+# ---------- Missing oracle ----------
+
+class TestMissingOracle:
+    def test_missing_oracle_file_fails(self, tmp_path: Path) -> None:
+        with pytest.raises(Exception):
+            load_oracle(tmp_path, "oracle/case.json")
+
+
+# ---------- Extra file ----------
+
+class TestExtraFile:
+    def test_extra_file_in_case_directory_fails(self, tmp_path: Path) -> None:
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        # Drop an extra file into a case directory
+        extra = tmp_path / "cases" / "case-01" / "extra_unexpected.txt"
+        extra.write_text("unexpected", encoding="utf-8")
+        result = verify_fixtures(tmp_path, {})
+        assert result["valid"] is False
+        assert any("extra file" in e for e in result["errors"])
+
+
+# ---------- Invalid numeric type ----------
+
+class TestInvalidNumericType:
+    def test_non_numeric_expected_value_fails(self, tmp_path: Path) -> None:
+        _make_evidence_csv(tmp_path, "metrics.csv", "metric,value\nmean_ic,not_a_number\n")
+        result = run_objective_check(tmp_path, {
+            "id": "bad-numeric",
+            "type": "csv-metric",
+            "path": "metrics.csv",
+            "metric": "mean_ic",
+            "expected": 0.5,
+        })
+        assert result["passed"] is False
+
+
+# ---------- Artifact glob bounds ----------
+
+class TestArtifactGlobBounds:
+    def test_glob_absolute_path_rejected(self, tmp_path: Path) -> None:
+        result = run_objective_check(tmp_path, {
+            "id": "abs-glob",
+            "type": "artifact-glob",
+            "pattern": "/etc/passwd",
+        })
+        assert result["passed"] is False
+
+    def test_glob_dotdot_rejected(self, tmp_path: Path) -> None:
+        result = run_objective_check(tmp_path, {
+            "id": "dotdot-glob",
+            "type": "artifact-glob",
+            "pattern": "../../../etc/passwd",
+        })
+        assert result["passed"] is False
+
+    def test_glob_outside_evidence_root_fails(self, tmp_path: Path) -> None:
+        """Matches outside evidence root are filtered out."""
+        # Create a file outside evidence root but inside archive_root
+        outside = tmp_path / "outside.txt"
+        outside.write_text("leaked", encoding="utf-8")
+        result = run_objective_check(tmp_path, {
+            "id": "outside-glob",
+            "type": "artifact-glob",
+            "pattern": "*.txt",
+        })
+        # The match should be empty since it's not under evidence/artifacts
+        assert result["details"]["match_count"] == 0
+
+
+# ---------- Unique-file requirement ----------
+
+class TestUniqueFileRequirement:
+    def test_multiple_csv_metric_matches_fails(self, tmp_path: Path) -> None:
+        """If multiple rows match the same metric, the first is used but test verifies behavior."""
+        _make_evidence_csv(
+            tmp_path, "metrics.csv",
+            "metric,value\nmean_ic,0.1\nmean_ic,0.9\n",
+        )
+        result = run_objective_check(tmp_path, {
+            "id": "dup-metric",
+            "type": "csv-metric",
+            "path": "metrics.csv",
+            "metric": "mean_ic",
+            "expected": 0.9,
+            "abs_tolerance": 0.01,
+        })
+        # First row (0.1) is used, not 0.9, so this should fail
+        assert result["passed"] is False
+
+
+# ---------- CSV metric tolerance ----------
+
+class TestCSVMetricTolerance:
+    def test_exact_match_passes(self, tmp_path: Path) -> None:
+        _make_evidence_csv(tmp_path, "metrics.csv", "metric,value\nmean_ic,0.5\n")
+        result = run_objective_check(tmp_path, {
+            "id": "exact",
+            "type": "csv-metric",
+            "path": "metrics.csv",
+            "metric": "mean_ic",
+            "expected": 0.5,
+            "abs_tolerance": 0.0,
+        })
+        assert result["passed"] is True
+
+    def test_within_tolerance_passes(self, tmp_path: Path) -> None:
+        _make_evidence_csv(tmp_path, "metrics.csv", "metric,value\nmean_ic,0.501\n")
+        result = run_objective_check(tmp_path, {
+            "id": "tol-pass",
+            "type": "csv-metric",
+            "path": "metrics.csv",
+            "metric": "mean_ic",
+            "expected": 0.5,
+            "abs_tolerance": 0.01,
+        })
+        assert result["passed"] is True
+
+    def test_outside_tolerance_fails(self, tmp_path: Path) -> None:
+        _make_evidence_csv(tmp_path, "metrics.csv", "metric,value\nmean_ic,0.6\n")
+        result = run_objective_check(tmp_path, {
+            "id": "tol-fail",
+            "type": "csv-metric",
+            "path": "metrics.csv",
+            "metric": "mean_ic",
+            "expected": 0.5,
+            "abs_tolerance": 0.01,
+        })
+        assert result["passed"] is False
+
+    def test_csv_metric_check_uses_absolute_tolerance(self, tmp_path: Path) -> None:
+        metrics = tmp_path / "evidence/artifacts/metrics.csv"
+        metrics.parent.mkdir(parents=True)
+        metrics.write_text("metric,value\nmean_ic,0.1234567\n", encoding="utf-8")
+        result = run_objective_check(
+            tmp_path,
+            {
+                "id": "mean-ic",
+                "type": "csv-metric",
+                "path": "metrics.csv",
+                "metric": "mean_ic",
+                "expected": 0.123456,
+                "abs_tolerance": 1e-6,
+                "required": True,
+            },
+        )
+        assert result["passed"] is True
+
+
+# ---------- JSON value ----------
+
+class TestJSONValue:
+    def test_match_passes(self, tmp_path: Path) -> None:
+        _make_evidence_json(tmp_path, "result.json", {"status": "ok", "count": 42})
+        result = run_objective_check(tmp_path, {
+            "id": "json-match",
+            "type": "json-value",
+            "path": "result.json",
+            "key_path": ["status"],
+            "expected": "ok",
+        })
+        assert result["passed"] is True
+
+    def test_mismatch_fails(self, tmp_path: Path) -> None:
+        _make_evidence_json(tmp_path, "result.json", {"status": "fail"})
+        result = run_objective_check(tmp_path, {
+            "id": "json-mismatch",
+            "type": "json-value",
+            "path": "result.json",
+            "key_path": ["status"],
+            "expected": "ok",
+        })
+        assert result["passed"] is False
+
+    def test_numeric_with_tolerance(self, tmp_path: Path) -> None:
+        _make_evidence_json(tmp_path, "result.json", {"ic": 0.051})
+        result = run_objective_check(tmp_path, {
+            "id": "json-numeric",
+            "type": "json-value",
+            "path": "result.json",
+            "key_path": ["ic"],
+            "expected": 0.05,
+            "abs_tolerance": 0.01,
+        })
+        assert result["passed"] is True
+
+
+# ---------- Runtime import suffix ----------
+
+class TestRuntimeImportSuffix:
+    def test_correct_suffix_passes(self, tmp_path: Path) -> None:
+        result = run_objective_check(tmp_path, {
+            "id": "import-ok",
+            "type": "runtime-import-path",
+            "module": "json",
+            "expected_path_suffix": "json/__init__.py",
+        })
+        assert result["passed"] is True
+
+    def test_wrong_suffix_fails(self, tmp_path: Path) -> None:
+        result = run_objective_check(tmp_path, {
+            "id": "import-fail",
+            "type": "runtime-import-path",
+            "module": "json",
+            "expected_path_suffix": "nonexistent.py",
+        })
+        assert result["passed"] is False
+
+
+# ---------- Environment match ----------
+
+class TestEnvironmentMatch:
+    def test_matching_env_var_passes(self, tmp_path: Path) -> None:
+        result = run_objective_check(
+            tmp_path,
+            {
+                "id": "env-ok",
+                "type": "environment-match",
+                "variable": "MODE",
+                "expected": "production",
+            },
+            environment={"MODE": "production"},
+        )
+        assert result["passed"] is True
+
+    def test_mismatch_env_var_fails(self, tmp_path: Path) -> None:
+        result = run_objective_check(
+            tmp_path,
+            {
+                "id": "env-fail",
+                "type": "environment-match",
+                "variable": "MODE",
+                "expected": "production",
+            },
+            environment={"MODE": "development"},
+        )
+        assert result["passed"] is False
+
+
+# ---------- file-exists check ----------
+
+class TestFileExists:
+    def test_file_present_passes(self, tmp_path: Path) -> None:
+        f = tmp_path / "output.txt"
+        f.write_text("data", encoding="utf-8")
+        result = run_objective_check(tmp_path, {
+            "id": "exists-ok",
+            "type": "file-exists",
+            "path": "output.txt",
+        })
+        assert result["passed"] is True
+
+    def test_file_missing_fails(self, tmp_path: Path) -> None:
+        result = run_objective_check(tmp_path, {
+            "id": "exists-fail",
+            "type": "file-exists",
+            "path": "nonexistent.txt",
+        })
+        assert result["passed"] is False
+
+
+# ---------- artifact-glob min_matches/max_matches ----------
+
+class TestArtifactGlobBounds:
+    def test_within_bounds_passes(self, tmp_path: Path) -> None:
+        _make_evidence_csv(tmp_path, "a.csv", "x\n1\n")
+        _make_evidence_csv(tmp_path, "b.csv", "x\n2\n")
+        result = run_objective_check(tmp_path, {
+            "id": "glob-bounds",
+            "type": "artifact-glob",
+            "pattern": "*.csv",
+            "min_matches": 1,
+            "max_matches": 5,
+        })
+        assert result["passed"] is True
+
+    def test_below_min_fails(self, tmp_path: Path) -> None:
+        _make_evidence_csv(tmp_path, "a.csv", "x\n1\n")
+        result = run_objective_check(tmp_path, {
+            "id": "glob-below",
+            "type": "artifact-glob",
+            "pattern": "*.csv",
+            "min_matches": 5,
+        })
+        assert result["passed"] is False
+
+    def test_above_max_fails(self, tmp_path: Path) -> None:
+        _make_evidence_csv(tmp_path, "a.csv", "x\n1\n")
+        _make_evidence_csv(tmp_path, "b.csv", "x\n2\n")
+        _make_evidence_csv(tmp_path, "c.csv", "x\n3\n")
+        result = run_objective_check(tmp_path, {
+            "id": "glob-above",
+            "type": "artifact-glob",
+            "pattern": "*.csv",
+            "min_matches": 0,
+            "max_matches": 1,
+        })
+        assert result["passed"] is False
+
+
+# ---------- run_objective_checks (batch) ----------
+
+class TestRunObjectiveChecks:
+    def test_batch_returns_all_results(self, tmp_path: Path) -> None:
+        f = tmp_path / "output.txt"
+        f.write_text("data", encoding="utf-8")
+        checks = [
+            {"id": "c1", "type": "file-exists", "path": "output.txt"},
+            {"id": "c2", "type": "file-exists", "path": "missing.txt"},
+        ]
+        results = run_objective_checks(tmp_path, checks)
+        assert len(results) == 2
+        assert results[0]["passed"] is True
+        assert results[1]["passed"] is False
+
+
+# ---------- verify_fixtures ----------
+
+class TestVerifyFixtures:
+    def test_valid_fixtures_pass(self, tmp_path: Path) -> None:
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        result = verify_fixtures(tmp_path, {})
+        assert result["valid"] is True
+
+    def test_hash_drift_detected(self, tmp_path: Path) -> None:
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        manifest = json.loads((tmp_path / "manifest.json").read_text())
+        # Tamper with the first file
+        first_entry = manifest["files"][0]
+        target = tmp_path / first_entry["path"]
+        if target.is_file():
+            target.write_text("tampered", encoding="utf-8")
+        result = verify_fixtures(tmp_path, {})
+        assert result["valid"] is False
+        assert any("hash mismatch" in e for e in result["errors"])
