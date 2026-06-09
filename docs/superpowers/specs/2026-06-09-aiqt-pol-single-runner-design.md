@@ -176,7 +176,9 @@ ${TMPDIR}/aiqt-pol/<run-id>/
 ├── workspace/
 ├── aiqt-home/
 ├── bin/
-└── run-shell.zsh
+├── env.sh
+└── shell/
+    └── .zshrc
 ```
 
 `start` copies the Case inputs, creates an isolated `AIQT_HOME`, records the
@@ -198,6 +200,26 @@ The run shell:
 - Does not copy text to the clipboard.
 - Exposes `aiqt-pol evaluate` and `aiqt-pol submit`.
 
+The run shell exports this explicit contract:
+
+| Variable | Value | Consumer |
+|---|---|---|
+| `AIQT_POL_RUN_ROOT` | Absolute temporary run root containing `workspace/`, `aiqt-home/`, and `env.sh` | `evaluate`, `submit` |
+| `AIQT_POL_RUN_ID` | Internal generated run ID | `evaluate`, `submit` |
+| `AIQT_POL_RESULTS_ROOT` | Absolute persistent results root | `evaluate`, `submit` |
+| `AIQT_CASE_WORKSPACE` | Absolute workspace path | Claude Code and `evaluate` |
+| `AIQT_HOME` | Absolute isolated AIQT home | AIQT runtime |
+
+`evaluate` reads the workspace through
+`$AIQT_POL_RUN_ROOT/workspace` and writes persistent evidence under
+`$AIQT_POL_RESULTS_ROOT/$AIQT_POL_RUN_ID`. `submit` uses the same result path and
+cleans only the marked directory at `$AIQT_POL_RUN_ROOT`.
+
+Both commands reject missing or relative contract variables. Before reading,
+writing, or cleaning, they cross-check the three `AIQT_POL_*` values against
+`run-state.json` and the temporary run marker. Environment variables identify
+the run; they do not override its recorded identity or paths.
+
 All Cases use ordinary:
 
 ```bash
@@ -212,6 +234,36 @@ critical expectation or pass/fail condition.
 
 Python cannot exit its parent shell. The run shell defines a wrapper around the
 real console script.
+
+`start` resolves `zsh` to an absolute executable path, generates
+`<run-root>/shell/.zshrc`, and sets:
+
+```text
+ZDOTDIR=<run-root>/shell
+```
+
+It then changes the Python process working directory to the workspace and uses
+`os.execve` to replace the Python process:
+
+```python
+os.execve(
+    zsh_path,
+    [zsh_path, "-d", "-i"],
+    run_environment,
+)
+```
+
+`-d` disables global zsh startup files while leaving the generated local
+`.zshrc` enabled through `ZDOTDIR`. The generated `.zshrc`:
+
+1. Sources `<run-root>/env.sh`.
+2. Defines the `aiqt-pol` wrapper.
+3. Displays the launch instructions.
+4. Leaves the user at an interactive prompt in the workspace.
+
+The dedicated shell does not source the user's `.zshrc`; it inherits the parent
+process environment and then applies only the generated run environment. This
+keeps the control wrapper deterministic.
 
 At `start`, the runner resolves the console script with
 `shutil.which("aiqt-pol")`, converts it to an absolute path, and embeds that path
@@ -429,6 +481,28 @@ case-01 through case-11
 ```
 
 Do not renumber Cases or existing fixtures.
+
+### Migration Ordering
+
+Case-spec migration is the first implementation unit and a prerequisite for the
+single-runner code.
+
+The unit must update together:
+
+1. `cases.schema.json`: remove `variants` from required fields and properties;
+   remove `forced-misrouting` from the `scenario` enum.
+2. `cases.json`: remove every `variants` object and delete Case 12.
+3. `spec.py`: remove rerun validation, `variant_for`, and variant rendering.
+4. Case Pack generated sections and expectation-anchor tests.
+5. Spec fixtures and tests that construct or assert variant data.
+
+These changes are atomic: do not commit a schema that rejects the checked-in
+`cases.json`, and do not begin new runner implementation while the old variant
+schema remains the source of truth.
+
+Only after `load_case_document()` and Case Pack rendering pass against the new
+Case 1-11 document may implementation remove variant parameters from prepare,
+state, archive, CLI, and their tests.
 
 ## 13. Removed Integrity Features
 
