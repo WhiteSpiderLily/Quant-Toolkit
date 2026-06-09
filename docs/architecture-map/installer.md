@@ -3,10 +3,10 @@
 ## 概要
 
 - **范围**: `src/ai_quant_toolkit/installer/` 与顶层 install/uninstall 调用路径。
-- **主责**: 从 package resources 读取 bundle，安装/卸载到 Claude Code 或 Codex，并用 marker 避免覆盖非 AIQT 管理目标。
+- **主责**: 从 package resources 读取 agent/vertical bundle，安装/卸载到 Claude Code 或 Codex，并用 marker 避免覆盖非 AIQT 管理目标。
 - **主导模型**: 调用驱动 + 扩展点驱动；CLI 显式选择平台和 bundle，安装器把资源放入宿主平台扩展点。
 - **关键边界**: 入站 install/uninstall 参数；出站 Claude CLI subprocess、Codex agent TOML/skills 目录、Claude marketplace 文件、`AIQT_MANAGED`。
-- **风险/缺口**: Codex project scope 被硬禁用；Claude 依赖外部 `claude` 命令；bundle 资源是生成产物，不是 skill 内容真源。
+- **风险/缺口**: Codex project scope 被硬禁用；Claude 依赖外部 `claude` 命令；vertical bundle 在 Codex 只安装 skills 不写 agent TOML；bundle 资源是生成产物，不是 skill 内容真源。
 
 ## 目录树
 
@@ -24,9 +24,9 @@ src/ai_quant_toolkit/installer/
 
 | 聚类 | 核心实体、状态迁移、协作触发点 | 边界、协议 | 资源调度、故障恢复 |
 |------|----------------------------|------------|--------------------|
-| Bundle 加载 | `Bundle`、`load_bundle()`、`bundle_root()` 读取 `bundles/<name>/bundle.json`。 | importlib.resources package data。 | 同步读取；未知 bundle 抛 `ValueError`。 |
-| Claude 安装 | `generate_marketplace()` 复制所有 bundle 到 `$AIQT_HOME/marketplace`，写 marketplace/plugin manifest，调用 `claude plugin ...`。 | 本地 marketplace、外部 `claude` CLI。 | 缺少 `claude` 返回 1；subprocess 失败输出 stderr 和重试命令。 |
-| Codex 安装 | `install()` 写 `~/.codex/agents/aiqt-*.toml` 和 `~/.agents/skills/aiqt-*`。 | 本地 Codex/skills 文件。 | project scope 返回 1；unmanaged 目标抛 `FileExistsError`；卸载只删 managed。 |
+| Bundle 加载 | `Bundle`、`load_bundle()`、`bundle_root()` 读取 `bundles/<name>/bundle.json`，保留 `kind/agents/skills`。 | importlib.resources package data。 | 同步读取；未知 bundle 抛 `ValueError`。 |
+| Claude 安装 | `generate_marketplace()` 复制全部 5 个 bundle 到 `$AIQT_HOME/marketplace`，写 marketplace/plugin manifest，再安装指定 plugin。 | 本地 marketplace、外部 `claude` CLI。 | 缺少 `claude` 返回 1；subprocess 失败输出 stderr 和重试命令。 |
+| Codex 安装 | `install()` 写 `~/.agents/skills/aiqt-*`；`kind=agent` 时额外写 `~/.codex/agents/aiqt-*.toml`。 | 本地 Codex/skills 文件。 | vertical bundle 不写 agent；project scope 返回 1；unmanaged 目标抛 `FileExistsError`；卸载只删 managed。 |
 | Marker 安全 | `ManagedMarker`、`AIQT_MANAGED`、`ensure_managed_or_absent()`。 | JSON marker 文件。 | marker 缺失/坏 JSON 视为 unmanaged，不覆盖不删除。 |
 | Onboarding | `maybe_onboard_tushare()`。 | stdin/getpass/token arg、credentials file。 | `--no-input` 或非 tty 不提示；clear/replace/skip 分支。 |
 
@@ -84,11 +84,11 @@ graph TD
 
 | 实体 | 含义 | 存在原因 | 运行时物化 | 持久化/输出落点 | 生命周期说明 |
 |------|------|----------|------------|-----------------|--------------|
-| `Bundle` | installable bundle manifest。 | 安装器需知道 plugin name、kind、agents、skills、version。 | frozen dataclass。 | 来自 `bundles/*/bundle.json`。 | 每次 load 创建。 |
+| `Bundle` | installable bundle manifest。 | 安装器需知道 plugin name、kind、agents、skills、version。 | frozen dataclass。 | 来自 `bundles/*/bundle.json`；`kind` 为 `agent` 或 `vertical`。 | 每次 load 创建。 |
 | `ManagedMarker` | AIQT 管理目录标识。 | 防误覆盖/误删。 | frozen dataclass。 | `AIQT_MANAGED` JSON。 | install 写，doctor/uninstall 读。 |
 | Claude marketplace | 本地 plugin marketplace。 | Claude Code 安装本地 plugin 需要 marketplace。 | directory + plugin manifests。 | `$AIQT_HOME/marketplace`。 | Claude install 每次重建。 |
 | Codex agent TOML | Codex agent 配置。 | 把 agent bundle 注册给 Codex。 | text TOML。 | `~/.codex/agents/aiqt-<bundle>.toml`。 | agent bundle install 写，uninstall 可删除。 |
-| Skills dir | Codex skill 资源目录。 | Codex skill path 需要本地文件。 | directory tree。 | `~/.agents/skills/aiqt-<bundle>`。 | install 重建 managed dir，uninstall 删除 managed dir。 |
+| Skills dir | Codex skill 资源目录。 | Codex skill path 需要本地文件；vertical bundle 只需要此目录。 | directory tree。 | `~/.agents/skills/aiqt-<bundle>`。 | install 重建 managed dir，uninstall 删除 managed dir。 |
 
 ## 状态迁移与协作触发点
 
@@ -98,6 +98,8 @@ graph TD
 | Claude marketplace | marketplace dir | 可能存在旧目录 | `generate_marketplace` | 旧目录删除，新 marketplace 写入 | `$AIQT_HOME/marketplace` 可见 |
 | Claude command | subprocess returncode | `claude` 命令存在 | `claude.install` | 全部成功 return 0 或失败 returncode | stderr 输出失败命令/重试命令 |
 | Codex skills dir | target dir marker | 不存在或 AIQT-managed | `codex.install` | 目录重建，marker 写入 | `~/.agents/skills/...` 可见 |
+| Codex agent TOML | bundle kind | `kind=agent` | `render_agent_toml` | agent TOML 写入 | `~/.codex/agents/aiqt-<bundle>.toml` 可见 |
+| Codex vertical bundle | bundle kind | `kind=vertical` | `codex.install` | 跳过 agent TOML，仅 skills dir | 不创建 `.codex/agents` 文件 |
 | Codex unmanaged 目标 | marker 判定 | 目标存在但非 managed | `ensure_managed_or_absent` | 抛 `FileExistsError` | 防止覆盖用户文件 |
 | Project scope | `PROJECT_SCOPE_SUPPORTED` | scope 为 project | `codex.install` | return 1 | stderr 提示 user scope |
 
@@ -111,9 +113,12 @@ stateDiagram-v2
   MarketplaceGenerated --> ClaudeFailed: command missing/fails
   CodexPath --> ManagedCheck
   ManagedCheck --> CodexInstalled: absent or managed
+  CodexInstalled --> AgentToml: kind=agent
+  CodexInstalled --> SkillsOnly: kind=vertical
   ManagedCheck --> CodexFailed: unmanaged or project scope
   ClaudeInstalled --> [*]
-  CodexInstalled --> [*]
+  AgentToml --> [*]
+  SkillsOnly --> [*]
   ClaudeFailed --> [*]
   CodexFailed --> [*]
 ```
@@ -124,7 +129,7 @@ stateDiagram-v2
 |------|----------|----------|--------|-----------|
 | `bundles.py` | bundle name | `Bundle`、resource root | importlib.resources | bundle.json schema。 |
 | `claude.py` | install/uninstall call | marketplace files、`claude` subprocess | filesystem、subprocess | plugin.json、marketplace.json、CLI args。 |
-| `codex.py` | install/uninstall call | agent TOML、skills dir | filesystem | TOML text、skills config paths、AIQT marker。 |
+| `codex.py` | install/uninstall call | skills dir；agent bundle 额外 agent TOML | filesystem | TOML text、skills config paths、AIQT marker。 |
 | `markers.py` | directory path | marker dataclass/bool | JSON file | `AIQT_MANAGED` schema。 |
 
 ## 资源调度
@@ -144,6 +149,7 @@ stateDiagram-v2
 | Claude subprocess 失败 | 打印 stderr、marketplace、全部重试命令 | return subprocess code。 |
 | Codex project scope | 打印 unsupported | return 1。 |
 | Codex unmanaged target | 抛 `FileExistsError` 或卸载时 WARN skip | 防止破坏用户文件。 |
+| Codex vertical bundle uninstall | 只删除 managed skills dir | 无 agent TOML 可删。 |
 
 ## 依赖
 
@@ -157,7 +163,7 @@ stateDiagram-v2
 
 - `tests/installer/test_bundles.py` 覆盖 bundle manifest 读取。
 - `tests/installer/test_claude.py` 覆盖 dry-run、缺少 CLI、subprocess 成功/失败、uninstall。
-- `tests/installer/test_codex.py` 覆盖 user install、vertical bundle、project scope fail、managed uninstall。
+- `tests/installer/test_codex.py` 覆盖 agent bundle TOML、vertical bundle skills-only、project scope fail、managed uninstall。
 - `tests/installer/test_markers.py` 覆盖 marker 读写和 missing marker。
 - `tests/installer/test_onboarding.py` 覆盖 no-input、token arg、interactive skip。
 - 缺口：Codex project scope 明确禁用；Claude 真实 CLI 行为依赖外部版本。

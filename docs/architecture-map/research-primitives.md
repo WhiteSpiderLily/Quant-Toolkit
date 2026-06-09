@@ -2,21 +2,22 @@
 
 ## 概要
 
-- **范围**: `statistics/`、`factors/`、`backtest/` 和 `_registry.py`。
-- **主责**: 提供轻量、可 import 的量化研究计算 primitive：收益/回撤/绩效、因子 IC/分组/泄露检查、成本敏感性和回测诊断。
+- **范围**: `statistics/`、`factors/`、`backtest/`、`_registry.py`，以及 `_cli.py` 中的 `primitives list` 适配入口。
+- **主责**: 提供轻量、可 import 的量化研究计算 primitive：收益/回撤/绩效汇总、因子 IC/分组/泄露检查、成本敏感性和回测诊断。
 - **主导模型**: 数据驱动；pandas Series/DataFrame 或数值参数进入纯函数，返回 Series/DataFrame/dict/list。
-- **关键边界**: 入站 Python import 或 `primitives list`；出站内存对象和 docstring 描述，无文件/网络副作用。
+- **关键边界**: 入站 Python import 或 `primitives list`；出站内存对象和 docstring 描述。Primitive 函数本身无文件/网络副作用；stage evidence 落盘由 skill `Artifact Protocol` 和 artifact CLI 处理，不在本模块内。
 - **风险/缺口**: 不是回测引擎，不生成交易信号、组合权重或投资建议；`diagnose_backtest` 是启发式检查。
 
 ## 目录树
 
 ```text
 src/ai_quant_toolkit/
+├── _cli.py          # primitives list CLI adapter
 ├── _registry.py
 ├── statistics/
 │   ├── returns.py      # simple/forward/cumulative returns
 │   ├── drawdown.py     # drawdown_series/max_drawdown
-│   └── metrics.py      # annualized/sharpe/sortino/performance_summary
+│   └── metrics.py      # performance_summary plus local metric helpers
 ├── factors/
 │   ├── ic.py           # compute_ic_series/ic_summary
 │   ├── quantiles.py    # quantile_returns
@@ -33,7 +34,7 @@ src/ai_quant_toolkit/
 | 绩效统计 | returns/drawdown/metrics 函数计算收益、回撤、Sharpe、Sortino、Calmar。 | pandas Series -> float/dict/Series。 | 同步向量化；空输入/零分母返回 0。 |
 | 因子评估 | IC、quantile returns、leakage check。 | factor/returns DataFrame、factor function callback。 | 同步批处理；样本不足跳过或返回空。 |
 | 回测诊断 | 成本和启发式 flag/severity。 | 数值参数 -> dict/list。 | 同步纯计算；高换手/缺成本等 flag 合成 severity。 |
-| Primitive 注册 | `REGISTRY` -> dynamic import + docstring。 | registry row -> `{module,name,description}`。 | import/inspect 同步执行；tests 保证条目可 import/callable/docstring。 |
+| Primitive 注册 | `REGISTRY` 手动列出公开 primitive；`annualized_return`、`sharpe_ratio`、`sortino_ratio` 是 `performance_summary` 内部 helper，不单独进入 registry。 | registry row -> `{module,name,description}`；`_cli.cmd_primitives` 输出 JSON/text。 | import/inspect 同步执行；tests 保证条目可 import/callable/docstring。 |
 
 ## 架构图
 
@@ -42,6 +43,7 @@ graph TD
   Registry["_registry.REGISTRY"] --> Stats["statistics primitives"]
   Registry --> Factors["factors primitives"]
   Registry --> Backtest["backtest primitives"]
+  CLI["_cli.cmd_primitives"] --> Registry
   Stats --> Metrics["performance_summary"]
   Factors --> IC["compute_ic_series / ic_summary"]
   Factors --> Leakage["lookahead_perturbation_check"]
@@ -58,9 +60,9 @@ graph TD
 
 - **主模型**: 数据驱动。
 - **执行形态**: 同步纯函数；无内部调度器。
-- **扩展机制**: `_registry.REGISTRY` 手动列出公开 primitive；无动态插件扫描。
+- **扩展机制**: `_registry.REGISTRY` 手动列出公开 primitive；无动态插件扫描；`statistics/__init__.py`、`factors/__init__.py`、`backtest/__init__.py` 不重导出函数。
 - **状态承载**: 函数参数、pandas 中间对象、返回 dict/list/Series/DataFrame。
-- **协议输出**: Python 内存对象；`primitives list` 输出 docstring JSON/text。
+- **协议输出**: Python 内存对象；`primitives list` 输出 14 条 docstring JSON/text。
 - **非主模型**: 不是策略引擎、交易执行器或工作流 orchestrator。
 
 ### 主导模型
@@ -68,7 +70,7 @@ graph TD
 | 主导模型 | 适用路径 | 证据锚点 | 为什么是主导 |
 |----------|----------|----------|--------------|
 | 数据驱动 | statistics/factors/backtest 函数 | `statistics/*.py`、`factors/*.py`、`backtest/*.py` | 输入数据/参数沿固定计算路径转换为结果。 |
-| 调用驱动 | primitive list | `_registry.py:primitive_description/primitives_as_dicts` | CLI caller 请求 registry rows，逐条 import 和 inspect。 |
+| 调用驱动 | primitive list | `_cli.py:cmd_primitives`、`_registry.py:primitive_description/primitives_as_dicts` | CLI caller 请求 registry rows，逐条 import 和 inspect。 |
 
 ### 分析轴
 
@@ -84,6 +86,7 @@ graph TD
 | `factor_func` callback | leakage perturbation 对用户因子函数做 before/after 比较。 | `factors/leakage.py:lookahead_perturbation_check` | callback 是被测对象，不调度全局流程。 |
 | docstring inspection | 暴露 primitive 描述。 | `_registry.py:primitive_description` | 只生成说明，不改变计算路径。 |
 | pandas index/column intersection | 对齐 factor 和 returns。 | `factors/ic.py`、`factors/quantiles.py` | 数据准备 helper，不独立驱动。 |
+| artifact 写入协议 | skill 运行后保存 metrics/code/logs/summary。 | `plugins/vertical-plugins/*/skills/*/SKILL.md`、`artifacts/_cli.py` | evidence handoff 发生在 skill/agent 边界；primitive 函数不写 artifact。 |
 
 ## 核心实体
 
@@ -93,7 +96,8 @@ graph TD
 | factor/returns panel | 因子横截面评估输入。 | 计算 rank IC 和分组收益。 | pandas DataFrame。 | Series/DataFrame 返回。 | caller 提供，函数按日期/标的对齐。 |
 | leakage perturbation panel | 泄露检测输入与修改副本。 | 观察未来数据扰动是否影响过去输出。 | baseline/corrupted DataFrame。 | result dict。 | 函数内 copy 后丢弃。 |
 | backtest diagnosis dict | 回测风险 flag 输出。 | 标记高换手、缺成本、交易数不足、跑输 benchmark。 | dict。 | caller 内存/报告。 | 每次调用重建。 |
-| `REGISTRY` | primitive 公开目录。 | CLI 和 agent 可发现计算函数。 | list of `PrimitiveEntry`。 | stdout rows。 | import 时创建，人工维护。 |
+| `REGISTRY` | primitive 公开目录。 | CLI 和 agent 可发现计算函数。 | 14 个 `PrimitiveEntry`。 | stdout rows。 | import 时创建，人工维护。 |
+| `cmd_primitives` | registry 到 CLI 输出的适配函数。 | 让 agent 通过 `python -m ai_quant_toolkit primitives list --json` 发现公开函数。 | argparse handler。 | stdout JSON/text。 | 每次 CLI 调用同步 import registry 条目。 |
 
 ## 状态迁移与协作触发点
 
@@ -105,6 +109,7 @@ graph TD
 | `quantile_returns` | shared sample count | `len(shared) < n_groups` | direct function call | 跳过该日期 | 无 |
 | leakage check | `passed` | future perturb 后 past output 变化与否 | direct function call + callback | `passed` bool 和 before/after 值 | 无 |
 | backtest diagnosis | `flags` | turnover/cost/trade/benchmark 条件 | direct function call | flags + severity | 无 |
+| primitive discovery | registry row import/docstring | `REGISTRY` 条目存在 | `primitives list` CLI 或 `primitives_as_dicts()` | `{name,module,description}` rows | stdout JSON/text；无 artifact 写入 |
 
 ```mermaid
 stateDiagram-v2
@@ -125,6 +130,7 @@ stateDiagram-v2
 | `factors` | Python function call | Series/DataFrame/dict | pandas | factor/returns panels、callback。 |
 | `backtest` | Python function call | float/list/dict | 无 | numeric assumptions。 |
 | `_registry` | CLI/Python call | row dicts | importlib/inspect | module/name/docstring。 |
+| `_cli.cmd_primitives` | `python -m ai_quant_toolkit primitives list [--json]` | stdout text/JSON | argparse | registry rows。 |
 
 ## 资源调度
 
@@ -133,6 +139,7 @@ stateDiagram-v2
 | CPU | pandas/numpy vector math | 计算指标和因子统计 | 同步函数调用 | 大 panel 计算耗时；无并行。 |
 | 内存 | DataFrame copies/ranks/qcut | 对齐、rank、扰动副本 | 函数局部对象 | large panel 占内存；调用结束释放引用。 |
 | 调用栈 | primitive direct calls | 函数式 API | caller 控制 | 异常直接给 caller。 |
+| stdout | `cmd_primitives` | 输出 primitive 清单 | JSON/text 同步打印 | registry import/docstring 异常会中断命令；测试覆盖 importability/docstring。 |
 
 ## 故障恢复
 
@@ -142,6 +149,7 @@ stateDiagram-v2
 | 非法 `periods`/`n_groups` | 抛 `ValueError` | 输入不满足函数契约。 |
 | downside/std 为 0 或 NaN | 返回 0.0 ratio | 避免除零/NaN 输出。 |
 | 过少交易/缺成本/高换手 | 添加 flags，severity 升级 | 诊断 dict。 |
+| registry 条目不可 import 或无 docstring | `primitives_as_dicts()`/测试 | 运行时会中断 list；`tests/test_registry.py` 提前发现。 |
 
 ## 依赖
 
@@ -156,8 +164,8 @@ stateDiagram-v2
 - `tests/statistics/` 覆盖 returns 和 performance summary。
 - `tests/factors/` 覆盖 IC、quantile returns、leakage name/perturbation。
 - `tests/backtest/` 覆盖 turnover/cost sensitivity/backtest diagnosis。
-- `tests/test_registry.py` 覆盖 registry 条目，包括 returns、drawdown、factors、backtest 和 performance summary 入口。
-- 缺口：primitive 不覆盖完整回测、投资建议、策略生成；这是产品非目标。
+- `tests/test_registry.py` 覆盖 registry 条目 importable/callable/docstring 和 row schema；`python -m ai_quant_toolkit primitives list --json` 当前输出 14 条。
+- 缺口：primitive 不覆盖完整回测、投资建议、策略生成；这是产品非目标。`annualized_return`、`sharpe_ratio`、`sortino_ratio` 有间接覆盖，但不是 registry 公开入口。
 
 ## 待确认
 

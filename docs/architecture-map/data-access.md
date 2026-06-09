@@ -2,10 +2,10 @@
 
 ## 概要
 
-- **范围**: `src/ai_quant_toolkit/data/`，含数据 CLI、OHLCV 标准化、provider、credential、provider health probe 和 symbol helper。
-- **主责**: 为 agent/用户提供日线 OHLCV 获取、标准 schema、结构化 provider 错误、provider 状态诊断和 Tushare credential 管理。
+- **范围**: `src/ai_quant_toolkit/data/`，含数据 CLI、OHLCV 标准化、provider、credential、provider health probe 和 symbol helper；并覆盖 `plugins/vertical-plugins/data-source/skills/data-access/` 对数据访问的 agent-facing 协议。
+- **主责**: 为 agent/用户提供日线 OHLCV 获取、标准 schema、结构化 provider 错误、provider 状态诊断和 Tushare credential 管理；data-access skill 只规定 provider 选择、fallback 和 evidence 落盘规则。
 - **主导模型**: 调用驱动 + 数据驱动；CLI 显式调用 provider，provider raw output 固定流入 `normalize_ohlcv()`。
-- **关键边界**: 入站 `python -m ai_quant_toolkit data ...`；出站 CSV、metadata JSON、`AIQT_HOME` credential/cache、可选 provider SDK/API。
+- **关键边界**: 入站 `python -m ai_quant_toolkit data ...` 和 data-access skill 指令；出站 CSV、metadata JSON、`AIQT_HOME` credential/cache、可选 provider SDK/API、artifact CLI evidence。
 - **风险/缺口**: 不做自动静默 provider fallback；fetch 无统一网络 timeout；只硬化 daily OHLCV，非分钟/tick/基本面。
 
 ## 目录树
@@ -24,6 +24,10 @@ src/ai_quant_toolkit/data/
     ├── akshare.py           # AKShare stock/ETF 适配
     ├── tushare.py           # Tushare daily 适配，需 token
     └── mootdx.py            # Mootdx get_k_data 适配
+
+plugins/vertical-plugins/data-source/skills/data-access/
+├── SKILL.md                 # provider 选择、fallback、artifact protocol
+└── assets/                  # provider-selection/fallback/local-file/akshare/tushare/mootdx 规则
 ```
 
 ## 功能聚类
@@ -35,6 +39,7 @@ src/ai_quant_toolkit/data/
 | Provider 适配 | `LocalFileProvider`、`AkshareClient`、`TushareProvider`、`MootdxProvider`。 | 本地 CSV/parquet；akshare/tushare/mootdx SDK。 | 延迟 import 可选依赖；provider 失败转 `DataProviderError` + fallback_options。 |
 | Credential | `write_tushare_token/read_tushare_token/clear_tushare_token`。 | `AIQT_HOME/credentials.json`、`TUSHARE_TOKEN` env、one-shot token。 | 写临时 `.partial.json` 后 replace，chmod 0600。 |
 | Health probe | `data_doctor_status/run_probe`、probe cache。 | `AIQT_HOME/cache/provider_health.json`；stdout JSON/text。 | 默认只读本地状态；`--probe` 用线程池 endpoint timeout；cache 文件 chmod 0600。 |
+| Agent-facing data skill | `data-access` skill 要求 local-file 优先、doctor 优先、最多三 provider、禁止 synthetic data，并写 artifact call/summary。 | Markdown skill + assets -> AIQT data CLI + artifact CLI。 | skill 不直接调 provider SDK；fallback 不改变 universe/date/interval/adjust；缺 session/root 时先创建 artifact run。 |
 
 ## 架构图
 
@@ -57,6 +62,8 @@ graph TD
   Doctor --> Probe["data_doctor_status / run_probe"]
   Creds --> CredentialFile["AIQT_HOME/credentials.json"]
   Probe --> Cache["AIQT_HOME/cache/provider_health.json"]
+  Skill["data-access SKILL.md"] --> DataCLI
+  Skill --> ArtifactCLI["artifact CLI"]
 ```
 
 ## 模块协作
@@ -66,8 +73,8 @@ graph TD
 - **主模型**: 调用驱动；data CLI 不自动 route/fallback，provider 由参数指定。
 - **执行形态**: 单进程同步 fetch；probe endpoint 通过局部线程池加 timeout。
 - **扩展机制**: provider class 是适配器族，不是动态 plugin registry。
-- **状态承载**: `DataResult.metadata`、`DataProviderError`、credentials/cache 文件、CLI successes/errors 列表。
-- **协议输出**: 标准 OHLCV DataFrame、CSV、metadata JSON、provider status JSON。
+- **状态承载**: `DataResult.metadata`、`DataProviderError`、credentials/cache 文件、CLI successes/errors 列表、skill artifact call/summary。
+- **协议输出**: 标准 OHLCV DataFrame、CSV、metadata JSON、provider status JSON、artifact evidence 路径。
 - **非主模型**: 不是数据仓库，不维护全局 symbol master，不做静默 fallback。
 
 ### 主导模型
@@ -94,6 +101,7 @@ graph TD
 | `column_overrides()` | local-file 自定义列名映射。 | `data/_cli.py:column_overrides` | 只是输入转换 helper。 |
 | `symbol` helpers | ETF/A-share 识别和 upper。 | `data/symbols.py` | 只影响 provider 参数，不独立推进流程。 |
 | probe cache stale 标记 | 展示旧探测状态是否过期。 | `data/_probe.py:_cache_stale` | stale 不触发自动刷新。 |
+| Artifact Protocol | data-access skill 生成证据时写 artifact call、artifacts/code/logs 和 agent summary。 | `plugins/vertical-plugins/data-source/skills/data-access/SKILL.md` | 证据落盘辅助研究输出；不驱动 provider fetch。 |
 
 ## 核心实体
 
@@ -104,6 +112,7 @@ graph TD
 | 标准 OHLCV DataFrame | `date,symbol,open,high,low,close,volume,amount`。 | 隔离 provider raw schema。 | pandas DataFrame。 | CSV output 或 caller 内存。 | normalizer 创建，排序/dropna 后返回。 |
 | Tushare credential | token 配置状态。 | Tushare 需要 token，但安装不强制依赖包存在。 | dict/str。 | `$AIQT_HOME/credentials.json`、env fallback。 | set/clear/status/fetch 读取。 |
 | provider health cache | endpoint working 状态。 | 避免默认 doctor 发网络请求。 | dict。 | `$AIQT_HOME/cache/provider_health.json`，chmod 0600。 | `--probe` 写，doctor 读并标记 stale。 |
+| data-access skill | agent-facing 数据访问规则。 | 让 agent 按同一 provider/fallback/evidence 边界使用 `src/data`。 | Markdown + assets。 | vertical plugin 真源、generated bundle skill。 | 构建同步到 agent/vertical bundle，host agent 运行时读取。 |
 
 ## 状态迁移与协作触发点
 
@@ -116,6 +125,7 @@ graph TD
 | output persistence | `output` path | 有至少一个 success 且指定 output | `cmd_fetch_ohlcv` | CSV + metadata 写入 | 文件系统可见；partial metadata 标记失败 symbol |
 | credential write | credentials dict | token arg/input 存在 | `write_tushare_token` | `tushare` key 更新 | chmod 0600 credentials file |
 | probe cache | cache dict | `--probe` 为 true | `run_probe` + `write_probe_cache` | providers working/errors 写入 | health cache 更新，文件权限设为 0600 |
+| skill fallback decision | stdout JSON + `fallback_options` | provider fetch 失败 | data-access skill 规则要求检查输出 | 尝试下一个 provider、停止或询问 scope change | stage 输出记录 attempts/errors/limitations；artifact 可记录证据 |
 
 ```mermaid
 stateDiagram-v2
@@ -141,6 +151,7 @@ stateDiagram-v2
 | provider classes | `fetch_ohlcv(...)` | DataResult/DataProviderError | local-file/akshare/tushare/mootdx | daily OHLCV。 |
 | `_credentials.py` | credential commands/provider init | credentials file/env | filesystem、env | JSON token state，0600 权限。 |
 | `_probe.py` | `data doctor` | provider status JSON/cache | importlib.util、SDK endpoint functions | installed/configured/working/last_probe。 |
+| `data-access` skill | agent/host skill invocation | AIQT data CLI、artifact CLI | Markdown/assets | provider selection、fallback policy、artifact protocol。 |
 
 ## 资源调度
 
@@ -166,15 +177,17 @@ stateDiagram-v2
 | 方向 | 依赖 | 说明 |
 |------|------|------|
 | 上游 | `_cli.py` 顶层 parser、agent skills | 挂载 data 命令并调用 helper。 |
+| 上游 | data-access skill | 指导 agent 使用 data CLI 和 artifact CLI，不直接拥有 provider SDK。 |
 | 下游 | pandas、akshare、tushare、mootdx、pyarrow | 数据读取、标准化、可选 provider。 |
-| 外部 | 本地文件、provider 网络 API、`AIQT_HOME` | 输入/输出、credential/cache。 |
+| 外部 | 本地文件、provider 网络 API、`AIQT_HOME`、project `.aiqt` artifact root | 输入/输出、credential/cache、evidence。 |
 
 ## 测试与缺口
 
 - `tests/test_data_cli.py` 覆盖 doctor、local-file fetch output/metadata、防覆盖、symbols-file、结构化失败、partial exit 2。
 - `tests/data/` 覆盖 normalization、symbols、types、credentials、probe、local-file、akshare/tushare/mootdx provider。
 - `tests/data/test_akshare_client_integration.py` 是 live integration，pytest 默认 `-m 'not integration'` 排除。
-- 缺口：fetch live SDK call 无统一 timeout；非 daily OHLCV 明确非 MVP。
+- `tests/scripts/test_build_bundles.py` 间接覆盖 data-access skill assets 复制到 generated bundles。
+- 缺口：fetch live SDK call 无统一 timeout；非 daily OHLCV 明确非 MVP；Markdown skill 的 provider/fallback 规则主要靠文档约束，不由 `src/data` 运行时强制。
 
 ## 待确认
 
