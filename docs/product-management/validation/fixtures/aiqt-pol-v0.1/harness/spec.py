@@ -86,16 +86,6 @@ def _check_fixture_paths(root: Path, cases: list[dict[str, Any]]) -> None:
                     ) from exc
 
 
-def _check_rerun_source_variant(cases: list[dict[str, Any]]) -> None:
-    for case in cases:
-        for _vname, variant in case.get("variants", {}).items():
-            if variant.get("variant_kind") == "rerun" and variant.get("source_variant") is None:
-                raise SpecError(
-                    "rerun variant requires non-null source_variant",
-                    details={"case_id": case["id"]},
-                )
-
-
 def load_case_document(root: Path) -> dict[str, object]:
     cases_path = root / _CASES_NAME
     if not cases_path.is_file():
@@ -108,7 +98,6 @@ def load_case_document(root: Path) -> dict[str, object]:
 
     cases = document.get("cases", [])
     _check_case_id_uniqueness(cases)
-    _check_rerun_source_variant(cases)
     _check_fixture_paths(root, cases)
     _check_unique_ids(cases, "critical_expectation_ids", "critical expectation id")
     _check_unique_ids(cases, "objective_checks", "objective check id")
@@ -123,16 +112,6 @@ def case_by_id(document: dict[str, object], case_id: str) -> dict[str, object]:
     raise SpecError(
         f"case not found: {case_id}",
         details={"case_id": case_id},
-    )
-
-
-def variant_for(case: dict[str, object], variant: str) -> dict[str, object]:
-    variants = case.get("variants", {})
-    if variant in variants:
-        return variants[variant]  # type: ignore[return-value]
-    raise SpecError(
-        f"variant not found: {variant}",
-        details={"variant": variant},
     )
 
 
@@ -171,17 +150,6 @@ def render_generated_block(case: dict[str, object]) -> str:
             when = fu.get("when")
             if when:
                 parts.append(f"  - *When:* {when}")
-        parts.append("")
-
-    variants = case.get("variants", {})
-    if variants:
-        parts.append("**Variants:**")
-        parts.append("")
-        for vname, v in variants.items():
-            parts.append(f"- `{vname}`: kind={v['variant_kind']}, routing={v['routing_mode']}"
-                         + (f", target={v['target_agent']}" if v.get("target_agent") else "")
-                         + (f", invocation=`{v['invocation_template']}`" if v.get("invocation_template") else "")
-                         + (f", source={v['source_variant']}" if v.get("source_variant") else ""))
         parts.append("")
 
     fixture = case.get("fixture", {})

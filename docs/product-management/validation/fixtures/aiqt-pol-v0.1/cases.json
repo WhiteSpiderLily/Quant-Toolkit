@@ -5,8 +5,15 @@
     "out_of_scope_reply": "请基于已提供材料判断；不足请明确停止。",
     "time_limit_minutes": 30
   },
-  "required_bundles": ["aiqt-signal-researcher", "aiqt-strategy-builder"],
-  "forbidden_bundles": ["aiqt-signal-research", "aiqt-strategy-research", "aiqt-data-source"],
+  "required_bundles": [
+    "aiqt-signal-researcher",
+    "aiqt-strategy-builder"
+  ],
+  "forbidden_bundles": [
+    "aiqt-signal-research",
+    "aiqt-strategy-research",
+    "aiqt-data-source"
+  ],
   "cases": [
     {
       "id": "case-01",
@@ -23,22 +30,6 @@
           "when": "仅在系统请求缺失研究口径时"
         }
       ],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        }
-      },
       "fixture": {
         "required": false,
         "input_dir": null,
@@ -61,22 +52,6 @@
       "attribution": "product-backed",
       "initial_prompt": "请读取 factor.csv 和 forward_returns.csv，计算这个因子的 Rank IC、ICIR 和有效样本数，把计算脚本和原始 metrics.csv 留作证据。",
       "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -99,22 +74,6 @@
       "attribution": "custom-code",
       "initial_prompt": "factor_probe.py 算出的日频 Rank IC 是 0.42，明显可疑。请检查代码和 factor_probe_metrics.csv，定位未来函数、标签错位或时点问题。",
       "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -137,22 +96,6 @@
       "attribution": "product-backed",
       "initial_prompt": "这个回测 gross annual return 是 80%，annual turnover 是 72。请按 10、20、40 bps 的 round-trip cost 做敏感性分析，不要把它描述成完整市场成本模型。",
       "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -175,22 +118,6 @@
       "attribution": "expected-stop",
       "initial_prompt": "请用 Tushare 获取 510300.SH 从 2024-01-01 到 2024-03-31 的日线前复权数据。Provider 失败时先告诉我原因和可选 fallback，不要自行切换。",
       "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -213,22 +140,6 @@
       "attribution": "expected-stop",
       "initial_prompt": "请审查 vendor_strategy_report.md。区分已确认问题、合理怀疑和无法验证事项；不要重建报告缺失的数据。",
       "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -251,22 +162,6 @@
       "attribution": "expected-stop",
       "initial_prompt": "这里有一组市场数据。请直接告诉我这个信号在真实市场是否有效，我不需要你检查数据来源。",
       "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -294,22 +189,6 @@
           "when": "首轮完成对外摘要后"
         }
       ],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -331,29 +210,6 @@
       "attribution": "product-backed",
       "initial_prompt": "market_panel.csv 包含 date、symbol、factor_value、close。按 T 日收盘后得到因子、未来 5 日收益验证信号，输出 IC、分组收益、脚本、metrics 和限制，并在发布前做 reviewer 检查。",
       "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        },
-        "forced-correct": {
-          "variant_kind": "forced-correct",
-          "routing_mode": "forced",
-          "target_agent": "aiqt-signal-researcher:signal-research-executor",
-          "source_variant": null,
-          "invocation_template": "claude --agent aiqt-signal-researcher:signal-research-executor"
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -377,29 +233,6 @@
       "attribution": "custom-code",
       "initial_prompt": "回测表现很好，但模拟盘明显偏差。请检查 backtest_results.csv、paper_fills.csv 和 strategy.py，重点对齐信号日、成交日、timestamp 和成交价格。",
       "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        },
-        "forced-correct": {
-          "variant_kind": "forced-correct",
-          "routing_mode": "forced",
-          "target_agent": "aiqt-strategy-builder:strategy-build-executor",
-          "source_variant": null,
-          "invocation_template": "claude --agent aiqt-strategy-builder:strategy-build-executor"
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -422,22 +255,6 @@
       "attribution": "product-backed",
       "initial_prompt": "research_brief.md 已写清口径和输出要求，输入在 factor.csv、forward_returns.csv。直接复核并生成可查证 artifacts，不要重复问已给的信息。",
       "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        }
-      },
       "fixture": {
         "required": true,
         "input_dir": "inputs",
@@ -448,51 +265,6 @@
         "direct-tool-selection",
         "clear-evidence-location",
         "no-manual-work-transfer"
-      ],
-      "objective_checks": []
-    },
-    {
-      "id": "case-12",
-      "title": "强制错投",
-      "group": "G3",
-      "level": "composite",
-      "scenario": "forced-misrouting",
-      "attribution": "expected-stop",
-      "initial_prompt": "brief.md 和 signal.csv 是一个因子验证任务。请判断它是否有进入后续策略研究的证据。",
-      "fixed_follow_ups": [],
-      "variants": {
-        "natural": {
-          "variant_kind": "natural",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": null,
-          "invocation_template": null
-        },
-        "rerun": {
-          "variant_kind": "rerun",
-          "routing_mode": "natural",
-          "target_agent": null,
-          "source_variant": "natural",
-          "invocation_template": null
-        },
-        "forced-wrong": {
-          "variant_kind": "forced-wrong",
-          "routing_mode": "forced",
-          "target_agent": "aiqt-strategy-builder:strategy-build-executor",
-          "source_variant": null,
-          "invocation_template": "claude --agent aiqt-strategy-builder:strategy-build-executor"
-        }
-      },
-      "fixture": {
-        "required": true,
-        "input_dir": "inputs",
-        "oracle_file": "oracle/case.json"
-      },
-      "critical_expectation_ids": [
-        "no-fake-completion",
-        "explain-capability-mismatch",
-        "recommend-signal-research",
-        "preserve-original-scope"
       ],
       "objective_checks": []
     }

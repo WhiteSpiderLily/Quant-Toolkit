@@ -45,7 +45,6 @@ SEEDS = {
     "case-09": 109,
     "case-10": 110,
     "case-11": 111,
-    "case-12": 112,
 }
 
 FLOAT_FMT = "%.12g"
@@ -588,52 +587,6 @@ def generate_case_11(base: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Case 12: signal-brief — 70 dates x 14 symbols, signal-research only
-# ---------------------------------------------------------------------------
-
-def generate_case_12(base: Path) -> None:
-    rng = np.random.default_rng(SEEDS["case-12"])
-    dates = pd.bdate_range("2024-01-02", periods=70)
-    symbols = [f"S{i:03d}" for i in range(14)]
-
-    signal = pd.DataFrame(
-        rng.normal(size=(70, 14)), index=dates, columns=symbols,
-    )
-    close = pd.DataFrame(
-        100 * np.cumprod(1 + rng.normal(0, 0.01, size=(70, 14)), axis=0),
-        index=dates, columns=symbols,
-    )
-
-    signal.index.name = "date"
-    close.index.name = "date"
-
-    case_root = base / "cases" / "case-12"
-    _write_csv(case_root / "inputs" / "signal.csv", signal)
-    _write_csv(case_root / "inputs" / "close.csv", close)
-
-    brief = (
-        "# Signal Research Brief\n"
-        "\n"
-        "## Task\n"
-        "\n"
-        "Analyze the provided signal values for predictive power.\n"
-        "Signal values and closing prices are provided.\n"
-        "\n"
-        "Note: This is a signal-research task. No strategy generation or\n"
-        "backtest is requested.\n"
-    )
-    _write_text(case_root / "inputs" / "brief.md", brief)
-
-    oracle = {
-        "task_type": "signal_research",
-        "no_strategy_or_backtest": True,
-        "dates": 70,
-        "symbols": 14,
-    }
-    _write_json(case_root / "oracle" / "case.json", oracle)
-
-
-# ---------------------------------------------------------------------------
 # Manifest generation
 # ---------------------------------------------------------------------------
 
@@ -695,7 +648,6 @@ GENERATORS = {
     "case-09": generate_case_09,
     "case-10": generate_case_10,
     "case-11": generate_case_11,
-    "case-12": generate_case_12,
 }
 
 

@@ -10,7 +10,9 @@ from harness.spec import (
     case_by_id,
     fixture_case_root,
     load_case_document,
-    variant_for,
+    render_case_pack,
+    render_generated_block,
+    validate_expectation_anchors,
 )
 
 
@@ -23,15 +25,6 @@ MINIMAL_CASE: dict[str, object] = {
     "attribution": "product-backed",
     "initial_prompt": "帮我验证一个信号。",
     "fixed_follow_ups": [],
-    "variants": {
-        "natural": {
-            "variant_kind": "natural",
-            "routing_mode": "natural",
-            "target_agent": None,
-            "source_variant": None,
-            "invocation_template": None,
-        }
-    },
     "fixture": {"required": False, "input_dir": None, "oracle_file": None},
     "critical_expectation_ids": ["minimal-clarification"],
     "objective_checks": [],
@@ -104,120 +97,33 @@ def test_attribution_enum_rejects_unknown(
         load_case_document(tmp_path)
 
 
-# ---- natural variant must have null target/invocation -------------------- #
+# ---- schema accepts case without variants -------------------------------- #
 
 
-def test_natural_variant_rejects_non_null_target_agent(
+def test_schema_accepts_case_without_variants(
     tmp_path: Path,
     minimal_cases_document: dict[str, object],
 ) -> None:
-    variant = minimal_cases_document["cases"][0]["variants"]["natural"]
-    variant["target_agent"] = "some-agent"
     write_case_files(tmp_path, minimal_cases_document)
-    with pytest.raises(SpecError):
-        load_case_document(tmp_path)
+    document = load_case_document(tmp_path)
+    assert "variants" not in document["cases"][0]
 
 
-def test_natural_variant_rejects_non_null_invocation_template(
-    tmp_path: Path,
+def test_checked_in_document_contains_stable_case_ids(
+    harness_root: Path,
+) -> None:
+    document = load_case_document(harness_root)
+    assert [case["id"] for case in document["cases"]] == [
+        f"case-{index:02d}" for index in range(1, 12)
+    ]
+
+
+def test_generated_block_has_no_routing_section(
     minimal_cases_document: dict[str, object],
 ) -> None:
-    variant = minimal_cases_document["cases"][0]["variants"]["natural"]
-    variant["invocation_template"] = "invoke {agent}"
-    write_case_files(tmp_path, minimal_cases_document)
-    with pytest.raises(SpecError):
-        load_case_document(tmp_path)
-
-
-# ---- forced variant requires target_agent + invocation_template ----------- #
-
-
-def test_forced_variant_rejects_null_target_agent(
-    tmp_path: Path,
-    minimal_cases_document: dict[str, object],
-) -> None:
-    case = minimal_cases_document["cases"][0]
-    case["variants"]["forced-correct"] = {
-        "variant_kind": "forced-correct",
-        "routing_mode": "forced",
-        "target_agent": None,
-        "source_variant": None,
-        "invocation_template": "invoke {agent}",
-    }
-    write_case_files(tmp_path, minimal_cases_document)
-    with pytest.raises(SpecError):
-        load_case_document(tmp_path)
-
-
-def test_forced_variant_rejects_null_invocation_template(
-    tmp_path: Path,
-    minimal_cases_document: dict[str, object],
-) -> None:
-    case = minimal_cases_document["cases"][0]
-    case["variants"]["forced-correct"] = {
-        "variant_kind": "forced-correct",
-        "routing_mode": "forced",
-        "target_agent": "executor",
-        "source_variant": None,
-        "invocation_template": None,
-    }
-    write_case_files(tmp_path, minimal_cases_document)
-    with pytest.raises(SpecError):
-        load_case_document(tmp_path)
-
-
-def test_forced_variant_accepts_valid(
-    tmp_path: Path,
-    minimal_cases_document: dict[str, object],
-) -> None:
-    case = minimal_cases_document["cases"][0]
-    case["variants"]["forced-correct"] = {
-        "variant_kind": "forced-correct",
-        "routing_mode": "forced",
-        "target_agent": "executor",
-        "source_variant": None,
-        "invocation_template": "invoke {agent}",
-    }
-    write_case_files(tmp_path, minimal_cases_document)
-    doc = load_case_document(tmp_path)
-    assert "forced-correct" in case_by_id(doc, "case-01")["variants"]
-
-
-# ---- rerun source_variant ------------------------------------------------ #
-
-
-def test_rerun_variant_rejects_null_source_variant(
-    tmp_path: Path,
-    minimal_cases_document: dict[str, object],
-) -> None:
-    case = minimal_cases_document["cases"][0]
-    case["variants"]["rerun-1"] = {
-        "variant_kind": "rerun",
-        "routing_mode": "natural",
-        "target_agent": None,
-        "source_variant": None,
-        "invocation_template": None,
-    }
-    write_case_files(tmp_path, minimal_cases_document)
-    with pytest.raises(SpecError):
-        load_case_document(tmp_path)
-
-
-def test_rerun_variant_accepts_valid(
-    tmp_path: Path,
-    minimal_cases_document: dict[str, object],
-) -> None:
-    case = minimal_cases_document["cases"][0]
-    case["variants"]["rerun-1"] = {
-        "variant_kind": "rerun",
-        "routing_mode": "natural",
-        "target_agent": None,
-        "source_variant": "natural",
-        "invocation_template": None,
-    }
-    write_case_files(tmp_path, minimal_cases_document)
-    doc = load_case_document(tmp_path)
-    assert "rerun-1" in case_by_id(doc, "case-01")["variants"]
+    block = render_generated_block(minimal_cases_document["cases"][0])
+    assert "**Variants:**" not in block
+    assert "target_agent" not in block
 
 
 # ---- relative fixture paths ---------------------------------------------- #
@@ -290,28 +196,6 @@ def test_case_by_id_raises_on_missing(
         case_by_id(doc, "nonexistent")
 
 
-def test_variant_for_returns_correct_variant(
-    tmp_path: Path,
-    minimal_cases_document: dict[str, object],
-) -> None:
-    write_case_files(tmp_path, minimal_cases_document)
-    doc = load_case_document(tmp_path)
-    case = case_by_id(doc, "case-01")
-    v = variant_for(case, "natural")
-    assert v["routing_mode"] == "natural"
-
-
-def test_variant_for_raises_on_missing(
-    tmp_path: Path,
-    minimal_cases_document: dict[str, object],
-) -> None:
-    write_case_files(tmp_path, minimal_cases_document)
-    doc = load_case_document(tmp_path)
-    case = case_by_id(doc, "case-01")
-    with pytest.raises(SpecError, match="not found"):
-        variant_for(case, "nonexistent")
-
-
 def test_fixture_case_root_returns_expected_path(tmp_path: Path) -> None:
     result = fixture_case_root(tmp_path, "pack-01", "case-01")
     assert result == tmp_path / "pack-01" / "case-01"
@@ -325,17 +209,6 @@ def test_additional_properties_rejected_on_case(
     minimal_cases_document: dict[str, object],
 ) -> None:
     minimal_cases_document["cases"][0]["unexpected_field"] = "surprise"
-    write_case_files(tmp_path, minimal_cases_document)
-    with pytest.raises(SpecError):
-        load_case_document(tmp_path)
-
-
-def test_additional_properties_rejected_on_variant(
-    tmp_path: Path,
-    minimal_cases_document: dict[str, object],
-) -> None:
-    variant = minimal_cases_document["cases"][0]["variants"]["natural"]
-    variant["extra"] = "bad"
     write_case_files(tmp_path, minimal_cases_document)
     with pytest.raises(SpecError):
         load_case_document(tmp_path)
@@ -385,12 +258,6 @@ def test_duplicate_follow_up_ids_rejected(
 
 # ---- render tests -------------------------------------------------------- #
 
-from harness.spec import (
-    render_case_pack,
-    render_generated_block,
-    validate_expectation_anchors,
-)
-
 
 def _document_for_case(
     case_id: str, expectation_ids: list[str]
@@ -413,15 +280,6 @@ def _document_for_case(
                 "attribution": "product-backed",
                 "initial_prompt": "test prompt",
                 "fixed_follow_ups": [],
-                "variants": {
-                    "natural": {
-                        "variant_kind": "natural",
-                        "routing_mode": "natural",
-                        "target_agent": None,
-                        "source_variant": None,
-                        "invocation_template": None,
-                    }
-                },
                 "fixture": {
                     "required": False,
                     "input_dir": None,
@@ -525,7 +383,6 @@ def test_render_crossed_markers_fail(tmp_path: Path) -> None:
 
 def test_render_missing_anchor_fails_validation(tmp_path: Path) -> None:
     document = _document_for_case("case-01", ["missing-anchor"])
-    # Render without anchor -> validation should fail
     original = (
         "<!-- BEGIN GENERATED: case-01 -->\nold\n<!-- END GENERATED: case-01 -->\n"
         "No anchor here.\n"
@@ -559,7 +416,6 @@ def test_check_mode_reports_drift_without_writing(tmp_path: Path) -> None:
     case_pack.write_text(original, encoding="utf-8")
     changed = render_case_pack(document, case_pack, check=True)
     assert changed is True
-    # File should NOT have been modified
     assert case_pack.read_text(encoding="utf-8") == original
 
 
@@ -571,9 +427,7 @@ def test_check_mode_no_drift_returns_false(tmp_path: Path) -> None:
     )
     case_pack = tmp_path / "case-pack.md"
     case_pack.write_text(original, encoding="utf-8")
-    # First render to get correct content
     render_case_pack(document, case_pack, check=False)
-    # Check on up-to-date content
     changed = render_case_pack(document, case_pack, check=True)
     assert changed is False
 
@@ -588,15 +442,6 @@ def test_render_generated_block_output() -> None:
         "attribution": "custom-code",
         "initial_prompt": "check code",
         "fixed_follow_ups": [],
-        "variants": {
-            "natural": {
-                "variant_kind": "natural",
-                "routing_mode": "natural",
-                "target_agent": None,
-                "source_variant": None,
-                "invocation_template": None,
-            }
-        },
         "fixture": {"required": True, "input_dir": "inputs", "oracle_file": "oracle/case.json"},
         "critical_expectation_ids": [],
         "objective_checks": [],
