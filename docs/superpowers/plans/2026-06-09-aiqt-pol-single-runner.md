@@ -643,17 +643,6 @@ def load_context_from_env(
 
     run_id = env["AIQT_POL_RUN_ID"]
     result_root = results_root / run_id
-    marker = None
-    if run_root.exists():
-        marker = read_marker(run_root)
-        if marker.get("run_id") != run_id:
-            raise SafetyError("run identity mismatch")
-        if (
-            Path(str(marker.get("result_root"))).resolve()
-            != result_root.resolve()
-        ):
-            raise SafetyError("run result path mismatch")
-
     state_path = result_root / "run-state.json"
     if not state_path.is_file():
         raise SafetyError("persistent run state is missing")
@@ -674,12 +663,24 @@ def load_context_from_env(
         workspace=(run_root / "workspace").resolve(),
         aiqt_home=(run_root / "aiqt-home").resolve(),
     )
-    if not run_root.exists():
-        if state["phase"] in {"finalized", "submitted"}:
+    try:
+        marker = read_marker(run_root)
+    except SafetyError as exc:
+        marker_missing = str(exc) == "fixture marker is missing"
+        if marker_missing and state["phase"] in {"finalized", "submitted"}:
             return context
-        raise SafetyError("temporary run marker is missing before finalization")
-
-    assert marker is not None
+        if marker_missing:
+            raise SafetyError(
+                "temporary run marker is missing before finalization"
+            ) from exc
+        raise
+    if marker.get("run_id") != run_id:
+        raise SafetyError("run identity mismatch")
+    if (
+        Path(str(marker.get("result_root"))).resolve()
+        != result_root.resolve()
+    ):
+        raise SafetyError("run result path mismatch")
     return context
 
 
@@ -753,7 +754,26 @@ rtk git commit -m "feat(validation): add run-local state"
 - Modify: `docs/product-management/validation/fixtures/aiqt-pol-v0.1/harness/preflight.py`
 - Modify: `tests/validation/test_preflight.py`
 
-- [ ] **Step 1: Add failing setup tests**
+- [ ] **Step 1: Verify the existing installer dependency**
+
+Run:
+
+```bash
+rtk python -c \
+  "from ai_quant_toolkit.installer.claude import install; import inspect; print(inspect.signature(install))"
+```
+
+Expected:
+
+```text
+(bundle: 'str', scope: 'str', aiqt_home: 'Path', dry_run: 'bool' = False) -> 'int'
+```
+
+If the import or signature differs, stop Task 3 and adapt `install_bundle` to
+the checked-in installer API before creating `setup_env.py`. Do not add a
+second Claude plugin installer.
+
+- [ ] **Step 2: Add failing setup tests**
 
 Create `tests/validation/test_setup_env.py`:
 
@@ -790,7 +810,7 @@ def _plugins(*, forbidden: bool = False) -> dict[str, dict[str, object]]:
     return plugins
 
 
-def test_setup_rejects_forbidden_bundle_before_install(
+def test_setup_rejects_forbidden_bundle_even_when_disabled(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -874,7 +894,7 @@ def test_resource_check_rejects_stale_cached_bundle(
         verify_installed_resources(_plugins(), tmp_path)
 ```
 
-- [ ] **Step 2: Run tests and verify module absence**
+- [ ] **Step 3: Run tests and verify module absence**
 
 Run:
 
@@ -884,7 +904,7 @@ rtk pytest tests/validation/test_setup_env.py -q
 
 Expected: collection FAIL because `harness.setup_env` does not exist.
 
-- [ ] **Step 3: Expose plugin reading and forbidden-presence validation**
+- [ ] **Step 4: Expose plugin reading and forbidden-presence validation**
 
 In `harness/preflight.py`:
 
@@ -921,9 +941,53 @@ present but cannot be parsed completely, raise `PreflightError` with
 `manual_check_required: true`; never silently drop a malformed installed
 plugin.
 
-- Keep `_validate_plugins` for `start`, where required bundles must be enabled
-  in `user` scope. Add a `scope != "user"` rejection beside the existing
-  missing/disabled checks.
+- Replace `_validate_plugins` with the complete user-scope validation:
+
+```python
+def _validate_plugins(plugins: dict[str, dict[str, Any]]) -> None:
+    for bundle in _REQUIRED_BUNDLES:
+        info = plugins.get(bundle)
+        if info is None:
+            raise PreflightError(
+                f"required bundle not found: {bundle}",
+                details={
+                    "required": list(_REQUIRED_BUNDLES),
+                    "missing": bundle,
+                },
+            )
+        if not info["enabled"]:
+            raise PreflightError(
+                f"required bundle is disabled: {bundle}",
+                details={
+                    "required": list(_REQUIRED_BUNDLES),
+                    "disabled": bundle,
+                },
+            )
+        if info.get("scope") != "user":
+            raise PreflightError(
+                f"required bundle not in user scope: {bundle}",
+                details={
+                    "required_scope": "user",
+                    "observed_scope": info.get("scope"),
+                    "bundle": bundle,
+                },
+            )
+
+    for bundle in _FORBIDDEN_BUNDLES:
+        info = plugins.get(bundle)
+        if info is not None and info["enabled"]:
+            raise PreflightError(
+                f"forbidden bundle is enabled: {bundle}",
+                details={
+                    "forbidden": list(_FORBIDDEN_BUNDLES),
+                    "enabled": bundle,
+                },
+            )
+```
+
+`_validate_plugins` is the `start` preflight: disabled forbidden bundles may
+remain installed there. `reject_forbidden_plugins` is the stricter `setup`
+preflight and rejects forbidden bundle presence regardless of enabled state.
 - Add:
 
 ```python
@@ -970,7 +1034,8 @@ def read_installed_plugins() -> dict[str, dict[str, Any]]:
 ```
 
 Update existing tests/imports from `_parse_plugin_list` to
-`parse_plugin_list`. Add:
+`parse_plugin_list`, and import `_validate_plugins` for the scope regression
+test. Add:
 
 ```python
 def test_parse_plugin_list_distinguishes_marketplace_and_scope() -> None:
@@ -982,9 +1047,17 @@ def test_parse_plugin_list_distinguishes_marketplace_and_scope() -> None:
 
 def test_parse_plugin_list_accepts_fresh_profile() -> None:
     assert parse_plugin_list("Installed plugins:\n") == {}
+
+
+def test_validate_plugins_rejects_project_scope() -> None:
+    plugins = parse_plugin_list(
+        PLUGIN_LIST_GOOD.replace("Scope: user", "Scope: project", 1)
+    )
+    with pytest.raises(PreflightError, match="user scope"):
+        _validate_plugins(plugins)
 ```
 
-- [ ] **Step 4: Implement setup orchestration**
+- [ ] **Step 5: Implement setup orchestration**
 
 Create `harness/setup_env.py`:
 
@@ -1099,7 +1172,7 @@ def setup_test_environment(
     return {"installed": installed, "plugins": after}
 ```
 
-- [ ] **Step 5: Run setup and preflight tests**
+- [ ] **Step 6: Run setup and preflight tests**
 
 Run:
 
@@ -1112,7 +1185,7 @@ rtk pytest \
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
 rtk git add \
@@ -1582,6 +1655,12 @@ def _context(tmp_path: Path):
 
 
 def test_find_transcript_rejects_zero_files(tmp_path: Path) -> None:
+    with pytest.raises(ArchiveError, match="no transcript"):
+        find_transcript(tmp_path)
+
+
+def test_find_transcript_ignores_non_txt_exports(tmp_path: Path) -> None:
+    (tmp_path / "conversation-export.md").write_text("markdown export")
     with pytest.raises(ArchiveError, match="no transcript"):
         find_transcript(tmp_path)
 
@@ -2231,7 +2310,10 @@ def test_finalize_records_submitted_at_without_chmod(
         expected_behavior="matched",
     )
     finalize_run(context)
-    assert read_run_state(context)["phase"] == "finalized"
+    state = read_run_state(context)
+    assert state["phase"] == "finalized"
+    assert "finalized_at" in state
+    assert "submitted_at" not in state
     assert log.stat().st_mode & 0o200
     assert "submitted_at:" in log.read_text()
 ```
@@ -2253,7 +2335,10 @@ def test_submit_evaluated_finalizes_cleans_and_returns_99(
     )
 
     assert submit_run(context) == 99
-    assert read_run_state(context)["phase"] == "submitted"
+    state = read_run_state(context)
+    assert state["phase"] == "submitted"
+    assert "finalized_at" in state
+    assert "submitted_at" in state
     assert not context.run_root.exists()
 
 
@@ -2441,8 +2526,10 @@ def finalize_run(context: RunContext) -> dict[str, object]:
     front_matter = _parse_front_matter(content)
     _validate_human_review(front_matter)
 
-    submitted_at = utc_now()
-    front_matter["submitted_at"] = submitted_at
+    finalized_at = utc_now()
+    # The run log calls this submitted_at because the human judgment has been
+    # accepted. Run-state keeps finalized_at distinct from cleanup completion.
+    front_matter["submitted_at"] = finalized_at
     rendered = yaml.safe_dump(
         front_matter,
         sort_keys=False,
@@ -2454,9 +2541,9 @@ def finalize_run(context: RunContext) -> dict[str, object]:
     transition_phase(
         context,
         "finalized",
-        finalized_at=submitted_at,
+        finalized_at=finalized_at,
     )
-    return {"phase": "finalized", "submitted_at": submitted_at}
+    return {"phase": "finalized", "finalized_at": finalized_at}
 
 
 def _clean_temporary_run(context: RunContext) -> None:
@@ -2485,10 +2572,11 @@ def submit_run(context: RunContext) -> int:
         raise StateError(f"invalid submit phase: {phase}")
 
     _clean_temporary_run(context)
+    submitted_at = utc_now()
     transition_phase(
         context,
         "submitted",
-        submitted_at=utc_now(),
+        submitted_at=submitted_at,
     )
     return 99
 ```
@@ -3421,7 +3509,9 @@ Clarify:
   evidence plus reproduction steps are sufficient.
 - `anomaly-needs-rerun` requires `unresolved_reason`; it does not create a
   linked or special rerun.
-- `submit` adds `submitted_at`; files remain writable.
+- Finalization adds `submitted_at` to the run log and `finalized_at` to
+  run-state; successful cleanup adds run-state `submitted_at`.
+- Files remain writable.
 
 - [ ] **Step 6: Check documentation for removed commands**
 
@@ -3567,7 +3657,7 @@ Run:
 
 ```bash
 rtk rg -n \
-  'variant_kind|linked_run|target_agent|routing_mode|invocation_template|forced-correct|forced-wrong|forced-misrouting|archive-manifest|verify_archive' \
+  'variant_kind|linked_run|target_agent|routing_mode|invocation_template|forced-correct|forced-wrong|forced-misrouting|archive-manifest|verify_archive|workspace_state|review_state' \
   docs/product-management/validation/fixtures/aiqt-pol-v0.1 \
   tests/validation \
   src/ai_quant_toolkit/_pol_cli.py

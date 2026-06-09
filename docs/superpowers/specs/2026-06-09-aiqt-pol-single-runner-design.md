@@ -405,12 +405,15 @@ It then executes the internal chain:
 finalize -> clean
 ```
 
-`finalize` validates the human judgment and records `submitted_at`. It does not
-make files read-only. The runner does not claim archive immutability or
-tamper-proofing.
+`finalize` validates the human judgment, records `submitted_at` in
+`run-log.md`, and records `finalized_at` in `run-state.json`. The run-log field
+means that the human judgment was accepted. It does not make files read-only.
+The runner does not claim archive immutability or tamper-proofing.
 
 `clean` removes only the marked temporary run directory. Persistent results
-remain.
+remain. After cleanup succeeds, `submit` records `submitted_at` in
+`run-state.json`; this state timestamp means that cleanup completed and the run
+entered the terminal `submitted` phase.
 
 ### Submit Recovery Matrix
 
@@ -445,10 +448,16 @@ python_path
 phase: prepared | evaluated | finalized | submitted
 prepared_at
 evaluated_at
+finalized_at
 submitted_at
 transcript_sha256
 temporary_run_root
 ```
+
+`finalized_at` is set when human judgment validation succeeds.
+`submitted_at` is set only after temporary cleanup succeeds. The similarly
+named `run-log.md` `submitted_at` field records accepted human judgment and
+therefore equals the run-state `finalized_at`, not the cleanup timestamp.
 
 There is no global current-run pointer, open campaign, cross-run lookup, linked
 run, or automatic orphan discovery.
