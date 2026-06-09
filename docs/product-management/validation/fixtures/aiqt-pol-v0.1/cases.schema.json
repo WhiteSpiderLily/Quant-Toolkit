@@ -3,8 +3,10 @@
   "title": "AIQT POL Case Pack v0.1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["operator_policy", "cases"],
+  "required": ["schema_version", "pack_id", "operator_policy", "cases"],
   "properties": {
+    "schema_version": {"type": "string", "minLength": 1},
+    "pack_id": {"type": "string", "minLength": 1},
     "operator_policy": {
       "type": "object",
       "additionalProperties": false,
@@ -13,6 +15,14 @@
         "out_of_scope_reply": {"type": "string", "minLength": 1},
         "time_limit_minutes": {"type": "integer", "minimum": 1}
       }
+    },
+    "required_bundles": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "forbidden_bundles": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
     },
     "cases": {
       "type": "array",
@@ -58,7 +68,8 @@
               "required": ["follow_up_id", "prompt"],
               "properties": {
                 "follow_up_id": {"type": "string", "minLength": 1},
-                "prompt": {"type": "string", "minLength": 1}
+                "prompt": {"type": "string", "minLength": 1},
+                "when": {"type": "string", "minLength": 1}
               }
             }
           },
