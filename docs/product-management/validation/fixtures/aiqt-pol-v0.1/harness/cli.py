@@ -263,7 +263,7 @@ def _cmd_render_case_pack(args: argparse.Namespace) -> int:
     document = load_case_document(fixture_root)
 
     # Find case-pack markdown file
-    case_pack = fixture_root / "case-pack.md"
+    case_pack = fixture_root.parent.parent / "aiqt-pol-case-pack-v0.1.md"
     if not case_pack.is_file():
         raise HarnessError(
             "case-pack.md not found in fixture root",
