@@ -110,6 +110,12 @@ def register_run(
     with lock:
         state = _read_state(campaign_root)
 
+        if state.get("state") == "closed":
+            raise StateError(
+                "campaign is closed, cannot register new runs",
+                details={"campaign_id": state.get("campaign_id")},
+            )
+
         if linked_run is not None:
             if linked_run not in state["runs"]:
                 raise StateError(
