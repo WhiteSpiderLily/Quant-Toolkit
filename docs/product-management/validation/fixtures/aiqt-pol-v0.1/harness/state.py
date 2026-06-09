@@ -225,6 +225,20 @@ def get_run(campaign_root: Path, run_id: str) -> dict[str, object]:
     return run
 
 
+def set_run_root(campaign_root: Path, run_id: str, run_root: Path) -> None:
+    """Store the run root path in the run entry under campaign lock."""
+    lock = _campaign_lock(campaign_root)
+    with lock:
+        state = _read_state(campaign_root)
+        if run_id not in state["runs"]:
+            raise StateError(
+                f"run {run_id!r} not found",
+                details={"run_id": run_id},
+            )
+        state["runs"][run_id]["run_root"] = str(run_root)
+        _write_state(campaign_root, state)
+
+
 def list_runs(campaign_root: Path) -> list[dict[str, object]]:
     """Return all runs in campaign as list of dicts."""
     state = _read_state(campaign_root)
