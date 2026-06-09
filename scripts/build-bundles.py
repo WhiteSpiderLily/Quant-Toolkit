@@ -146,7 +146,7 @@ def validate_vertical_skill_authoring(root: Path, verticals: dict[str, SkillSour
                 )
 
             verb_pattern = re.compile(
-                rf"\b(?:{'|'.join(DEPENDENCY_VERBS)})\b[^\n.]*`?{re.escape(other_skill)}`?",
+                rf"\b(?:{'|'.join(DEPENDENCY_VERBS)})\b[^\n.]*`{re.escape(other_skill)}`",
                 re.IGNORECASE,
             )
             verb_match = verb_pattern.search(text)
