@@ -26,6 +26,7 @@ htmlcov/
 
 # Data artifacts
 *.csv
+!docs/product-management/validation/fixtures/**/*.csv
 *.parquet
 *.h5
 *.hdf5
@@ -33,6 +34,7 @@ htmlcov/
 *.pickle
 data/raw/
 data/processed/
+docs/product-management/validation/results/
 
 # Environment & secrets
 .env
