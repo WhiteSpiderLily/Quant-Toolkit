@@ -430,3 +430,54 @@ def test_build_rejects_schema_drift_before_asset_mutation(tmp_path: Path) -> Non
     assert "primitive schema validation failed" in result.stderr
     assert "signature drift" in result.stderr
     assert (skill / "assets/primitives.json").read_text() == '[{"stale": true}]\n'
+
+
+def test_build_removes_stale_primitive_asset_without_removing_other_assets(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+    skill = tmp_path / "plugins/vertical-plugins/data-source/skills/data-access"
+    write(skill / "SKILL.md", "# Data Access\n")
+    write(skill / "assets/primitives.json", '[{"stale": true}]\n')
+    write(skill / "assets/provider.md", "keep\n")
+
+    result = run_build(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert not (skill / "assets/primitives.json").exists()
+    assert (skill / "assets/provider.md").read_text() == "keep\n"
+
+
+def test_build_reloads_schema_from_target_repo_on_each_subprocess(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path, description="schema A")
+    skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
+    write(skill / "SKILL.md", "## Primitive modules\n\n`ai_quant_toolkit.fixture`\n")
+
+    first = run_build(tmp_path)
+    assert first.returncode == 0, first.stderr
+    asset = skill / "assets/primitives.json"
+    assert json.loads(asset.read_text())[0]["description"] == "schema A"
+
+    seed_primitive_package(tmp_path, description="schema B")
+    second = run_build(tmp_path)
+
+    assert second.returncode == 0, second.stderr
+    assert json.loads(asset.read_text())[0]["description"] == "schema B"
+
+
+def test_generated_asset_preserves_schema_key_order_and_copy_bytes(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+    skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
+    write(skill / "SKILL.md", "## Primitive modules\n\n`ai_quant_toolkit.fixture`\n")
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/executor.md",
+        "## Skills this agent uses\n\n`signal-research`\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    vertical = skill / "assets/primitives.json"
+    agent = tmp_path / "plugins/agent-plugins/signal-researcher/skills/signal-research/assets/primitives.json"
+    package = tmp_path / "src/ai_quant_toolkit/bundles/signal-researcher/skills/signal-research/assets/primitives.json"
+    text = vertical.read_text()
+    assert text.index('"module"') < text.index('"name"') < text.index('"description"')
+    assert vertical.read_bytes() == agent.read_bytes() == package.read_bytes()

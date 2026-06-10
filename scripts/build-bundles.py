@@ -233,6 +233,9 @@ def build_vertical_index(root: Path) -> tuple[dict[str, SkillSource], list[str]]
 
 def load_primitive_catalog(root: Path) -> PrimitiveCatalog:
     source_root = str(root / "src")
+    for cache_dir in Path(source_root).rglob("__pycache__"):
+        if cache_dir.is_dir():
+            shutil.rmtree(cache_dir)
     sys.path.insert(0, source_root)
     from ai_quant_toolkit._primitive_schemas import PRIMITIVE_SCHEMAS, validate_primitive_schemas
     from ai_quant_toolkit._registry import REGISTRY
