@@ -68,16 +68,7 @@ def create_run_context(
         workspace=workspace,
         aiqt_home=aiqt_home,
     )
-    atomic_write_json(
-        result_root / "baseline.json",
-        {
-            "run_id": run_id,
-            "case_id": case_id,
-            "model": model,
-            "python_path": str(context.python_path),
-            "prepared_at": utc_now(),
-        },
-    )
+    prepared_at = utc_now()
     atomic_write_json(
         result_root / "run-state.json",
         {
@@ -86,7 +77,7 @@ def create_run_context(
             "model": model,
             "python_path": str(context.python_path),
             "phase": "prepared",
-            "prepared_at": utc_now(),
+            "prepared_at": prepared_at,
             "temporary_run_root": str(run_root),
         },
     )

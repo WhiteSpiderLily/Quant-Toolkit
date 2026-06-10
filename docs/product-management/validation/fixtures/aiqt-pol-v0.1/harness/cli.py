@@ -7,7 +7,6 @@ import os
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any
 
 from harness.errors import HarnessError, PreflightError, StateError
 from harness.io import atomic_write_json

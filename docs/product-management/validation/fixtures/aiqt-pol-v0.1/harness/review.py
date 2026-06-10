@@ -187,7 +187,13 @@ def _clean_temporary_run(context: RunContext) -> None:
     """Remove the temporary run directory after verifying identity."""
     if not context.run_root.exists():
         return
-    marker = read_marker(context.run_root)
+    try:
+        marker = read_marker(context.run_root)
+    except Exception as exc:
+        raise StateError(
+            "cannot clean temporary run: marker unreadable",
+            details={"run_root": str(context.run_root), "cause": str(exc)},
+        ) from exc
     if marker.get("run_id") != context.run_id:
         raise StateError("temporary run marker mismatch")
     shutil.rmtree(context.run_root)

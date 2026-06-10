@@ -33,9 +33,6 @@ def test_create_run_context_writes_persistent_prepared_state(
     assert json.loads((context.result_root / "run-state.json").read_text())[
         "phase"
     ] == "prepared"
-    assert json.loads((context.result_root / "baseline.json").read_text())[
-        "model"
-    ] == "glm5.1"
     assert (context.run_root / ".aiqt-pol-fixture").is_file()
 
 

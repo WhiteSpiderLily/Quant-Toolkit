@@ -17,13 +17,19 @@ from harness.run import create_run_context, read_run_state
 
 
 def _context(tmp_path: Path):
-    return create_run_context(
+    ctx = create_run_context(
         case_id="case-02",
         model="glm5.1",
         python_path=Path("/opt/python"),
         results_root=tmp_path / "results",
         temp_root=tmp_path / "temp",
     )
+    # baseline.json is written by cli.start_run in production.
+    (ctx.result_root / "baseline.json").write_text(
+        json.dumps({"model": "glm5.1", "plugins": {}}),
+        encoding="utf-8",
+    )
+    return ctx
 
 
 def test_find_transcript_rejects_zero_files(tmp_path: Path) -> None:

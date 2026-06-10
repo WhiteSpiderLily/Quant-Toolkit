@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -123,6 +124,12 @@ def test_single_run_evaluate_submit_end_to_end(
         python_path=Path(sys.executable),
         results_root=tmp_path / "results",
         temp_root=tmp_path / "temp",
+    )
+    # baseline.json is written by cli.start_run in production;
+    # write a minimal version here for evaluate_run to consume.
+    (context.result_root / "baseline.json").write_text(
+        json.dumps({"model": "glm5.1", "plugins": {}}),
+        encoding="utf-8",
     )
     prepare_run(context, harness_root)
     (context.workspace / "conversation-e2e.txt").write_text(
