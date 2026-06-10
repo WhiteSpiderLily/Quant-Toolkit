@@ -81,6 +81,7 @@ def test_claude_install_calls_platform_commands(tmp_path) -> None:
         f"plugin marketplace add {tmp_path}/aiqt/marketplace",
         "plugin marketplace update aiqt",
         "plugin install aiqt-signal-researcher@aiqt -s user",
+        "plugin update aiqt-signal-researcher@aiqt -s user",
     ]
 
 
