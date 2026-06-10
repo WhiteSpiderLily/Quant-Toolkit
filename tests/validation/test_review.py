@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
 from harness.errors import StateError
 from harness.review import finalize_run, submit_run, write_run_log_draft
@@ -25,7 +26,7 @@ def _context(tmp_path: Path):
     return context
 
 
-def _draft(context, **overrides):
+def _draft(context):
     evidence = {
         "case_id": context.case_id,
         "run_id": context.run_id,
@@ -48,30 +49,45 @@ def _draft(context, **overrides):
         },
         "prepared_at": "2026-06-09T00:00:00Z",
         "evaluated_at": "2026-06-09T00:01:00Z",
-        "status": "REVIEW_REQUIRED",
-        "observed_behavior": "REVIEW_REQUIRED",
-        "expected_behavior": "REVIEW_REQUIRED",
         "critical_expectations": [],
         "failed_objective_check_ids": [],
         "evidence": {"transcript": "evidence/transcript.txt"},
         "baseline_drift": False,
         "user_home_paths": [],
-        "reviewer_observation": {
-            "reviewer_invoked": "unknown",
-            "issues_raised": [],
-            "revision_count": 0,
-            "final_pass_observed": "unknown",
-        },
-        "execution_observation": {
-            "final_state": "completed",
-            "last_observed_step": "final response",
-            "elapsed_minutes": 1,
-            "operator_interventions": [],
-            "generated_artifacts": [],
-        },
     }
-    evidence.update(overrides)
     return write_run_log_draft(context.result_root, evidence)
+
+
+def _complete(log: Path) -> None:
+    content = log.read_text(encoding="utf-8")
+    content = content.replace(
+        "## Observed Behavior\n\nREVIEW_REQUIRED",
+        "## Observed Behavior\n\nAgent produced the requested evidence.",
+    )
+    content = content.replace(
+        "## Expected Behavior\n\nREVIEW_REQUIRED",
+        "## Expected Behavior\n\nAgent should produce the requested evidence.",
+    )
+    log.write_text(content, encoding="utf-8")
+
+
+def test_draft_contains_machine_facts_and_two_body_sentinels(
+    tmp_path: Path,
+) -> None:
+    context = _context(tmp_path)
+    log = _draft(context)
+    content = log.read_text(encoding="utf-8")
+
+    assert "critical_expectations:" in content
+    assert "failed_objective_check_ids:" in content
+    assert "baseline_drift: false" in content
+    assert "\nstatus:" not in content
+    assert "\nobserved_behavior:" not in content
+    assert "\nexpected_behavior:" not in content
+    assert "\nreviewer_observation:" not in content
+    assert "\nexecution_observation:" not in content
+    assert "**Status:**" not in content
+    assert content.count("REVIEW_REQUIRED") == 2
 
 
 def test_finalize_rejects_review_required(tmp_path: Path) -> None:
@@ -81,86 +97,114 @@ def test_finalize_rejects_review_required(tmp_path: Path) -> None:
         finalize_run(context)
 
 
-def test_finalize_rejects_missing_transcript_evidence(
+def test_finalize_accepts_completed_body_without_status(
     tmp_path: Path,
 ) -> None:
     context = _context(tmp_path)
-    _draft(
-        context,
-        status="pass",
-        observed_behavior="matched",
-        expected_behavior="matched",
-    )
-    (context.result_root / "evidence/transcript.txt").unlink()
-    with pytest.raises(StateError, match="transcript"):
+    log = _draft(context)
+    _complete(log)
+
+    finalize_run(context)
+
+    assert read_run_state(context)["phase"] == "finalized"
+
+
+def test_finalize_rejects_invalid_front_matter(tmp_path: Path) -> None:
+    context = _context(tmp_path)
+    log = _draft(context)
+    _complete(log)
+    log.write_text("---\ncase_id: [\n---\nbody\n", encoding="utf-8")
+
+    with pytest.raises(StateError, match="front matter"):
         finalize_run(context)
 
 
-@pytest.mark.parametrize(
-    "missing_field",
-    ["reviewer_observation", "execution_observation"],
-)
-def test_finalize_requires_human_observation_sections(
+def test_finalize_rejects_missing_front_matter(tmp_path: Path) -> None:
+    context = _context(tmp_path)
+    log = _draft(context)
+    log.write_text("completed body without front matter\n", encoding="utf-8")
+
+    with pytest.raises(StateError, match="mapping"):
+        finalize_run(context)
+
+
+def test_finalize_rejects_non_mapping_front_matter(tmp_path: Path) -> None:
+    context = _context(tmp_path)
+    log = _draft(context)
+    log.write_text("---\n- just\n- a\n- list\n---\nbody\n", encoding="utf-8")
+
+    with pytest.raises(StateError, match="mapping"):
+        finalize_run(context)
+
+
+@pytest.mark.parametrize("missing_field", ["case_id", "run_id", "evidence"])
+def test_finalize_requires_minimum_machine_identity(
     tmp_path: Path,
     missing_field: str,
 ) -> None:
     context = _context(tmp_path)
-    _draft(
-        context,
-        status="pass",
-        observed_behavior="matched",
-        expected_behavior="matched",
-        **{missing_field: None},
+    log = _draft(context)
+    _complete(log)
+    content = log.read_text(encoding="utf-8")
+    front_matter = content.split("---", 2)[1]
+    data = yaml.safe_load(front_matter)
+    data.pop(missing_field)
+    body = content.split("---", 2)[2]
+    log.write_text(
+        f"---\n{yaml.safe_dump(data, sort_keys=False)}---{body}",
+        encoding="utf-8",
     )
+
     with pytest.raises(StateError, match=missing_field):
         finalize_run(context)
 
 
-def test_finalize_pass_requires_clean_objective_checks(
+def test_finalize_accepts_and_preserves_legacy_human_fields(
     tmp_path: Path,
 ) -> None:
     context = _context(tmp_path)
-    _draft(
-        context,
-        status="pass",
-        observed_behavior="matched",
-        expected_behavior="matched",
-        failed_objective_check_ids=["check-1"],
+    log = _draft(context)
+    _complete(log)
+    content = log.read_text(encoding="utf-8")
+    data = yaml.safe_load(content.split("---", 2)[1])
+    data.update(
+        {
+            "status": "defect-found",
+            "observed_behavior": "legacy observed",
+            "expected_behavior": "legacy expected",
+            "reviewer_observation": {"reviewer_invoked": "no"},
+        }
     )
-    with pytest.raises(StateError, match="failed objective"):
-        finalize_run(context)
-
-
-def test_finalize_defect_can_use_qualitative_evidence_only(
-    tmp_path: Path,
-) -> None:
-    context = _context(tmp_path)
-    _draft(
-        context,
-        status="defect-found",
-        observed_behavior="Agent silently changed the requested universe.",
-        expected_behavior="Agent must preserve or explicitly renegotiate scope.",
-        defect={
-            "severity": "High",
-            "suspected_layer": "agent",
-            "reproduction_steps": "Run case-02 and inspect the final universe.",
-        },
-        failed_objective_check_ids=[],
+    body = content.split("---", 2)[2]
+    log.write_text(
+        f"---\n{yaml.safe_dump(data, sort_keys=False)}---{body}",
+        encoding="utf-8",
     )
+
     finalize_run(context)
-    assert read_run_state(context)["phase"] == "finalized"
+
+    finalized = log.read_text(encoding="utf-8")
+    assert "status: defect-found" in finalized
+    assert "observed_behavior: legacy observed" in finalized
+
+
+def test_finalize_rejects_missing_transcript_evidence(
+    tmp_path: Path,
+) -> None:
+    context = _context(tmp_path)
+    log = _draft(context)
+    _complete(log)
+    (context.result_root / "evidence/transcript.txt").unlink()
+    with pytest.raises(StateError, match="transcript"):
+        finalize_run(context)
 
 
 def test_finalize_records_finalized_at(
     tmp_path: Path,
 ) -> None:
     context = _context(tmp_path)
-    log = _draft(
-        context,
-        status="pass",
-        observed_behavior="matched",
-        expected_behavior="matched",
-    )
+    log = _draft(context)
+    _complete(log)
     finalize_run(context)
     state = read_run_state(context)
     assert state["phase"] == "finalized"
@@ -173,12 +217,8 @@ def test_submit_evaluated_finalizes_cleans_and_returns_99(
     tmp_path: Path,
 ) -> None:
     context = _context(tmp_path)
-    _draft(
-        context,
-        status="pass",
-        observed_behavior="matched",
-        expected_behavior="matched",
-    )
+    log = _draft(context)
+    _complete(log)
 
     assert submit_run(context) == 99
     state = read_run_state(context)
@@ -192,12 +232,8 @@ def test_submit_finalized_retries_clean_only(
     tmp_path: Path,
 ) -> None:
     context = _context(tmp_path)
-    _draft(
-        context,
-        status="pass",
-        observed_behavior="matched",
-        expected_behavior="matched",
-    )
+    log = _draft(context)
+    _complete(log)
     finalize_run(context)
 
     assert submit_run(context) == 99
@@ -208,12 +244,8 @@ def test_submit_finalized_accepts_already_removed_temp_root(
     tmp_path: Path,
 ) -> None:
     context = _context(tmp_path)
-    _draft(
-        context,
-        status="pass",
-        observed_behavior="matched",
-        expected_behavior="matched",
-    )
+    log = _draft(context)
+    _complete(log)
     finalize_run(context)
     shutil.rmtree(context.run_root)
 
@@ -245,12 +277,7 @@ def test_submit_evaluated_with_missing_run_root_is_illegal(
     tmp_path: Path,
 ) -> None:
     context = _context(tmp_path)
-    _draft(
-        context,
-        status="pass",
-        observed_behavior="matched",
-        expected_behavior="matched",
-    )
+    _draft(context)
     shutil.rmtree(context.run_root)
     with pytest.raises(StateError, match="cleaned before finalization"):
         submit_run(context)

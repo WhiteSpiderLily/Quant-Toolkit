@@ -30,7 +30,7 @@ def _parse_front_matter(text: str) -> dict[str, Any]:
 
 
 def _build_front_matter(evidence: dict[str, object]) -> str:
-    """Build YAML front matter string from evidence dict."""
+    """Build YAML front matter from machine-generated evidence."""
     fields = {
         "case_id": evidence["case_id"],
         "run_id": evidence["run_id"],
@@ -42,9 +42,6 @@ def _build_front_matter(evidence: dict[str, object]) -> str:
         "enabled_bundles": evidence["enabled_bundles"],
         "prepared_at": evidence["prepared_at"],
         "evaluated_at": evidence["evaluated_at"],
-        "status": evidence["status"],
-        "observed_behavior": evidence["observed_behavior"],
-        "expected_behavior": evidence["expected_behavior"],
         "critical_expectations": evidence["critical_expectations"],
         "evidence": evidence["evidence"],
         "failed_objective_check_ids": evidence[
@@ -53,14 +50,6 @@ def _build_front_matter(evidence: dict[str, object]) -> str:
         "baseline_drift": evidence["baseline_drift"],
         "user_home_paths": evidence["user_home_paths"],
     }
-    for optional in (
-        "defect",
-        "unresolved_reason",
-        "reviewer_observation",
-        "execution_observation",
-    ):
-        if optional in evidence:
-            fields[optional] = evidence[optional]
     return yaml.safe_dump(fields, sort_keys=False, allow_unicode=True)
 
 
@@ -76,7 +65,6 @@ def write_run_log_draft(
     """Create run-log.md with YAML front matter and return its path."""
     front_matter = _build_front_matter(evidence)
 
-    status = evidence.get("status", "pass")
     case_id = evidence.get("case_id", "")
     run_id = evidence.get("run_id", "")
 
@@ -88,15 +76,14 @@ def write_run_log_draft(
         f"# Run Log: {run_id}",
         "",
         f"**Case:** {case_id}",
-        f"**Status:** {status}",
         "",
         "## Observed Behavior",
         "",
-        str(evidence.get("observed_behavior", "")),
+        "REVIEW_REQUIRED",
         "",
         "## Expected Behavior",
         "",
-        str(evidence.get("expected_behavior", "")),
+        "REVIEW_REQUIRED",
         "",
     ]
 
@@ -106,43 +93,20 @@ def write_run_log_draft(
     return path
 
 
-def _validate_human_review(front_matter: dict[str, Any]) -> None:
-    """Validate that the run log has been properly reviewed by a human."""
-    serialized = yaml.safe_dump(front_matter, allow_unicode=True)
-    if "REVIEW_REQUIRED" in serialized:
+def _validate_run_log(
+    content: str,
+    front_matter: dict[str, Any],
+) -> None:
+    """Validate completion sentinel and minimum machine identity."""
+    if "REVIEW_REQUIRED" in content:
         raise StateError("run log still contains REVIEW_REQUIRED")
-
-    status = front_matter.get("status")
-    if status not in {"pass", "defect-found", "anomaly-needs-rerun"}:
-        raise StateError(f"invalid review status: {status!r}")
-    if not front_matter.get("observed_behavior"):
-        raise StateError("observed_behavior is required")
-    if not front_matter.get("expected_behavior"):
-        raise StateError("expected_behavior is required")
-    reviewer = front_matter.get("reviewer_observation")
-    if not isinstance(reviewer, dict):
-        raise StateError("reviewer_observation is required")
-    execution = front_matter.get("execution_observation")
-    if not isinstance(execution, dict):
-        raise StateError("execution_observation is required")
-
-    failed = front_matter.get("failed_objective_check_ids") or []
-    if status == "pass":
-        if failed:
-            raise StateError("pass rejected: failed objective checks exist")
-        if front_matter.get("baseline_drift"):
-            raise StateError("pass rejected: baseline_drift is true")
-    elif status == "defect-found":
-        defect = front_matter.get("defect")
-        if not isinstance(defect, dict):
-            raise StateError("defect-found requires defect")
-        for field in ("severity", "suspected_layer", "reproduction_steps"):
-            if not defect.get(field):
-                raise StateError(f"defect-found requires defect.{field}")
-    elif not front_matter.get("unresolved_reason"):
+    if not isinstance(front_matter, dict) or not front_matter:
         raise StateError(
-            "anomaly-needs-rerun requires unresolved_reason"
+            "run-log front matter missing, empty, or not a mapping"
         )
+    for field in ("case_id", "run_id", "evidence"):
+        if not front_matter.get(field):
+            raise StateError(f"run log requires {field}")
 
 
 def finalize_run(context: RunContext) -> dict[str, object]:
@@ -162,8 +126,13 @@ def finalize_run(context: RunContext) -> dict[str, object]:
     if not transcript.is_file():
         raise StateError("evidence/transcript.txt not found")
     content = log_path.read_text(encoding="utf-8")
-    front_matter = _parse_front_matter(content)
-    _validate_human_review(front_matter)
+    try:
+        front_matter = _parse_front_matter(content)
+    except yaml.YAMLError as exc:
+        raise StateError(
+            "run-log front matter is invalid",
+        ) from exc
+    _validate_run_log(content, front_matter)
 
     finalized_at = utc_now()
     front_matter["finalized_at"] = finalized_at
