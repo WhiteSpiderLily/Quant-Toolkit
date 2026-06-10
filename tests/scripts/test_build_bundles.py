@@ -463,6 +463,25 @@ def test_build_reloads_schema_from_target_repo_on_each_subprocess(tmp_path: Path
     assert json.loads(asset.read_text())[0]["description"] == "schema B"
 
 
+def test_repository_vertical_skills_use_only_new_primitive_declarations() -> None:
+    skill_files = sorted(
+        (ROOT / "plugins/vertical-plugins").glob("*/skills/*/SKILL.md")
+    )
+    calculation_skills = {
+        "signal-research",
+        "factor-research",
+        "quant-statistics",
+        "backtest-diagnose",
+        "strategy-generate",
+    }
+    for skill_file in skill_files:
+        text = skill_file.read_text(encoding="utf-8")
+        assert not any(line.startswith("Primitives:") for line in text.splitlines())
+        if skill_file.parent.name in calculation_skills:
+            assert "## Primitive modules" in text
+            assert text.rstrip().splitlines()[-2] == ""
+
+
 def test_generated_asset_preserves_schema_key_order_and_copy_bytes(tmp_path: Path) -> None:
     seed_primitive_package(tmp_path)
     skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
