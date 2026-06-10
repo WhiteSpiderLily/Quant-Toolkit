@@ -13,6 +13,8 @@ from pathlib import Path
 
 MANIFEST_HEADING = "## Skills this agent uses"
 SKILL_RE = re.compile(r"`([^`]+)`")
+PRIMITIVE_MODULES_HEADING = "## Primitive modules"
+LEGACY_PRIMITIVES_RE = re.compile(r"^Primitives:", re.MULTILINE)
 
 DEPENDENCY_VERBS = ("use", "invoke", "call", "delegate", "dispatch", "run", "apply")
 DEPENDS_HEADING_RE = re.compile(r"^##\s+Depends on skills\s*$", re.IGNORECASE | re.MULTILINE)
@@ -43,6 +45,18 @@ class AgentManifest:
     plugin_dir: Path
     skills: tuple[str, ...]
     warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class SkillDeclaration:
+    path: Path
+    modules: tuple[str, ...] | None
+
+
+@dataclass(frozen=True)
+class PrimitiveCatalog:
+    registry: list
+    schemas: list[dict[str, object]]
 
 
 def parse_args() -> argparse.Namespace:
@@ -217,8 +231,71 @@ def build_vertical_index(root: Path) -> tuple[dict[str, SkillSource], list[str]]
     return selected, warnings
 
 
-def preflight(root: Path) -> tuple[list[AgentManifest], dict[str, SkillSource], list[str]]:
+def load_primitive_catalog(root: Path) -> PrimitiveCatalog:
+    source_root = str(root / "src")
+    sys.path.insert(0, source_root)
+    from ai_quant_toolkit._primitive_schemas import PRIMITIVE_SCHEMAS, validate_primitive_schemas
+    from ai_quant_toolkit._registry import REGISTRY
+
+    errors = validate_primitive_schemas(REGISTRY, PRIMITIVE_SCHEMAS)
+    if errors:
+        fail("primitive schema validation failed:\n" + "\n".join(f"- {error}" for error in errors))
+    return PrimitiveCatalog(list(REGISTRY), list(PRIMITIVE_SCHEMAS))
+
+
+def parse_primitive_modules(skill_file: Path) -> tuple[str, ...] | None:
+    text = skill_file.read_text(encoding="utf-8")
+    legacy = LEGACY_PRIMITIVES_RE.search(text)
+    if legacy is not None:
+        fail_vertical_authoring(
+            skill_file,
+            f"legacy 'Primitives:' declaration is not allowed at line {line_number(text, legacy.start())}",
+        )
+    lines = text.splitlines()
+    heading_indexes = [index for index, line in enumerate(lines) if line.strip() == PRIMITIVE_MODULES_HEADING]
+    if not heading_indexes:
+        return None
+    if len(heading_indexes) > 1:
+        fail_vertical_authoring(skill_file, "multiple primitive module sections")
+    heading_index = heading_indexes[0]
+    if any(line.startswith("## ") for line in lines[heading_index + 1 :]):
+        fail_vertical_authoring(skill_file, "primitive module section must be the final level-2 section")
+    body = "\n".join(lines[heading_index + 1 :]).strip()
+    if not body:
+        fail_vertical_authoring(skill_file, "primitive module section is empty")
+    modules = SKILL_RE.findall(body)
+    remainder = SKILL_RE.sub("", body).replace("·", "").strip()
+    if remainder:
+        fail_vertical_authoring(skill_file, "primitive module section contains non-module content")
+    if len(modules) != len(set(modules)):
+        fail_vertical_authoring(skill_file, "duplicate primitive module")
+    return tuple(modules)
+
+
+def read_skill_declarations(
+    verticals: dict[str, SkillSource],
+    catalog: PrimitiveCatalog,
+) -> list[SkillDeclaration]:
+    registered_modules = {entry.module for entry in catalog.registry}
+    declarations: list[SkillDeclaration] = []
+    for source in sorted(verticals.values(), key=lambda item: item.path.as_posix()):
+        skill_file = source.path / "SKILL.md"
+        if not skill_file.exists():
+            fail_vertical_authoring(skill_file, "missing SKILL.md")
+        modules = parse_primitive_modules(skill_file)
+        for module in modules or ():
+            if module not in registered_modules:
+                fail_vertical_authoring(skill_file, f"unknown primitive module '{module}'")
+        declarations.append(SkillDeclaration(source.path, modules))
+    return declarations
+
+
+def validate_build_inputs(
+    root: Path,
+) -> tuple[list[AgentManifest], list[SkillDeclaration], PrimitiveCatalog, list[str]]:
     verticals, warnings = build_vertical_index(root)
+    catalog = load_primitive_catalog(root)
+    declarations = read_skill_declarations(verticals, catalog)
     validate_vertical_skill_authoring(root, verticals)
     manifests: list[AgentManifest] = []
     for plugin_dir in sorted((root / "plugins" / "agent-plugins").glob("*")):
@@ -230,7 +307,14 @@ def preflight(root: Path) -> tuple[list[AgentManifest], dict[str, SkillSource], 
         for skill in manifest.skills:
             if skill not in verticals:
                 fail(f"missing vertical source for skill '{skill}' required by {plugin_dir}")
-    return manifests, verticals, warnings
+    for vertical_dir in sorted((root / "plugins" / "vertical-plugins").glob("*")):
+        if not vertical_dir.is_dir():
+            continue
+        declared = read_skills_txt(vertical_dir / "skills.txt")
+        for skill in declared or ():
+            if skill not in verticals:
+                fail(f"missing vertical source for skill '{skill}' required by {vertical_dir}")
+    return manifests, declarations, catalog, warnings
 
 
 def reset_dir(path: Path) -> None:
@@ -248,6 +332,41 @@ def copy_tree(source: Path, dest: Path) -> None:
 def write_json(path: Path, data: dict[str, object]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def write_primitive_json(path: Path, data: list[dict[str, object]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False, sort_keys=False) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+
+
+def sync_primitive_assets(
+    declarations: list[SkillDeclaration],
+    catalog: PrimitiveCatalog,
+) -> None:
+    pending_deletes: list[Path] = []
+    schemas_by_pair = {
+        (str(schema["module"]), str(schema["name"])): schema
+        for schema in catalog.schemas
+    }
+    for declaration in declarations:
+        asset = declaration.path / "assets" / "primitives.json"
+        if declaration.modules is None:
+            if asset.exists():
+                pending_deletes.append(asset)
+            continue
+        selected = [
+            schemas_by_pair[(entry.module, entry.name)]
+            for entry in catalog.registry
+            if entry.module in declaration.modules
+        ]
+        write_primitive_json(asset, selected)
+    for asset in pending_deletes:
+        asset.unlink()
 
 
 def write_agent_bundle(root: Path, version: str, manifest: AgentManifest, verticals: dict[str, SkillSource]) -> int:
@@ -323,7 +442,10 @@ def write_vertical_bundle(root: Path, version: str, vertical_dir: Path, vertical
 def build(root: Path) -> int:
     root = root.resolve()
     version = get_version(root)
-    manifests, verticals, warnings = preflight(root)
+    manifests, declarations, catalog, warnings = validate_build_inputs(root)
+    sync_primitive_assets(declarations, catalog)
+    verticals, hash_warnings = build_vertical_index(root)
+    warnings.extend(hash_warnings)
     for warning in warnings:
         print(warning)
 

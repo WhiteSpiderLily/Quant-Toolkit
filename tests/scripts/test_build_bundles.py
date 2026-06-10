@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "build-bundles.py"
@@ -24,11 +26,55 @@ def run_build(repo: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_build_bundles_syncs_agent_skills_and_package_resources(tmp_path: Path) -> None:
+def seed_primitive_package(repo: Path, *, description: str = "fixture primitive") -> None:
+    write(repo / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
     write(
-        tmp_path / "src/ai_quant_toolkit/__init__.py",
-        '__version__ = "0.1.0"\n',
+        repo / "src/ai_quant_toolkit/_registry.py",
+        "\n".join(
+            [
+                "from typing import NamedTuple",
+                "",
+                "class PrimitiveEntry(NamedTuple):",
+                "    module: str",
+                "    name: str",
+                "",
+                "REGISTRY = [PrimitiveEntry('ai_quant_toolkit.fixture', 'fixture_primitive')]",
+                "",
+            ]
+        ),
     )
+    write(
+        repo / "src/ai_quant_toolkit/fixture.py",
+        "def fixture_primitive(value: float = 1.0) -> float:\n"
+        '    """Fixture primitive."""\n'
+        "    return float(value)\n",
+    )
+    schema_entry = {
+        "module": "ai_quant_toolkit.fixture",
+        "name": "fixture_primitive",
+        "description": description,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "value": {"type": "number", "description": "Fixture value.", "default": 1.0},
+            },
+            "required": [],
+        },
+        "outputSchema": {"type": "number", "description": "Fixture result."},
+    }
+    write(
+        repo / "src/ai_quant_toolkit/_primitive_schemas.py",
+        "from ai_quant_toolkit.fixture import fixture_primitive\n"
+        "\n"
+        f"PRIMITIVE_SCHEMAS = {[schema_entry]!r}\n"
+        "\n"
+        "def validate_primitive_schemas(registry, schemas):\n"
+        "    return []\n",
+    )
+
+
+def test_build_bundles_syncs_agent_skills_and_package_resources(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
     write(
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "signal vertical\n",
@@ -64,10 +110,7 @@ def test_build_bundles_syncs_agent_skills_and_package_resources(tmp_path: Path) 
 
 
 def test_build_bundles_writes_vertical_bundle_without_agents_or_commands(tmp_path: Path) -> None:
-    write(
-        tmp_path / "src/ai_quant_toolkit/__init__.py",
-        '__version__ = "0.1.0"\n',
-    )
+    seed_primitive_package(tmp_path)
     write(
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "signal vertical\n",
@@ -93,10 +136,7 @@ def test_build_bundles_writes_vertical_bundle_without_agents_or_commands(tmp_pat
 
 
 def test_build_bundles_fails_for_conflicting_vertical_skill_sources(tmp_path: Path) -> None:
-    write(
-        tmp_path / "src/ai_quant_toolkit/__init__.py",
-        '__version__ = "0.1.0"\n',
-    )
+    seed_primitive_package(tmp_path)
     write(tmp_path / "plugins/vertical-plugins/a/skills/quant-statistics/SKILL.md", "first\n")
     write(tmp_path / "plugins/vertical-plugins/b/skills/quant-statistics/SKILL.md", "second\n")
     write(
@@ -111,7 +151,7 @@ def test_build_bundles_fails_for_conflicting_vertical_skill_sources(tmp_path: Pa
 
 
 def test_build_bundles_honors_skills_txt_and_copies_assets(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(tmp_path / "plugins/vertical-plugins/data-source/skills/data-access/SKILL.md", "data access\n")
     write(tmp_path / "plugins/vertical-plugins/data-source/skills/data-access/assets/akshare.md", "akshare docs\n")
     write(tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md", "signal\n")
@@ -135,7 +175,7 @@ def test_build_bundles_honors_skills_txt_and_copies_assets(tmp_path: Path) -> No
 
 
 def test_build_bundles_fails_for_missing_skills_txt_entry(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(tmp_path / "plugins/vertical-plugins/signal-research/skills.txt", "missing-skill\n")
 
     result = run_build(tmp_path)
@@ -145,7 +185,7 @@ def test_build_bundles_fails_for_missing_skills_txt_entry(tmp_path: Path) -> Non
 
 
 def test_build_bundles_fails_for_duplicate_skill_names_with_different_content(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(tmp_path / "plugins/vertical-plugins/a/skills/data-access/SKILL.md", "first\n")
     write(tmp_path / "plugins/vertical-plugins/b/skills/data-access/SKILL.md", "second\n")
 
@@ -156,7 +196,7 @@ def test_build_bundles_fails_for_duplicate_skill_names_with_different_content(tm
 
 
 def test_build_bundles_allows_reviewer_agent_without_manifest(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md", "signal\n")
     write(tmp_path / "plugins/vertical-plugins/signal-research/skills/data-access/SKILL.md", "data\n")
     write(
@@ -188,7 +228,7 @@ def test_build_bundles_allows_reviewer_agent_without_manifest(tmp_path: Path) ->
 
 
 def test_build_bundles_fails_when_vertical_skill_declares_agent_protocol(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "Agent protocol: `plugins/agent-plugins/signal-researcher/`\n",
@@ -206,7 +246,7 @@ def test_build_bundles_fails_when_vertical_skill_declares_agent_protocol(tmp_pat
 
 
 def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_slug(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "Examples: `signal-researcher`\n",
@@ -223,7 +263,7 @@ def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_slug(tmp_
 
 
 def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_display_name(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(
         tmp_path / "plugins/vertical-plugins/data-source/skills/data-access/SKILL.md",
         "Use this skill when a Signal Researcher task needs market data.\n",
@@ -240,7 +280,7 @@ def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_display_n
 
 
 def test_build_bundles_fails_when_vertical_skill_calls_another_skill(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "Run `factor-research` before writing the signal report.\n",
@@ -261,7 +301,7 @@ def test_build_bundles_fails_when_vertical_skill_calls_another_skill(tmp_path: P
 
 
 def test_build_bundles_fails_when_vertical_skill_links_another_skill_file(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "See `plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md`.\n",
@@ -282,7 +322,7 @@ def test_build_bundles_fails_when_vertical_skill_links_another_skill_file(tmp_pa
 
 
 def test_build_bundles_fails_when_vertical_skill_declares_skill_dependency_heading(tmp_path: Path) -> None:
-    write(tmp_path / "src/ai_quant_toolkit/__init__.py", '__version__ = "0.1.0"\n')
+    seed_primitive_package(tmp_path)
     write(
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "## Depends on skills\n\n`factor-research`\n",
@@ -300,3 +340,93 @@ def test_build_bundles_fails_when_vertical_skill_declares_skill_dependency_headi
 
     assert result.returncode != 0
     assert "## Depends on skills" in result.stderr
+
+
+def test_build_generates_primitive_assets_before_copying(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+        "# Signal\n\n## Primitive modules\n\n`ai_quant_toolkit.fixture`\n",
+    )
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/executor.md",
+        "## Skills this agent uses\n\n`signal-research`\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    vertical_asset = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/assets/primitives.json"
+    agent_asset = tmp_path / "plugins/agent-plugins/signal-researcher/skills/signal-research/assets/primitives.json"
+    package_asset = tmp_path / "src/ai_quant_toolkit/bundles/signal-researcher/skills/signal-research/assets/primitives.json"
+    assert json.loads(vertical_asset.read_text()) == json.loads(agent_asset.read_text())
+    assert vertical_asset.read_bytes() == package_asset.read_bytes()
+
+
+def test_build_rejects_legacy_primitive_declaration_before_mutation(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+    skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
+    write(skill / "SKILL.md", "Primitives: `ai_quant_toolkit.fixture`\n")
+    write(skill / "assets/primitives.json", '[{"stale": true}]\n')
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert "legacy 'Primitives:' declaration" in result.stderr
+    assert (skill / "assets/primitives.json").read_text() == '[{"stale": true}]\n'
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        ("## Primitive modules\n\n", "primitive module section is empty"),
+        (
+            "## Primitive modules\n\n`ai_quant_toolkit.fixture` · `ai_quant_toolkit.fixture`\n",
+            "duplicate primitive module",
+        ),
+        ("## Primitive modules\n\n`ai_quant_toolkit.unknown`\n", "unknown primitive module"),
+        (
+            "## Primitive modules\n\n`ai_quant_toolkit.fixture`\n\n## Later\n",
+            "must be the final level-2 section",
+        ),
+        (
+            "## Primitive modules\n\nuse `ai_quant_toolkit.fixture`\n",
+            "contains non-module content",
+        ),
+    ],
+)
+def test_build_rejects_invalid_primitive_module_sections(
+    tmp_path: Path,
+    body: str,
+    message: str,
+) -> None:
+    seed_primitive_package(tmp_path)
+    skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
+    write(skill / "SKILL.md", body)
+    write(skill / "assets/primitives.json", '[{"stale": true}]\n')
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert (skill / "assets/primitives.json").read_text() == '[{"stale": true}]\n'
+
+
+def test_build_rejects_schema_drift_before_asset_mutation(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+    skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
+    write(skill / "SKILL.md", "## Primitive modules\n\n`ai_quant_toolkit.fixture`\n")
+    write(skill / "assets/primitives.json", '[{"stale": true}]\n')
+    schema_file = tmp_path / "src/ai_quant_toolkit/_primitive_schemas.py"
+    text = schema_file.read_text()
+    schema_file.write_text(
+        text.replace("def validate_primitive_schemas(registry, schemas):\n    return []", "def validate_primitive_schemas(registry, schemas):\n    return ['signature drift']"),
+        encoding="utf-8",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert "primitive schema validation failed" in result.stderr
+    assert "signature drift" in result.stderr
+    assert (skill / "assets/primitives.json").read_text() == '[{"stale": true}]\n'
