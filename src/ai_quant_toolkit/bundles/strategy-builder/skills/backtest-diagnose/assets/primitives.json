@@ -1,0 +1,244 @@
+[
+  {
+    "module": "ai_quant_toolkit.backtest.costs",
+    "name": "turnover_cost",
+    "description": "Compute trading cost from turnover, commission, and slippage rates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "turnover": {
+          "type": "number",
+          "description": "Turnover multiplier in decimal units."
+        },
+        "commission": {
+          "type": "number",
+          "description": "Commission rate in decimal units per unit turnover."
+        },
+        "slippage": {
+          "type": "number",
+          "description": "Slippage rate in decimal units per unit turnover."
+        }
+      },
+      "required": [
+        "turnover",
+        "commission",
+        "slippage"
+      ]
+    },
+    "outputSchema": {
+      "type": "number",
+      "description": "Total cost in return units."
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.backtest.costs",
+    "name": "cost_sensitivity",
+    "description": "Compute net return under multiple cost-rate assumptions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gross_return": {
+          "type": "number",
+          "description": "Gross annual return in decimal units."
+        },
+        "annual_turnover": {
+          "type": "number",
+          "description": "Annual turnover multiplier."
+        },
+        "cost_rates": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Cost rates in decimal units per unit turnover."
+        }
+      },
+      "required": [
+        "gross_return",
+        "annual_turnover",
+        "cost_rates"
+      ]
+    },
+    "outputSchema": {
+      "type": "array",
+      "description": "One dictionary per input cost rate, preserving cost_rates order.",
+      "items": {
+        "type": "object",
+        "description": "Cost sensitivity row.",
+        "properties": {
+          "cost_rate": {
+            "type": "number",
+            "description": "Applied cost rate."
+          },
+          "annual_turnover": {
+            "type": "number",
+            "description": "Input annual turnover."
+          },
+          "annual_cost": {
+            "type": "number",
+            "description": "Annual turnover multiplied by cost rate."
+          },
+          "gross_return": {
+            "type": "number",
+            "description": "Input gross return."
+          },
+          "net_return": {
+            "type": "number",
+            "description": "Gross return minus annual cost."
+          }
+        },
+        "required": [
+          "cost_rate",
+          "annual_turnover",
+          "annual_cost",
+          "gross_return",
+          "net_return"
+        ]
+      }
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.backtest.diagnostics",
+    "name": "diagnose_backtest",
+    "description": "Flag common backtest fragility conditions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "total_return": {
+          "type": "number",
+          "description": "Strategy total return in decimal units."
+        },
+        "benchmark_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Benchmark total return in decimal units, or null when unavailable."
+        },
+        "daily_turnover": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Daily turnover multiplier, or null when unavailable."
+        },
+        "trade_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Executed trade count, or null when unavailable."
+        },
+        "cost_assumption_present": {
+          "type": "boolean",
+          "description": "Whether the backtest included an explicit trading-cost assumption."
+        }
+      },
+      "required": [
+        "total_return",
+        "benchmark_return",
+        "daily_turnover",
+        "trade_count",
+        "cost_assumption_present"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "Dictionary containing diagnostic flags and aggregate severity.",
+      "properties": {
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ordered diagnostic flag names."
+        },
+        "severity": {
+          "type": "string",
+          "description": "One of low, medium, or high."
+        }
+      },
+      "required": [
+        "flags",
+        "severity"
+      ]
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.statistics.metrics",
+    "name": "performance_summary",
+    "description": "Compute return, drawdown, and risk-adjusted metrics from an equity curve.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "equity": {
+          "type": "object",
+          "description": "pandas.Series: equity values indexed in observation order."
+        },
+        "periods_per_year": {
+          "type": "integer",
+          "description": "Observation periods per year used for annualization.",
+          "default": 252
+        }
+      },
+      "required": [
+        "equity"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "Dictionary containing performance summary metrics.",
+      "properties": {
+        "final_value": {
+          "type": "number",
+          "description": "Final equity value."
+        },
+        "total_return": {
+          "type": "number",
+          "description": "Total equity return."
+        },
+        "annual_return": {
+          "type": "number",
+          "description": "Annualized return."
+        },
+        "max_drawdown": {
+          "type": "number",
+          "description": "Most negative drawdown."
+        },
+        "sharpe": {
+          "type": "number",
+          "description": "Annualized Sharpe ratio."
+        },
+        "sortino": {
+          "type": "number",
+          "description": "Annualized Sortino ratio."
+        },
+        "calmar": {
+          "type": "number",
+          "description": "Annual return divided by absolute maximum drawdown."
+        }
+      },
+      "required": [
+        "final_value",
+        "total_return",
+        "annual_return",
+        "max_drawdown",
+        "sharpe",
+        "sortino",
+        "calmar"
+      ]
+    }
+  }
+]

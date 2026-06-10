@@ -1,0 +1,177 @@
+[
+  {
+    "module": "ai_quant_toolkit.statistics.returns",
+    "name": "simple_returns",
+    "description": "Compute one-period simple returns from a price series.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "prices": {
+          "type": "object",
+          "description": "pandas.Series: prices indexed in observation order."
+        }
+      },
+      "required": [
+        "prices"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "pandas.Series: simple returns with the input index; first value is 0.0."
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.statistics.returns",
+    "name": "forward_returns",
+    "description": "Compute forward simple returns over a positive period count.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "prices": {
+          "type": "object",
+          "description": "pandas.Series: prices indexed in observation order."
+        },
+        "periods": {
+          "type": "integer",
+          "description": "Positive forward offset in rows.",
+          "default": 1
+        }
+      },
+      "required": [
+        "prices"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "pandas.Series: forward returns with the input index and trailing periods set to NaN."
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.statistics.returns",
+    "name": "cumulative_returns",
+    "description": "Compound a simple-return series into cumulative returns.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "returns": {
+          "type": "object",
+          "description": "pandas.Series: simple returns indexed in observation order."
+        }
+      },
+      "required": [
+        "returns"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "pandas.Series: cumulative compounded returns with the input index."
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.statistics.drawdown",
+    "name": "drawdown_series",
+    "description": "Compute drawdown from each running equity peak.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "equity": {
+          "type": "object",
+          "description": "pandas.Series: equity values indexed in observation order."
+        }
+      },
+      "required": [
+        "equity"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "pandas.Series: drawdown values with the input index; values are non-positive when equity is positive."
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.statistics.metrics",
+    "name": "performance_summary",
+    "description": "Compute return, drawdown, and risk-adjusted metrics from an equity curve.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "equity": {
+          "type": "object",
+          "description": "pandas.Series: equity values indexed in observation order."
+        },
+        "periods_per_year": {
+          "type": "integer",
+          "description": "Observation periods per year used for annualization.",
+          "default": 252
+        }
+      },
+      "required": [
+        "equity"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "Dictionary containing performance summary metrics.",
+      "properties": {
+        "final_value": {
+          "type": "number",
+          "description": "Final equity value."
+        },
+        "total_return": {
+          "type": "number",
+          "description": "Total equity return."
+        },
+        "annual_return": {
+          "type": "number",
+          "description": "Annualized return."
+        },
+        "max_drawdown": {
+          "type": "number",
+          "description": "Most negative drawdown."
+        },
+        "sharpe": {
+          "type": "number",
+          "description": "Annualized Sharpe ratio."
+        },
+        "sortino": {
+          "type": "number",
+          "description": "Annualized Sortino ratio."
+        },
+        "calmar": {
+          "type": "number",
+          "description": "Annual return divided by absolute maximum drawdown."
+        }
+      },
+      "required": [
+        "final_value",
+        "total_return",
+        "annual_return",
+        "max_drawdown",
+        "sharpe",
+        "sortino",
+        "calmar"
+      ]
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.statistics.drawdown",
+    "name": "max_drawdown",
+    "description": "Return the most negative drawdown of an equity curve.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "equity": {
+          "type": "object",
+          "description": "pandas.Series: equity values indexed in observation order."
+        }
+      },
+      "required": [
+        "equity"
+      ]
+    },
+    "outputSchema": {
+      "type": "number",
+      "description": "Most negative drawdown value, or 0.0 for empty input."
+    }
+  }
+]

@@ -5,11 +5,6 @@ description: Produce signal research evidence including leakage checks, IC evide
 
 # Signal Research
 
-Primitives:
-
-- `ai_quant_toolkit.factors`
-- `ai_quant_toolkit.statistics`
-
 Use this skill to validate a candidate signal and produce an evidence-backed research draft.
 
 ## Review Requirement
@@ -24,9 +19,8 @@ Resolve AIQT Python with:
 
 `python -m ai_quant_toolkit env python`
 
-Use that interpreter to import modules listed above. For available functions, run:
-
-`python -m ai_quant_toolkit primitives list --json`
+Before calling AIQT primitives, read `assets/primitives.json` for exact modules, parameters,
+defaults, input shapes, and output contracts. Use keyword arguments in generated Python code.
 
 If runtime fails, run:
 
@@ -102,3 +96,7 @@ Reference generated files from the agent summary using agent-relative attachment
 ```
 
 Do not edit files under `plugins/agent-plugins/` directly. They are generated from `plugins/vertical-plugins/`.
+
+## Primitive modules
+
+`ai_quant_toolkit.factors.ic` · `ai_quant_toolkit.factors.quantiles` · `ai_quant_toolkit.factors.leakage` · `ai_quant_toolkit.statistics.returns`

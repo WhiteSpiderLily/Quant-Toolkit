@@ -1,0 +1,224 @@
+[
+  {
+    "module": "ai_quant_toolkit.factors.ic",
+    "name": "compute_ic_series",
+    "description": "Compute per-date Spearman rank IC after aligning factor and forward-return panels.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "factor": {
+          "type": "object",
+          "description": "pandas.DataFrame: index=date, columns=symbol, values=factor observations."
+        },
+        "returns": {
+          "type": "object",
+          "description": "pandas.DataFrame: index=date, columns=symbol, values=forward returns; aligned by common dates and symbols."
+        },
+        "min_valid": {
+          "type": "integer",
+          "description": "Minimum aligned non-null symbol count required for a date.",
+          "default": 5
+        }
+      },
+      "required": [
+        "factor",
+        "returns"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "pandas.Series: Spearman rank IC indexed by dates meeting min_valid; no-overlap or insufficient samples produce an empty Series."
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.factors.ic",
+    "name": "ic_summary",
+    "description": "Summarize valid IC observations.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ic": {
+          "type": "object",
+          "description": "pandas.Series: IC values indexed by observation date."
+        }
+      },
+      "required": [
+        "ic"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "Dictionary containing IC summary metrics.",
+      "properties": {
+        "mean_ic": {
+          "type": "number",
+          "description": "Arithmetic mean of valid IC values."
+        },
+        "std_ic": {
+          "type": "number",
+          "description": "Sample standard deviation of valid IC values."
+        },
+        "ir": {
+          "type": "number",
+          "description": "Mean IC divided by standard deviation; 0.0 when undefined."
+        },
+        "positive_rate": {
+          "type": "number",
+          "description": "Fraction of valid IC values greater than zero."
+        },
+        "count": {
+          "type": "number",
+          "description": "Number of valid IC observations."
+        }
+      },
+      "required": [
+        "mean_ic",
+        "std_ic",
+        "ir",
+        "positive_rate",
+        "count"
+      ]
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.factors.quantiles",
+    "name": "quantile_returns",
+    "description": "Compute date-by-quantile mean returns from aligned factor ranks.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "factor": {
+          "type": "object",
+          "description": "pandas.DataFrame: index=date, columns=symbol, values=factor observations."
+        },
+        "returns": {
+          "type": "object",
+          "description": "pandas.DataFrame: index=date, columns=symbol, values=returns aligned by common dates and symbols."
+        },
+        "n_groups": {
+          "type": "integer",
+          "description": "Number of quantile groups; must be at least 2.",
+          "default": 5
+        }
+      },
+      "required": [
+        "factor",
+        "returns"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "pandas.DataFrame: index=date; columns are Group_1 through Group_N where N equals n_groups; dates with fewer than n_groups shared samples are omitted."
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.factors.leakage",
+    "name": "detect_future_return_factor_name",
+    "description": "Detect factor names that indicate future-return leakage.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Factor name to inspect case-insensitively."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "outputSchema": {
+      "type": "boolean",
+      "description": "True when the name contains a future-looking token and the word return."
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.factors.leakage",
+    "name": "lookahead_perturbation_check",
+    "description": "Perturb future panel rows and compare one historical factor output.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "panel": {
+          "type": "object",
+          "description": "pandas.DataFrame: ordered observations; numeric values at and after perturb_from are replaced in a copy."
+        },
+        "factor_func": {
+          "type": "object",
+          "description": "Callable[[pandas.DataFrame], pandas.Series]: deterministic factor calculation over the panel."
+        },
+        "probe_index": {
+          "type": "integer",
+          "description": "Positional output index to compare before and after perturbation."
+        },
+        "perturb_from": {
+          "type": "integer",
+          "description": "Positional input index where future perturbation begins."
+        },
+        "perturb_value": {
+          "type": "number",
+          "description": "Replacement value for numeric future cells.",
+          "default": 10000000000.0
+        },
+        "tolerance": {
+          "type": "number",
+          "description": "Maximum absolute difference considered unchanged.",
+          "default": 1e-09
+        }
+      },
+      "required": [
+        "panel",
+        "factor_func",
+        "probe_index",
+        "perturb_from"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "Dictionary describing whether the historical factor output survived future perturbation.",
+      "properties": {
+        "passed": {
+          "type": "boolean",
+          "description": "True when the probed output is unchanged within tolerance."
+        },
+        "probe_index": {
+          "type": "integer",
+          "description": "Probed positional output index."
+        },
+        "perturb_from": {
+          "type": "integer",
+          "description": "Positional input index where perturbation began."
+        },
+        "baseline_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Baseline factor value, or null when NaN."
+        },
+        "perturbed_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Perturbed factor value, or null when NaN."
+        }
+      },
+      "required": [
+        "passed",
+        "probe_index",
+        "perturb_from",
+        "baseline_value",
+        "perturbed_value"
+      ]
+    }
+  }
+]
