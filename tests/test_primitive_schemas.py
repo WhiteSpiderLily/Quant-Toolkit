@@ -44,3 +44,30 @@ def test_schema_validation_reports_registry_drift() -> None:
     errors = validate_primitive_schemas([], [SIMPLE_RETURNS_SCHEMA])
 
     assert any("schema entry is not registered" in error for error in errors)
+
+
+def test_primitive_schemas_match_registry_and_signatures() -> None:
+    assert validate_primitive_schemas(REGISTRY, PRIMITIVE_SCHEMAS) == []
+    assert len(PRIMITIVE_SCHEMAS) == len(REGISTRY) == 14
+    assert [(schema["module"], schema["name"]) for schema in PRIMITIVE_SCHEMAS] == [
+        (entry.module, entry.name) for entry in REGISTRY
+    ]
+
+
+def test_primitive_schema_names_follow_registry_order() -> None:
+    assert [schema["name"] for schema in PRIMITIVE_SCHEMAS] == [
+        "simple_returns",
+        "forward_returns",
+        "cumulative_returns",
+        "drawdown_series",
+        "compute_ic_series",
+        "ic_summary",
+        "quantile_returns",
+        "detect_future_return_factor_name",
+        "lookahead_perturbation_check",
+        "turnover_cost",
+        "cost_sensitivity",
+        "diagnose_backtest",
+        "performance_summary",
+        "max_drawdown",
+    ]

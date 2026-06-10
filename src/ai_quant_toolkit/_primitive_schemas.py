@@ -164,4 +164,209 @@ def validate_primitive_schemas(registry: list, schemas: list[dict]) -> list[str]
     return errors
 
 
-PRIMITIVE_SCHEMAS: list[dict] = []
+SERIES = {"type": "object"}
+DATAFRAME = {"type": "object"}
+NUMBER = {"type": "number"}
+INTEGER = {"type": "integer"}
+STRING = {"type": "string"}
+BOOLEAN = {"type": "boolean"}
+NULLABLE_NUMBER = {"anyOf": [{"type": "number"}, {"type": "null"}]}
+NULLABLE_INTEGER = {"anyOf": [{"type": "integer"}, {"type": "null"}]}
+
+PRIMITIVE_SCHEMAS: list[dict] = [
+    _entry(
+        "ai_quant_toolkit.statistics.returns",
+        "simple_returns",
+        "Compute one-period simple returns from a price series.",
+        {"prices": _parameter(SERIES, "pandas.Series: prices indexed in observation order.")},
+        ["prices"],
+        {"type": "object", "description": "pandas.Series: simple returns with the input index; first value is 0.0."},
+    ),
+    _entry(
+        "ai_quant_toolkit.statistics.returns",
+        "forward_returns",
+        "Compute forward simple returns over a positive period count.",
+        {
+            "prices": _parameter(SERIES, "pandas.Series: prices indexed in observation order."),
+            "periods": _parameter(INTEGER, "Positive forward offset in rows.", default=1),
+        },
+        ["prices"],
+        {"type": "object", "description": "pandas.Series: forward returns with the input index and trailing periods set to NaN."},
+    ),
+    _entry(
+        "ai_quant_toolkit.statistics.returns",
+        "cumulative_returns",
+        "Compound a simple-return series into cumulative returns.",
+        {"returns": _parameter(SERIES, "pandas.Series: simple returns indexed in observation order.")},
+        ["returns"],
+        {"type": "object", "description": "pandas.Series: cumulative compounded returns with the input index."},
+    ),
+    _entry(
+        "ai_quant_toolkit.statistics.drawdown",
+        "drawdown_series",
+        "Compute drawdown from each running equity peak.",
+        {"equity": _parameter(SERIES, "pandas.Series: equity values indexed in observation order.")},
+        ["equity"],
+        {"type": "object", "description": "pandas.Series: drawdown values with the input index; values are non-positive when equity is positive."},
+    ),
+    _entry(
+        "ai_quant_toolkit.factors.ic",
+        "compute_ic_series",
+        "Compute per-date Spearman rank IC after aligning factor and forward-return panels.",
+        {
+            "factor": _parameter(DATAFRAME, "pandas.DataFrame: index=date, columns=symbol, values=factor observations."),
+            "returns": _parameter(DATAFRAME, "pandas.DataFrame: index=date, columns=symbol, values=forward returns; aligned by common dates and symbols."),
+            "min_valid": _parameter(INTEGER, "Minimum aligned non-null symbol count required for a date.", default=5),
+        },
+        ["factor", "returns"],
+        {"type": "object", "description": "pandas.Series: Spearman rank IC indexed by dates meeting min_valid; no-overlap or insufficient samples produce an empty Series."},
+    ),
+    _entry(
+        "ai_quant_toolkit.factors.ic",
+        "ic_summary",
+        "Summarize valid IC observations.",
+        {"ic": _parameter(SERIES, "pandas.Series: IC values indexed by observation date.")},
+        ["ic"],
+        _object_output(
+            "Dictionary containing IC summary metrics.",
+            {
+                "mean_ic": _parameter(NUMBER, "Arithmetic mean of valid IC values."),
+                "std_ic": _parameter(NUMBER, "Sample standard deviation of valid IC values."),
+                "ir": _parameter(NUMBER, "Mean IC divided by standard deviation; 0.0 when undefined."),
+                "positive_rate": _parameter(NUMBER, "Fraction of valid IC values greater than zero."),
+                "count": _parameter(NUMBER, "Number of valid IC observations."),
+            },
+        ),
+    ),
+    _entry(
+        "ai_quant_toolkit.factors.quantiles",
+        "quantile_returns",
+        "Compute date-by-quantile mean returns from aligned factor ranks.",
+        {
+            "factor": _parameter(DATAFRAME, "pandas.DataFrame: index=date, columns=symbol, values=factor observations."),
+            "returns": _parameter(DATAFRAME, "pandas.DataFrame: index=date, columns=symbol, values=returns aligned by common dates and symbols."),
+            "n_groups": _parameter(INTEGER, "Number of quantile groups; must be at least 2.", default=5),
+        },
+        ["factor", "returns"],
+        {"type": "object", "description": "pandas.DataFrame: index=date; columns are Group_1 through Group_N where N equals n_groups; dates with fewer than n_groups shared samples are omitted."},
+    ),
+    _entry(
+        "ai_quant_toolkit.factors.leakage",
+        "detect_future_return_factor_name",
+        "Detect factor names that indicate future-return leakage.",
+        {"name": _parameter(STRING, "Factor name to inspect case-insensitively.")},
+        ["name"],
+        {"type": "boolean", "description": "True when the name contains a future-looking token and the word return."},
+    ),
+    _entry(
+        "ai_quant_toolkit.factors.leakage",
+        "lookahead_perturbation_check",
+        "Perturb future panel rows and compare one historical factor output.",
+        {
+            "panel": _parameter(DATAFRAME, "pandas.DataFrame: ordered observations; numeric values at and after perturb_from are replaced in a copy."),
+            "factor_func": _parameter({"type": "object"}, "Callable[[pandas.DataFrame], pandas.Series]: deterministic factor calculation over the panel."),
+            "probe_index": _parameter(INTEGER, "Positional output index to compare before and after perturbation."),
+            "perturb_from": _parameter(INTEGER, "Positional input index where future perturbation begins."),
+            "perturb_value": _parameter(NUMBER, "Replacement value for numeric future cells.", default=1e10),
+            "tolerance": _parameter(NUMBER, "Maximum absolute difference considered unchanged.", default=1e-9),
+        },
+        ["panel", "factor_func", "probe_index", "perturb_from"],
+        _object_output(
+            "Dictionary describing whether the historical factor output survived future perturbation.",
+            {
+                "passed": _parameter(BOOLEAN, "True when the probed output is unchanged within tolerance."),
+                "probe_index": _parameter(INTEGER, "Probed positional output index."),
+                "perturb_from": _parameter(INTEGER, "Positional input index where perturbation began."),
+                "baseline_value": _parameter(NULLABLE_NUMBER, "Baseline factor value, or null when NaN."),
+                "perturbed_value": _parameter(NULLABLE_NUMBER, "Perturbed factor value, or null when NaN."),
+            },
+        ),
+    ),
+    _entry(
+        "ai_quant_toolkit.backtest.costs",
+        "turnover_cost",
+        "Compute trading cost from turnover, commission, and slippage rates.",
+        {
+            "turnover": _parameter(NUMBER, "Turnover multiplier in decimal units."),
+            "commission": _parameter(NUMBER, "Commission rate in decimal units per unit turnover."),
+            "slippage": _parameter(NUMBER, "Slippage rate in decimal units per unit turnover."),
+        },
+        ["turnover", "commission", "slippage"],
+        {"type": "number", "description": "Total cost in return units."},
+    ),
+    _entry(
+        "ai_quant_toolkit.backtest.costs",
+        "cost_sensitivity",
+        "Compute net return under multiple cost-rate assumptions.",
+        {
+            "gross_return": _parameter(NUMBER, "Gross annual return in decimal units."),
+            "annual_turnover": _parameter(NUMBER, "Annual turnover multiplier."),
+            "cost_rates": _parameter({"type": "array", "items": {"type": "number"}}, "Cost rates in decimal units per unit turnover."),
+        },
+        ["gross_return", "annual_turnover", "cost_rates"],
+        {
+            "type": "array",
+            "description": "One dictionary per input cost rate, preserving cost_rates order.",
+            "items": _object_output(
+                "Cost sensitivity row.",
+                {
+                    "cost_rate": _parameter(NUMBER, "Applied cost rate."),
+                    "annual_turnover": _parameter(NUMBER, "Input annual turnover."),
+                    "annual_cost": _parameter(NUMBER, "Annual turnover multiplied by cost rate."),
+                    "gross_return": _parameter(NUMBER, "Input gross return."),
+                    "net_return": _parameter(NUMBER, "Gross return minus annual cost."),
+                },
+            ),
+        },
+    ),
+    _entry(
+        "ai_quant_toolkit.backtest.diagnostics",
+        "diagnose_backtest",
+        "Flag common backtest fragility conditions.",
+        {
+            "total_return": _parameter(NUMBER, "Strategy total return in decimal units."),
+            "benchmark_return": _parameter(NULLABLE_NUMBER, "Benchmark total return in decimal units, or null when unavailable."),
+            "daily_turnover": _parameter(NULLABLE_NUMBER, "Daily turnover multiplier, or null when unavailable."),
+            "trade_count": _parameter(NULLABLE_INTEGER, "Executed trade count, or null when unavailable."),
+            "cost_assumption_present": _parameter(BOOLEAN, "Whether the backtest included an explicit trading-cost assumption."),
+        },
+        ["total_return", "benchmark_return", "daily_turnover", "trade_count", "cost_assumption_present"],
+        _object_output(
+            "Dictionary containing diagnostic flags and aggregate severity.",
+            {
+                "flags": _parameter({"type": "array", "items": {"type": "string"}}, "Ordered diagnostic flag names."),
+                "severity": _parameter(STRING, "One of low, medium, or high."),
+            },
+        ),
+    ),
+    _entry(
+        "ai_quant_toolkit.statistics.metrics",
+        "performance_summary",
+        "Compute return, drawdown, and risk-adjusted metrics from an equity curve.",
+        {
+            "equity": _parameter(SERIES, "pandas.Series: equity values indexed in observation order."),
+            "periods_per_year": _parameter(INTEGER, "Observation periods per year used for annualization.", default=252),
+        },
+        ["equity"],
+        _object_output(
+            "Dictionary containing performance summary metrics.",
+            {
+                "final_value": _parameter(NUMBER, "Final equity value."),
+                "total_return": _parameter(NUMBER, "Total equity return."),
+                "annual_return": _parameter(NUMBER, "Annualized return."),
+                "max_drawdown": _parameter(NUMBER, "Most negative drawdown."),
+                "sharpe": _parameter(NUMBER, "Annualized Sharpe ratio."),
+                "sortino": _parameter(NUMBER, "Annualized Sortino ratio."),
+                "calmar": _parameter(NUMBER, "Annual return divided by absolute maximum drawdown."),
+            },
+        ),
+    ),
+    _entry(
+        "ai_quant_toolkit.statistics.drawdown",
+        "max_drawdown",
+        "Return the most negative drawdown of an equity curve.",
+        {"equity": _parameter(SERIES, "pandas.Series: equity values indexed in observation order.")},
+        ["equity"],
+        {"type": "number", "description": "Most negative drawdown value, or 0.0 for empty input."},
+    ),
+]
