@@ -14,6 +14,7 @@
 src/ai_quant_toolkit/
 ├── _cli.py          # primitives list CLI adapter
 ├── _registry.py
+├── _primitive_schemas.py  # canonical MCP-style primitive schema SSOT
 ├── statistics/
 │   ├── returns.py      # simple/forward/cumulative returns
 │   ├── drawdown.py     # drawdown_series/max_drawdown
@@ -34,7 +35,7 @@ src/ai_quant_toolkit/
 | 绩效统计 | returns/drawdown/metrics 函数计算收益、回撤、Sharpe、Sortino、Calmar。 | pandas Series -> float/dict/Series。 | 同步向量化；空输入/零分母返回 0。 |
 | 因子评估 | IC、quantile returns、leakage check。 | factor/returns DataFrame、factor function callback。 | 同步批处理；样本不足跳过或返回空。 |
 | 回测诊断 | 成本和启发式 flag/severity。 | 数值参数 -> dict/list。 | 同步纯计算；高换手/缺成本等 flag 合成 severity。 |
-| Primitive 注册 | `REGISTRY` 手动列出公开 primitive；`annualized_return`、`sharpe_ratio`、`sortino_ratio` 是 `performance_summary` 内部 helper，不单独进入 registry。 | registry row -> `{module,name,description}`；`_cli.cmd_primitives` 输出 JSON/text。 | import/inspect 同步执行；tests 保证条目可 import/callable/docstring。 |
+| Primitive 注册 | `_registry.REGISTRY` 定义 14 个公开 primitive 身份；`_primitive_schemas.PRIMITIVE_SCHEMAS` 定义其 LLM-facing input/output 契约；`annualized_return`、`sharpe_ratio`、`sortino_ratio` 是 `performance_summary` 内部 helper，不单独进入 registry。 | registry row -> `{module,name,description}`；`_cli.cmd_primitives` 输出 JSON/text。 | `validate_primitive_schemas()` 检查 registry 身份、必填字段、描述、签名、必选参数和默认值而不包装运行时调用；`primitives list` 保持轻量 `{name,module,description}` 发现。 |
 
 ## 架构图
 
@@ -43,6 +44,8 @@ graph TD
   Registry["_registry.REGISTRY"] --> Stats["statistics primitives"]
   Registry --> Factors["factors primitives"]
   Registry --> Backtest["backtest primitives"]
+  Schemas["_primitive_schemas.PRIMITIVE_SCHEMAS"] --> Registry
+  Schemas --> Validate["validate_primitive_schemas()"]
   CLI["_cli.cmd_primitives"] --> Registry
   Stats --> Metrics["performance_summary"]
   Factors --> IC["compute_ic_series / ic_summary"]
@@ -60,7 +63,7 @@ graph TD
 
 - **主模型**: 数据驱动。
 - **执行形态**: 同步纯函数；无内部调度器。
-- **扩展机制**: `_registry.REGISTRY` 手动列出公开 primitive；无动态插件扫描；`statistics/__init__.py`、`factors/__init__.py`、`backtest/__init__.py` 不重导出函数。
+- **扩展机制**: `_registry.REGISTRY` 手动列出公开 primitive；`_primitive_schemas.PRIMITIVE_SCHEMAS` 定义 schema 契约；`validate_primitive_schemas()` 校验一致性；无动态插件扫描；`statistics/__init__.py`、`factors/__init__.py`、`backtest/__init__.py` 不重导出函数。
 - **状态承载**: 函数参数、pandas 中间对象、返回 dict/list/Series/DataFrame。
 - **协议输出**: Python 内存对象；`primitives list` 输出 14 条 docstring JSON/text。
 - **非主模型**: 不是策略引擎、交易执行器或工作流 orchestrator。
@@ -97,7 +100,8 @@ graph TD
 | leakage perturbation panel | 泄露检测输入与修改副本。 | 观察未来数据扰动是否影响过去输出。 | baseline/corrupted DataFrame。 | result dict。 | 函数内 copy 后丢弃。 |
 | backtest diagnosis dict | 回测风险 flag 输出。 | 标记高换手、缺成本、交易数不足、跑输 benchmark。 | dict。 | caller 内存/报告。 | 每次调用重建。 |
 | `REGISTRY` | primitive 公开目录。 | CLI 和 agent 可发现计算函数。 | 14 个 `PrimitiveEntry`。 | stdout rows。 | import 时创建，人工维护。 |
-| `cmd_primitives` | registry 到 CLI 输出的适配函数。 | 让 agent 通过 `python -m ai_quant_toolkit primitives list --json` 发现公开函数。 | argparse handler。 | stdout JSON/text。 | 每次 CLI 调用同步 import registry 条目。 |
+| `PRIMITIVE_SCHEMAS` | primitive LLM-facing schema 定义。 | 为每个 primitive 定义 input/output 契约、必填参数和默认值。 | 14 个 schema dict。 | `validate_primitive_schemas()` 校验；构建脚本生成 `assets/primitives.json`。 | Python 包 SSOT；构建脚本从 schema 生成垂直资产。 |
+| `cmd_primitives` | registry 到 CLI 输出的适配函数。 | 让 agent 通过 `python -m ai_quant_toolkit primitives list` 做轻量发现。 | argparse handler。 | stdout JSON/text。 | 每次 CLI 调用同步 import registry 条目。 |
 
 ## 状态迁移与协作触发点
 
@@ -130,6 +134,7 @@ stateDiagram-v2
 | `factors` | Python function call | Series/DataFrame/dict | pandas | factor/returns panels、callback。 |
 | `backtest` | Python function call | float/list/dict | 无 | numeric assumptions。 |
 | `_registry` | CLI/Python call | row dicts | importlib/inspect | module/name/docstring。 |
+| `_primitive_schemas` | Python call | schema dicts | `validate_primitive_schemas()` | primitive identity/input/output 契约。 |
 | `_cli.cmd_primitives` | `python -m ai_quant_toolkit primitives list [--json]` | stdout text/JSON | argparse | registry rows。 |
 
 ## 资源调度
