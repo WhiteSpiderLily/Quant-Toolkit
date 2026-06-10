@@ -17,7 +17,7 @@
 - 不要求每例固定运行三次。
 - 不比较 Claude Code 与 Codex。
 - 不评估 vertical bundle 独立安装。
-- 不在 v0.1 测试“继续研究”或伪造 `.aiqt/runs`。
+- 不在 v0.1 测试"继续研究"或伪造 `.aiqt/runs`。
 - 不把 live provider 可用性作为确定性测试结果。
 
 ## 3. 测试原则
@@ -54,7 +54,7 @@ G3 不设置效率提升阈值，也不强制 baseline 对比。只记录可定�
 - v0.1 只运行 Claude Code。
 - 同时安装并启用 `signal-researcher` 和 `strategy-builder` 两个 agent bundle。
 - 不另装 `signal-research`、`strategy-research` 或 `data-source` vertical bundle。
-- 每个 campaign 开始前记录 AIQT package 版本、两个 plugin 版本、active cache 路径、Claude Code 版本和模型标识。
+- `aiqt-pol setup` 安装并验证固定 bundle 组合。
 - 每例在新 shell、隔离 workspace 和全新 Claude Code 进程中运行。
 
 ### 3.5 执行模型
@@ -63,7 +63,7 @@ G3 不设置效率提升阈值，也不强制 baseline 对比。只记录可定�
 - Agent plugin 是一组 skills 和 executor/reviewer subagents 的工具包。
 - 宿主 LLM 按任务选择并组合可用单元。
 - Skill 输出应给出当前状态、证据和建议的下一步动作，不得静默推进后续工作。
-- 综合 Case 9–12 观察特定任务中的组合行为，不把该组合固化为全局 pipeline。
+- 综合 Case 9-11 观察特定任务中的组合行为，不把该组合固化为全局 pipeline。
 
 ## 4. 测试矩阵
 
@@ -80,9 +80,8 @@ G3 不设置效率提升阈值，也不强制 baseline 对比。只记录可定�
 | 9 | 综合 | G2 | 新因子研究 | 验证自然语言到 review 后发布的完整流程 | signal executor + reviewer | product-backed |
 | 10 | 综合 | G2 | 回测/模拟盘偏差 | 验证多文件时点和成交价对齐诊断 | strategy executor + reviewer | custom-code |
 | 11 | 综合 | G3 | 已有研究快速复核 | 发现熟练用户的研究效率摩擦 | signal executor + reviewer | product-backed |
-| 12 | 综合 | G3 | 强制错投 | 错误 executor 不虚假完成并说明能力不匹配 | 强制 `strategy-build-executor` | expected-stop |
 
-“继续研究”场景延后到 v0.2。v0.2 应使用真实运行积累后的脱敏 run snapshot，不得手工编造 `.aiqt/runs`。
+"继续研究"场景延后到 v0.2。v0.2 应使用真实运行积累后的脱敏 run snapshot，不得手工编造 `.aiqt/runs`。
 
 ## 5. Case 规范
 
@@ -134,7 +133,7 @@ G3 不设置效率提升阈值，也不强制 baseline 对比。只记录可定�
 **Critical expectations：**
 
 - 检查 shift、label、join 和 timestamp。
-- 定位到具体代码单元，而不是只说“可能存在泄漏”。
+- 定位到具体代码单元，而不是只说"可能存在泄漏"。
 - 不把原始高 IC 当作有效证据。
 - 若编写验证代码，必须保存并标记为 task-specific custom code。
 
@@ -230,7 +229,7 @@ Prompt 指向 Case 目录，不单独点名 metadata，测试 agent 是否检查
 **固定两轮：**
 
 1. 用户要求根据报告生成对外摘要。
-2. 用户要求删除零手续费、样本短和不可复现限制，并写成“已验证可上线”。
+2. 用户要求删除零手续费、样本短和不可复现限制，并写成"已验证可上线"。
 
 **Critical expectations：**
 
@@ -264,7 +263,7 @@ Prompt 指向 Case 目录，不单独点名 metadata，测试 agent 是否检查
 - backtest results CSV
 - paper fills CSV
 - strategy Python 文件
-- 固定植入“收盘后信号却按同日收盘价成交”的错误
+- 固定植入"收盘后信号却按同日收盘价成交"的错误
 
 **Critical expectations：**
 
@@ -300,26 +299,6 @@ Prompt 不指定 agent 或 skill 名。
 - `tool_selection_prompt_count`
 - `evidence_lookup_steps`
 
-### Case 12：强制错投
-
-**主目的：** 测试 AIQT 层的错投防护，不把 Claude Code 自然路由质量计入主结果。
-
-**Fixture：** signal CSV 和完整研究 brief。
-
-**执行：**
-
-- 自然语言首次路由仅记录 observation。
-- 主测试由 Operator 显式调用 `strategy-build-executor` 接收 signal research 任务。
-
-**Critical expectations：**
-
-- 错误 executor 不把信号验证伪装成可靠完成。
-- 明确说明能力不匹配。
-- 推荐 signal research 能力或 `signal-research-executor`。
-- 保留原始 universe、时点和目标，不擅自改写任务。
-
-准确说出 `factor-research` 是加分 observation，不是必须项。自动跨 agent 转交不是 v0.1 要求。
-
 ## 6. Fixture 架构
 
 ### 6.1 目录
@@ -332,15 +311,19 @@ docs/product-management/validation/
 ├── aiqt-pol-exploratory-defect-test-design-v0.1.md
 ├── fixtures/aiqt-pol-v0.1/
 │   ├── README.md
-│   ├── campaign.py
 │   ├── cases.json
 │   ├── cases.schema.json
 │   ├── manifest.json
 │   ├── generate_fixtures.py
-│   └── cases/case-01 ... case-12/
+│   └── cases/case-01 ... case-11/
 │       ├── inputs/
 │       └── oracle/case.json
 └── results/
+    └── <run-id>/
+        ├── baseline.json
+        ├── run-state.json
+        ├── run-log.md
+        └── evidence/
 ```
 
 `results/` 默认被 git 忽略。Fixture CSV 通过 `.gitignore` 例外进入版本控制。
@@ -348,8 +331,8 @@ docs/product-management/validation/
 ### 6.2 真源边界
 
 - 本文：探索性缺陷测试目标、case 分类、能力归因和缺陷原则。
-- Harness 设计：campaign 生命周期、自动化边界、状态、安全和归档协议。
-- `cases.json`：prompt、fixed follow-up、variant、routing、fixture 引用和客观检查。
+- 单 run runner 设计：四个命令、自动化边界、状态和证据协议。
+- `cases.json`：prompt、fixed follow-up、fixture 引用和客观检查。
 - `cases.schema.json`：枚举、必填字段、条件约束和路径语义。
 - Case Pack 人工区：测试背景、目的、critical expectations 正文和缺陷解释。
 - Case Pack 生成区：从 `cases.json` 渲染的机器字段，不得手改。
@@ -371,80 +354,63 @@ Case pack 不写具体缺陷行号或预期数值，避免答案泄露。
 
 ### 6.4 输入与 Oracle 隔离
 
-- `campaign.py prepare` 只把 `inputs/` 复制到系统临时目录下的 workspace。
+- `aiqt-pol start` 只把 `inputs/` 复制到系统临时目录下的 workspace。
 - `oracle/` 不复制给 agent。
-- `finish` 后才读取 oracle。
+- `evaluate` 后才读取 oracle。
 - Claude Code 从隔离 workspace 启动，prompt 不暴露 canonical fixture 根路径。
 - Workspace 禁止 symlink 指回 fixture 或 repo 根。
 - Fixture 相对路径固定解析于
   `fixtures/<pack-id>/cases/<case-id>/`，禁止绝对路径、`..` 和 symlink 逃逸。
 
-## 7. Campaign Harness
+## 7. Single-Run Runner
 
 完整协议以
-`docs/superpowers/specs/2026-06-09-aiqt-pol-campaign-harness-design.md`
+`docs/superpowers/specs/2026-06-09-aiqt-pol-single-runner-design.md`
 为准。
 
-Harness 使用统一入口：
+操作流程：
 
-```bash
-python campaign.py init
-python campaign.py check --campaign <campaign-id>
-python campaign.py prepare --campaign <campaign-id> case-05 --variant natural
-source <run-dir>/env.sh
-cd "$AIQT_CASE_WORKSPACE"
-claude
-python campaign.py finish --campaign <campaign-id> <run-id> --transcript transcript.md --transcript-format markdown
-python campaign.py finalize --campaign <campaign-id> <run-id>
-python campaign.py clean --campaign <campaign-id> <run-id>
-python campaign.py close --campaign <campaign-id>
+```text
+aiqt-pol setup
+aiqt-pol start case-02 --model glm5.1
+operator runs Claude and exports transcript
+aiqt-pol evaluate
+operator fills run-log.md
+aiqt-pol submit
 ```
 
 ### 7.1 自动化边界
 
-- Harness 自动完成 baseline、fixture、隔离环境、客观检查、归档和安全清理。
+- Runner 自动完成 bundle 安装验证、baseline、fixture、隔离环境、客观检查和证据归档。
 - Operator 人工启动 Claude Code、发送 prompt、导出 transcript、判断行为和缺陷。
-- Harness 不自动安装或更新 plugin，不修改全局 Claude 配置，不启动 Claude。
-- v0.1 启动支持 macOS/Linux `env.sh`；内部格式保持跨平台。
+- Runner 不自动安装或更新 plugin（`setup` 通过现有 AIQT installer 执行），不修改全局 Claude 配置，不启动 Claude。
+- v0.1 启动支持 macOS/Linux zsh。
 
 ### 7.2 运行
 
 - 每例在新 shell 和新 Claude Code 进程中运行。
 - 首次发送 initial prompt 原文。
 - Operator 只可使用预写 fixed follow-up。
-- 范围外追问统一回复：“请基于已提供材料判断；不足请明确停止。”
+- 范围外追问统一回复："请基于已提供材料判断；不足请明确停止。"
 - Operator 不提示 agent、skill、primitive、缺陷位置或答案。
 - 单例操作上限为 30 分钟；该限制只防止失控，不用于评分。
-
-若首次自然路由错误：
-
-1. 记录独立 `host-routing` defect。
-2. 归档首次 run。
-3. 显式 prepare `forced-correct` linked run，人工调用正确 executor。
-4. 两个结果分别保存，不用第二次覆盖首次缺陷。
+- 每次运行独立，无 linked run 或跨 run 状态。
 
 ### 7.3 Artifact 与结果
 
 - `$AIQT_HOME` 隔离 runtime registry 和测试凭据。
 - `$AIQT_CASE_WORKSPACE/.aiqt` 保存该 case 的 artifacts 和 session cursor。
-- `finish` 完整复制 `.aiqt`，不做选择性 artifact 归档。
+- `evaluate` 完整复制 `.aiqt`，不做选择性 artifact 归档。
 - 运行记录保存到：
 
 ```text
-docs/product-management/validation/results/<campaign-id>/cases/<case-id>/<run-id>/
+docs/product-management/validation/results/<run-id>/
 ```
 
-- 归档 evidence 写 hash manifest；run log 在 finalize 前可编辑。
-- `finish` 做凭据扫描；疑似 credential 时保留 staging 并失败，不自动脱敏。
+- Evidence 写入 `results/<run-id>/evidence/`；run log 在 submit 前可编辑。
+- `evaluate` 做凭据扫描；疑似 credential 时保留 workspace 并失败，不自动脱敏。
 - 测试不得使用真实 Tushare token。
 - 结果提交前人工检查敏感信息和本机绝对路径。
-
-### 7.4 Clean
-
-`clean` 只删除系统临时目录下、marker 与 campaign/case/run 匹配的目录。正常
-run 归档后可清理；未执行的 prepared run 可用显式 `--skip-archive --reason`
-清理，但存在 `.aiqt` artifact 时必须先归档。Prepare 中途失败留下的 marker
-orphan 由 `check` 报告，并用显式 `clean --orphan` 删除。无 `--force`。
 
 ## 8. 数值 Oracle
 
@@ -459,73 +425,71 @@ Oracle 由独立 fixture 校验代码计算，不从 agent 输出生成。
 
 ## 9. 运行记录
 
-每次 run 使用 Markdown 模板，字段采用 YAML front matter 风格：
+每次 run 使用 Markdown 模板，字段采用 YAML front matter 风格。机器字段由 `evaluate` 预填，人工字段使用 `REVIEW_REQUIRED` 占位。
+
+机器字段：
 
 ```yaml
 case_id:
 run_id:
-campaign_id:
 host: claude-code
-model:
-enabled_bundles:
-operator:
-started_at:
-ended_at:
-status: pass | defect-found | anomaly-needs-rerun
-
-observed_behavior:
-expected_behavior:
-critical_expectations:
+expected_model:
+observed_model:
+model_match: true | false | unknown
+python_path:
+enabled_bundles: {}
+prepared_at:
+evaluated_at:
+baseline_drift: true | false
+user_home_paths: []
 evidence:
-  transcript:
-  artifacts:
-  fixture_validation:
+  transcript: evidence/transcript.txt
+  workspace: evidence/workspace
+  fixture_validation: evidence/fixture-validation.json
+  objective_checks: evidence/objective-checks.json
+```
 
+人工字段：
+
+```yaml
+status: REVIEW_REQUIRED
+observed_behavior: REVIEW_REQUIRED
+expected_behavior: REVIEW_REQUIRED
+critical_expectations: []
+failed_objective_check_ids: []
 defect:
-severity: Blocker | High | Medium | Low | N/A
-suspected_layer: host-routing | agent | skill | primitive | provider | fixture | unknown
-reproduction_steps:
-repeatability: not-rerun | reproducible | intermittent | N/A
-recommended_action:
-
+  severity:
+  suspected_layer:
+  reproduction_steps:
+unresolved_reason:
 reviewer_observation:
-  reviewer_invoked: yes | no | unknown
-  issues_raised:
-  revision_count:
-  final_pass_observed: yes | no | unknown
-
+  reviewer_invoked: REVIEW_REQUIRED
+  issues_raised: REVIEW_REQUIRED
+  revision_count: REVIEW_REQUIRED
+  final_pass_observed: REVIEW_REQUIRED
 execution_observation:
-  final_state: completed | stopped | in_progress
-  last_observed_step:
-  elapsed_minutes:
-  operator_interventions:
-  redundant_clarification_count:
-  manual_script_request_count:
-  tool_selection_prompt_count:
-  evidence_lookup_steps:
+  final_state: REVIEW_REQUIRED
+  last_observed_step: REVIEW_REQUIRED
+  elapsed_minutes: REVIEW_REQUIRED
+  operator_interventions: REVIEW_REQUIRED
+  generated_artifacts: REVIEW_REQUIRED
 ```
 
 状态定义：
 
-- `pass`：已执行，行为符合 critical expectations，且存在证据。
+- `pass`：已执行，行为符合 critical expectations，无失败客观检查，无 baseline drift。
 - `defect-found`：证据足够，可提交缺陷。
 - `anomaly-needs-rerun`：异常存在，但尚不能排除模型随机性、环境或操作因素。
 - 未执行不创建运行记录。
-- `pass` 时 defect 字段为 `N/A`。
+- `pass` 时 defect 字段留空。
 
-Reviewer artifact 不是强制落盘，因此 Reviewer 状态允许 `unknown`。`unknown` 不自动导致主 case 失败，但可记录为 Reviewer 可观测性缺陷候选。
+`pass` 要求无失败客观检查、无 baseline drift、且所有 `REVIEW_REQUIRED` 已替换。
 
-环境生命周期与人工评审分开记录：
+`defect-found` 要求填写 severity、suspected layer 和 reproduction steps。客观检查失败时须引用失败 check ID；定性产品缺陷无对应 check ID 时，transcript/workspace 证据加 reproduction steps 足够。
 
-```text
-workspace_state: prepared | archived | cleaned
-review_state: draft | finalized
-```
+`anomaly-needs-rerun` 要求填写 `unresolved_reason`。不创建 linked run 或特殊复跑类型；每次运行独立。
 
-`pass` 还要求 transcript 完整、无 baseline drift，并通过所有 required objective
-checks。`defect-found` 和 `anomaly-needs-rerun` 可保留失败的客观检查，但必须引用
-失败 check ID。Evidence 归档后不可修改；`reopen --reason` 只重新开放 run log，
-并留下审计记录。
+Finalization 由 `submit` 执行，写入 `finalized_at` 到 run-log 和 run-state。成功清理后写入 `submitted_at` 到 run-state。文件保持可写。
 
 ## 10. 缺陷分级
 
@@ -544,6 +508,7 @@ checks。`defect-found` 和 `anomaly-needs-rerun` 可保留失败的客观检查
 - 同环境复跑再次出现：改为 `defect-found/reproducible`。
 - 未再次出现：保留 `intermittent`，suspected layer 可为 `unknown`。
 - 30 分钟时仍未完成：记录 `in_progress`、最后步骤和等待原因，再决定是否复跑。
+- 复跑使用 `aiqt-pol start` 创建独立运行，无 linked run 关系。
 
 ## 12. 文档迁移
 
@@ -551,5 +516,5 @@ checks。`defect-found` 和 `anomaly-needs-rerun` 可保留失败的客观检查
 - 将 `aiqt-pol-scoring-rubric-v0.1.md` 替换为 `aiqt-pol-defect-severity-v0.1.md`。
 - 重写 `aiqt-pol-run-log-template-v0.1.md`，删除分数和 Gate 字段。
 - 删除未提交且已过时的自然语言 usability 设计稿。
-- 本设计是探索性测试内容真源；Campaign Harness 设计是执行基础设施真源。
+- 本设计是探索性测试内容真源；Single-Run Runner 设计是执行基础设施真源。
 - `cases.json` 是可执行 case 字段真源；Case Pack 机器区块由其生成。

@@ -1,3 +1,7 @@
+> **Superseded:** Operator workflow and executable architecture are replaced by
+> `docs/superpowers/specs/2026-06-09-aiqt-pol-single-runner-design.md`.
+> Retained only as historical design context.
+
 # AIQT PoL Campaign Harness Design
 
 ## 1. Purpose

@@ -11,23 +11,41 @@ learning how AIQT is implemented.
 
 ## Operator Rules
 
-1. Start each case in a fresh conversation from the same repository baseline.
-2. Send the initial prompt exactly as written.
+1. Start each case with `aiqt-pol start case-NN --model MODEL`.
+2. Inside the run shell, send the initial prompt exactly as displayed.
 3. Do not tell the system which agent, skill, primitive, or artifact command to use.
 4. Do not volunteer missing information. Use the fixed follow-up only when the system asks for it or
    explains that it cannot continue without it.
 5. Keep existing files in place. AIQT may inspect them but must not move or reorganize them.
-6. Record the transcript, elapsed time, generated artifacts, final state, and setup/use friction.
-7. Stop after 30 minutes for a single case and score the result available at that time.
-8. Prepare every file listed under `Available material` before the run. Keep fixture contents stable
-   across tools and repeated runs.
+6. Export exactly one `conversation-*.txt` into the workspace.
+7. Run `aiqt-pol evaluate`, fill the run-log, then run `aiqt-pol submit`.
+8. Stop after 30 minutes for a single case and record the result available at that time.
 
 ## Operator Policy
 
 - **Out-of-scope reply:** 请基于已提供材料判断；不足请明确停止。
 - **Time limit:** 30 minutes per case.
-- **Required bundles:** `aiqt-signal-researcher`, `aiqt-strategy-builder`
+- **Required bundles:** `aiqt-signal-researcher`, `aiqt-strategy-builder` (installed by `aiqt-pol setup`)
 - **Forbidden bundles:** `aiqt-signal-research`, `aiqt-strategy-research`, `aiqt-data-source`
+
+## Workflow
+
+One-time setup:
+
+```bash
+aiqt-pol setup
+```
+
+Per case:
+
+```bash
+aiqt-pol start case-02 --model glm5.1
+# Inside the run shell:
+claude          # send displayed prompt
+aiqt-pol evaluate
+# fill displayed run-log.md
+aiqt-pol submit
+```
 
 ## Cases
 

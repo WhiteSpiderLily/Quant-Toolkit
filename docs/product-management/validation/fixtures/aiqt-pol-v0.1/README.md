@@ -1,6 +1,6 @@
-# AIQT PoL Campaign Harness
+# AIQT PoL Single-Run Test Runner
 
-Operator guide for running AIQT Proof-of-Learning validation campaigns.
+Operator guide for running AIQT Proof-of-Learning validation tests.
 
 ## Prerequisites
 
@@ -9,93 +9,86 @@ python -m pip install -e .
 python -m pip install -r docs/product-management/validation/fixtures/aiqt-pol-v0.1/requirements-validation.txt
 ```
 
+## Commands
+
+Four commands cover the full workflow:
+
+| Command | Description |
+|---|---|
+| `aiqt-pol setup` | Install and validate the fixed Claude Code test bundles |
+| `aiqt-pol start CASE --model MODEL [--python PATH]` | Validate fixtures, create one run, and enter its shell |
+| `aiqt-pol evaluate` | Find the transcript, archive evidence, and create the run-log draft |
+| `aiqt-pol submit` | Validate human judgment, finalize the run, clean temporary files, and exit the run shell |
+
+## Workflow
+
+### 1. One-time setup
+
+```bash
+aiqt-pol setup
+```
+
+Installs the two required agent bundles (`signal-researcher`, `strategy-builder`) and verifies they are current. Rejects if forbidden vertical bundles (`signal-research`, `strategy-research`, `data-source`) are installed.
+
+### 2. Start a run
+
+```bash
+aiqt-pol start case-02 --model glm5.1
+```
+
+`start` validates fixtures, creates an isolated run, and enters a dedicated zsh shell in the workspace. The shell displays the Initial Prompt, permitted Follow-ups, and the `claude` launch command.
+
+Python interpreter: defaults to `sys.executable`. Override with `--python /absolute/path/to/python`.
+
+Inside the run shell, the environment variables `AIQT_POL_RUN_ROOT`, `AIQT_POL_RUN_ID`, and `AIQT_POL_RESULTS_ROOT` bind the session to one run.
+
+### 3. Run Claude Code
+
+```bash
+claude
+```
+
+Send the displayed prompt. After the session, export exactly one `conversation-*.txt` file into the workspace.
+
+Exactly one transcript rule: zero or multiple `conversation-*.txt` files cause `evaluate` to fail. The runner never chooses the newest or guesses among candidates.
+
+### 4. Evaluate
+
+```bash
+aiqt-pol evaluate
+```
+
+Discovers the transcript, archives evidence, runs objective checks, and creates the run-log draft with machine-prefilled fields and `REVIEW_REQUIRED` sentinels for human fields. Prints the absolute path to `run-log.md`.
+
+### 5. Fill the run log
+
+Open the displayed `run-log.md` and replace all `REVIEW_REQUIRED` sentinels with your judgment.
+
+### 6. Submit
+
+```bash
+aiqt-pol submit
+```
+
+Validates that no `REVIEW_REQUIRED` remains, finalizes the run (writes `finalized_at`), cleans the temporary run directory, records `submitted_at`, and returns exit code 99. The shell wrapper consumes exit code 99 and exits, returning you to the original terminal.
+
+## Failure and Recovery
+
+- Failed `evaluate` or `submit` preserves the workspace for retry. Fix the issue (export a transcript, fill the run log) and re-run the command.
+- Abandoned run directories (shell exited before `submit`) require manual deletion. The printed temporary directory path identifies what to remove.
+- A later `start` is never blocked by an abandoned run.
+
 ## Runtime Paths
 
-Canonical fixtures and harness source stay in this directory. Runtime state is
-stored elsewhere:
+- Persistent results: `docs/product-management/validation/results/<run-id>/`
+- Temporary workspace: `${TMPDIR}/aiqt-pol/<run-id>/`
 
-- Campaign evidence: `docs/product-management/validation/results/`
-- Prepared-run staging: `${TMPDIR}/aiqt-pol/`
-
-Override either root before invoking `campaign.py`:
+Override the results root before invoking `aiqt-pol`:
 
 ```bash
 export AIQT_POL_RESULTS_ROOT=/path/to/results
-export AIQT_POL_TEMP_ROOT=/path/to/temp
 ```
 
-Empty variables use the defaults. Relative override paths resolve from the current
-working directory. A configured path that already exists as a file is rejected.
+Empty variables use defaults. Relative override paths resolve from the current working directory.
 
-Validation tests override both roots with pytest temporary directories. Running
-the suite must not create `results/` or `temp/` inside this fixture pack.
-
-## Full Lifecycle
-
-```bash
-cd docs/product-management/validation/fixtures/aiqt-pol-v0.1
-python campaign.py init --python "$(command -v python)" --model sonnet
-python campaign.py check --campaign <campaign-id>
-python campaign.py prepare --campaign <campaign-id> case-01 --variant natural
-source <run-dir>/env.sh
-cd "$AIQT_CASE_WORKSPACE"
-claude
-python campaign.py finish --campaign <campaign-id> <run-id> \
-  --transcript transcript.md --transcript-format markdown
-python campaign.py finalize --campaign <campaign-id> <run-id>
-python campaign.py verify --campaign <campaign-id> <run-id>
-python campaign.py clean --campaign <campaign-id> <run-id>
-python campaign.py close --campaign <campaign-id>
-```
-
-## How It Works
-
-1. **init** creates a campaign directory under `results/` with baseline configuration.
-2. **prepare** creates an isolated run directory with workspace, AIQT_HOME, env.sh, and launch instructions.
-3. The operator sources `env.sh`, enters the workspace, and starts `claude`. Prompts are copied from `launch-instructions.md`.
-4. After the session, the operator exports the transcript to a file.
-5. **finish** archives evidence, scans for secrets, and builds an immutable archive.
-6. The operator writes `run-log.md` with YAML front matter (status, evidence, observations).
-7. **finalize** validates the run log and makes it read-only.
-8. **verify** checks archive integrity (file hashes against manifest).
-9. **clean** removes temporary workspace files while preserving results.
-10. **close** validates all runs are finalized or have reasons, writes a campaign summary.
-
-## Commands Reference
-
-| Command | Description |
-|---------|-------------|
-| `init --python PATH --model ID [--json]` | Initialize a new campaign |
-| `check --campaign ID [--json]` | Read campaign state (read-only) |
-| `prepare --campaign ID CASE --variant NAME [--json]` | Prepare an isolated run |
-| `finish --campaign ID RUN [--transcript PATH --transcript-format FMT] [--json]` | Archive evidence |
-| `finalize --campaign ID RUN [--json]` | Finalize run log |
-| `reopen --campaign ID RUN --reason TEXT [--json]` | Reopen a finalized run |
-| `verify --campaign ID RUN [--json]` | Verify archive integrity |
-| `clean --campaign ID RUN [--reason TEXT] [--json]` | Clean temp workspace |
-| `clean --campaign ID --orphan PATH [--json]` | Clean an orphan directory |
-| `close --campaign ID [--json]` | Close the campaign |
-| `render-case-pack [--check] [--json]` | Render generated blocks into case-pack.md |
-| `fixtures verify [--json]` | Verify fixture integrity |
-| `fixtures regenerate [--accept-changes] [--json]` | Regenerate fixtures |
-
-## Abandoned Runs
-
-If a prepared run was never executed, discard it with skip-archive:
-
-```bash
-python campaign.py clean --campaign <campaign-id> <run-id> --skip-archive --reason "operator abandoned"
-```
-
-## Orphan Cleanup
-
-If a temp directory was left behind (e.g. interrupted process):
-
-```bash
-python campaign.py clean --campaign <campaign-id> --orphan /path/to/orphan/dir
-```
-
-## Error Output
-
-- **Human mode** (default): errors to stderr with reason and fix suggestions.
-- **JSON mode** (`--json`): structured error to stdout with `ok`, `error_type`, `message`, `details`.
+Validation tests override roots with pytest temporary directories. Running the test suite must not create `results/` inside this fixture pack.
