@@ -27,7 +27,9 @@
 `diagnose_backtest` currently annotates `benchmark_return`, `daily_turnover`, and `trade_count` as
 nullable but does not assign `= None`. They remain required parameters. Their schemas use
 `anyOf` with `null`, omit `default`, and include them in `required`. Do not change the primitive
-signature as part of this work.
+signature as part of this work. Define them with `_parameter(NULLABLE_NUMBER, "...")` or
+`_parameter(NULLABLE_INTEGER, "...")` without a `default=` keyword, so no JSON `"default"` key is
+emitted.
 
 ### Task 1: Add Canonical Schema Validation
 
@@ -765,16 +767,73 @@ def seed_primitive_package(repo: Path, *, description: str = "fixture primitive"
         "def validate_primitive_schemas(registry, schemas):\n"
         "    return []\n",
     )
+```
+
+Do not use an autouse fixture. Add `seed_primitive_package(tmp_path)` explicitly near the start of
+every existing and new test that calls `run_build()`. The new builder validates Python schema SSOT
+even when a skill has no primitive declaration, so all temporary repositories need an importable
+registry and schema module. Explicit calls keep each test's filesystem setup visible.
+
+Remove each existing direct write of `src/ai_quant_toolkit/__init__.py`; the helper owns the complete
+temporary Python package setup.
+
+Insert the explicit seed call in these existing tests:
+
+```python
+def test_build_bundles_syncs_agent_skills_and_package_resources(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
 
 
-@pytest.fixture(autouse=True)
-def seed_test_package(tmp_path: Path) -> None:
+def test_build_bundles_writes_vertical_bundle_without_agents_or_commands(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_fails_for_conflicting_vertical_skill_sources(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_honors_skills_txt_and_copies_assets(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_fails_for_missing_skills_txt_entry(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_fails_for_duplicate_skill_names_with_different_content(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_allows_reviewer_agent_without_manifest(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_fails_when_vertical_skill_declares_agent_protocol(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_slug(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_display_name(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_fails_when_vertical_skill_calls_another_skill(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_fails_when_vertical_skill_links_another_skill_file(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+
+
+def test_build_bundles_fails_when_vertical_skill_declares_skill_dependency_heading(tmp_path: Path) -> None:
     seed_primitive_package(tmp_path)
 ```
 
-Import `pytest` at the top. The autouse fixture gives every existing `tmp_path` build test a valid
-primitive package. Existing explicit writes of `src/ai_quant_toolkit/__init__.py` may be removed;
-keeping them temporarily is harmless because they write the same version.
+These snippets show only the function header and first setup line; keep each test's existing body
+immediately after the seed call.
 
 - [ ] **Step 2: Run existing build tests and verify current builder ignores schema fixtures**
 
@@ -813,6 +872,7 @@ def test_build_generates_primitive_assets_before_copying(tmp_path: Path) -> None
 
 
 def test_build_rejects_legacy_primitive_declaration_before_mutation(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
     skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
     write(skill / "SKILL.md", "Primitives: `ai_quant_toolkit.fixture`\n")
     write(skill / "assets/primitives.json", '[{"stale": true}]\n')
@@ -848,6 +908,7 @@ def test_build_rejects_invalid_primitive_module_sections(
     body: str,
     message: str,
 ) -> None:
+    seed_primitive_package(tmp_path)
     skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
     write(skill / "SKILL.md", body)
     write(skill / "assets/primitives.json", '[{"stale": true}]\n')
@@ -863,6 +924,7 @@ Add a build-level schema failure test:
 
 ```python
 def test_build_rejects_schema_drift_before_asset_mutation(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
     skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
     write(skill / "SKILL.md", "## Primitive modules\n\n`ai_quant_toolkit.fixture`\n")
     write(skill / "assets/primitives.json", '[{"stale": true}]\n')
@@ -915,29 +977,6 @@ class PrimitiveCatalog:
 Add these functions before `build_vertical_index()`:
 
 ```python
-def discover_skill_dirs(root: Path) -> list[Path]:
-    return [
-        path
-        for path in sorted((root / "plugins" / "vertical-plugins").glob("*/skills/*"))
-        if path.is_dir()
-    ]
-
-
-def validate_skill_tree_paths(skill_dirs: list[Path]) -> None:
-    names: dict[str, list[Path]] = {}
-    for skill_dir in skill_dirs:
-        names.setdefault(skill_dir.name, []).append(skill_dir)
-        for path in sorted(skill_dir.rglob("*")):
-            if path.is_symlink():
-                fail(f"symlink not allowed in skill directory: {path}")
-            if not path.is_dir() and not path.is_file():
-                fail(f"unsupported path in skill directory: {path}")
-    conflicts = {name: paths for name, paths in names.items() if len(paths) > 1}
-    if conflicts:
-        name, paths = sorted(conflicts.items())[0]
-        fail(f"conflicting vertical skill '{name}': {', '.join(str(path) for path in paths)}")
-
-
 def load_primitive_catalog(root: Path) -> PrimitiveCatalog:
     source_root = str(root / "src")
     sys.path.insert(0, source_root)
@@ -979,18 +1018,21 @@ def parse_primitive_modules(skill_file: Path) -> tuple[str, ...] | None:
     return tuple(modules)
 
 
-def read_skill_declarations(skill_dirs: list[Path], catalog: PrimitiveCatalog) -> list[SkillDeclaration]:
+def read_skill_declarations(
+    verticals: dict[str, SkillSource],
+    catalog: PrimitiveCatalog,
+) -> list[SkillDeclaration]:
     registered_modules = {entry.module for entry in catalog.registry}
     declarations: list[SkillDeclaration] = []
-    for skill_dir in skill_dirs:
-        skill_file = skill_dir / "SKILL.md"
+    for source in sorted(verticals.values(), key=lambda item: item.path.as_posix()):
+        skill_file = source.path / "SKILL.md"
         if not skill_file.exists():
             fail_vertical_authoring(skill_file, "missing SKILL.md")
         modules = parse_primitive_modules(skill_file)
         for module in modules or ():
             if module not in registered_modules:
                 fail_vertical_authoring(skill_file, f"unknown primitive module '{module}'")
-        declarations.append(SkillDeclaration(skill_dir, modules))
+        declarations.append(SkillDeclaration(source.path, modules))
     return declarations
 ```
 
@@ -1000,18 +1042,11 @@ Refactor existing read-only checks so `build()` performs them before asset mutat
 def validate_build_inputs(
     root: Path,
 ) -> tuple[list[AgentManifest], list[SkillDeclaration], PrimitiveCatalog, list[str]]:
-    skill_dirs = discover_skill_dirs(root)
-    validate_skill_tree_paths(skill_dirs)
+    verticals, warnings = build_vertical_index(root)
     catalog = load_primitive_catalog(root)
-    declarations = read_skill_declarations(skill_dirs, catalog)
-
-    preview_verticals = {
-        skill_dir.name: SkillSource(skill_dir.name, skill_dir.parents[1].name, skill_dir, "")
-        for skill_dir in skill_dirs
-    }
-    validate_vertical_skill_authoring(root, preview_verticals)
+    declarations = read_skill_declarations(verticals, catalog)
+    validate_vertical_skill_authoring(root, verticals)
     manifests: list[AgentManifest] = []
-    warnings: list[str] = []
     for plugin_dir in sorted((root / "plugins" / "agent-plugins").glob("*")):
         if not plugin_dir.is_dir():
             continue
@@ -1019,17 +1054,22 @@ def validate_build_inputs(
         manifests.append(manifest)
         warnings.extend(manifest.warnings)
         for skill in manifest.skills:
-            if skill not in preview_verticals:
+            if skill not in verticals:
                 fail(f"missing vertical source for skill '{skill}' required by {plugin_dir}")
     for vertical_dir in sorted((root / "plugins" / "vertical-plugins").glob("*")):
         if not vertical_dir.is_dir():
             continue
         declared = read_skills_txt(vertical_dir / "skills.txt")
         for skill in declared or ():
-            if skill not in preview_verticals:
+            if skill not in verticals:
                 fail(f"missing vertical source for skill '{skill}' required by {vertical_dir}")
     return manifests, declarations, catalog, warnings
 ```
+
+The first `build_vertical_index()` call is read-only. Its hashes describe the pre-generation tree
+and are used only to reuse existing discovery, path validation, and conflict checks. After asset
+mutation, `build()` calls `build_vertical_index()` again to calculate authoritative final hashes.
+Do not add a second glob-based skill discovery function.
 
 - [ ] **Step 6: Implement atomic asset mutation**
 
