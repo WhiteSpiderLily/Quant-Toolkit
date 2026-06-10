@@ -167,6 +167,12 @@ Expected: `Compute or review` appears in `factor-research`; `Generate or review`
 
 - [ ] **Step 2: Make `signal-research` Executor-primary**
 
+Replace the front matter description with:
+
+```yaml
+description: Produce signal research evidence including leakage checks, IC evidence, stability analysis, and downstream strategy readiness for candidate quant signals.
+```
+
 Replace:
 
 ```md
@@ -289,7 +295,7 @@ the current subagent slug (e.g. `signal-research-executor` or `strategy-build-ex
 Run:
 
 ```bash
-rtk rg -n "Compute or review|Generate or review|reviewer artifacts take" \
+rtk rg -n "Validate a candidate quant signal|Compute or review|Generate or review|reviewer artifacts take" \
   plugins/vertical-plugins
 ```
 
@@ -319,7 +325,7 @@ Expected: exit 0; agent plugin skill copies and `src/ai_quant_toolkit/bundles/*`
 Run:
 
 ```bash
-rtk rg -n "Compute or review|Generate or review|reviewer artifacts take" \
+rtk rg -n "Validate a candidate quant signal|Compute or review|Generate or review|reviewer artifacts take" \
   plugins/agent-plugins/*/skills \
   src/ai_quant_toolkit/bundles
 ```
