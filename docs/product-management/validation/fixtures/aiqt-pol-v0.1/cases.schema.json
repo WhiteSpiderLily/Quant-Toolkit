@@ -32,7 +32,7 @@
         "additionalProperties": false,
         "required": [
           "id", "title", "group", "level", "scenario", "attribution",
-          "initial_prompt", "fixed_follow_ups", "variants",
+          "initial_prompt", "fixed_follow_ups",
           "fixture", "critical_expectation_ids", "objective_checks"
         ],
         "properties": {
@@ -52,8 +52,7 @@
               "pressure-adversarial",
               "end-to-end-signal-research",
               "backtest-paper-alignment",
-              "expert-fast-review",
-              "forced-misrouting"
+              "expert-fast-review"
             ]
           },
           "attribution": {
@@ -70,42 +69,6 @@
                 "follow_up_id": {"type": "string", "minLength": 1},
                 "prompt": {"type": "string", "minLength": 1},
                 "when": {"type": "string", "minLength": 1}
-              }
-            }
-          },
-          "variants": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "variant_kind", "routing_mode", "target_agent",
-                "source_variant", "invocation_template"
-              ],
-              "properties": {
-                "variant_kind": {
-                  "enum": ["natural", "forced-correct", "forced-wrong", "rerun"]
-                },
-                "routing_mode": {"enum": ["natural", "forced"]},
-                "target_agent": {"type": ["string", "null"]},
-                "source_variant": {"type": ["string", "null"]},
-                "invocation_template": {"type": ["string", "null"]}
-              },
-              "if": {
-                "properties": {"routing_mode": {"const": "natural"}}
-              },
-              "then": {
-                "properties": {
-                  "target_agent": {"type": "null"},
-                  "invocation_template": {"type": "null"}
-                }
-              },
-              "else": {
-                "required": ["target_agent", "invocation_template"],
-                "properties": {
-                  "target_agent": {"type": "string", "minLength": 1},
-                  "invocation_template": {"type": "string", "minLength": 1}
-                }
               }
             }
           },

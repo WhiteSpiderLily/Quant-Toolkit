@@ -1,4 +1,4 @@
-"""Campaign preflight: collect immutable baseline and detect drift."""
+"""Preflight: collect immutable baseline and detect drift."""
 from __future__ import annotations
 
 import hashlib
@@ -20,11 +20,12 @@ _REQUIRED_BUNDLES = ("aiqt-signal-researcher", "aiqt-strategy-builder")
 _FORBIDDEN_BUNDLES = ("aiqt-signal-research", "aiqt-strategy-research", "aiqt-data-source")
 
 
-def _parse_plugin_list(text: str) -> dict[str, dict[str, Any]]:
+def parse_plugin_list(text: str) -> dict[str, dict[str, Any]]:
     """Parse ``claude plugin list`` output into a dict keyed by bundle name.
 
-    Returns ``{name: {"version": str, "enabled": bool}}``.
+    Returns ``{name: {"version": str, "marketplace": str, "scope": str, "enabled": bool}}``.
 
+    Returns ``{}`` when output contains no plugin blocks (fresh profile).
     Raises PreflightError with manual_check_required when output cannot be
     reliably parsed.
     """
@@ -38,42 +39,37 @@ def _parse_plugin_list(text: str) -> dict[str, dict[str, Any]]:
 
         name_match = re.match(r"❯ ([^@\s]+)@(\S+)", block)
         if not name_match:
-            # Non-parseable block -- signal manual check.
             continue
 
         name = name_match.group(1)
-        scope = name_match.group(2)
+        marketplace = name_match.group(2)
 
         version_match = re.search(r"Version:\s*(\S+)", block)
+        scope_match = re.search(r"Scope:\s*(\S+)", block)
         status_match = re.search(r"Status:\s*([✔✘]\s*\S+)", block)
 
-        if version_match is None or status_match is None:
+        if (
+            version_match is None
+            or scope_match is None
+            or status_match is None
+        ):
             raise PreflightError(
                 f"cannot reliably parse plugin output for {name}",
                 details={"manual_check_required": True, "raw_block": block},
             )
 
-        version = version_match.group(1)
-        status_text = status_match.group(1)
-        enabled = status_text.startswith("✔")
-
         plugins[name] = {
-            "version": version,
-            "scope": scope,
-            "enabled": enabled,
+            "marketplace": marketplace,
+            "version": version_match.group(1),
+            "scope": scope_match.group(1),
+            "enabled": status_match.group(1).startswith("✔"),
         }
-
-    if not plugins:
-        raise PreflightError(
-            "no plugins parsed from output",
-            details={"manual_check_required": True, "raw_output": text[:500]},
-        )
 
     return plugins
 
 
 def _validate_plugins(plugins: dict[str, dict[str, Any]]) -> None:
-    """Raise PreflightError if required bundles missing/disabled or forbidden enabled."""
+    """Raise PreflightError if required bundles missing/disabled/wrong-scope or forbidden enabled."""
     for bundle in _REQUIRED_BUNDLES:
         info = plugins.get(bundle)
         if info is None:
@@ -86,6 +82,15 @@ def _validate_plugins(plugins: dict[str, dict[str, Any]]) -> None:
                 f"required bundle is disabled: {bundle}",
                 details={"required": list(_REQUIRED_BUNDLES), "disabled": bundle},
             )
+        if info.get("scope") != "user":
+            raise PreflightError(
+                f"required bundle not in user scope: {bundle}",
+                details={
+                    "required_scope": "user",
+                    "observed_scope": info.get("scope"),
+                    "bundle": bundle,
+                },
+            )
 
     for bundle in _FORBIDDEN_BUNDLES:
         info = plugins.get(bundle)
@@ -94,6 +99,50 @@ def _validate_plugins(plugins: dict[str, dict[str, Any]]) -> None:
                 f"forbidden bundle is enabled: {bundle}",
                 details={"forbidden": list(_FORBIDDEN_BUNDLES), "enabled": bundle},
             )
+
+
+def reject_forbidden_plugins(
+    plugins: dict[str, dict[str, Any]],
+) -> None:
+    """Reject any forbidden bundle presence regardless of enabled state."""
+    present = [
+        bundle for bundle in _FORBIDDEN_BUNDLES if bundle in plugins
+    ]
+    if present:
+        raise PreflightError(
+            f"forbidden bundle installed: {present[0]}",
+            details={"forbidden_present": present},
+        )
+
+
+def read_installed_plugins() -> dict[str, dict[str, Any]]:
+    """Run ``claude plugin list`` and return parsed plugin dict."""
+    try:
+        result = subprocess.run(
+            ["claude", "plugin", "list"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except FileNotFoundError as exc:
+        raise PreflightError(
+            "Claude Code command not found",
+            details={"recovery": "install Claude Code and rerun aiqt-pol setup"},
+        ) from exc
+    except subprocess.TimeoutExpired as exc:
+        raise PreflightError(
+            "Claude plugin listing timed out",
+            details={"recovery": "check Claude Code, then rerun aiqt-pol setup"},
+        ) from exc
+    if result.returncode != 0:
+        raise PreflightError(
+            "failed to list Claude Code plugins",
+            details={
+                "returncode": result.returncode,
+                "stderr": result.stderr[:500],
+            },
+        )
+    return parse_plugin_list(result.stdout)
 
 
 def _fixture_manifest_hash(fixture_root: Path) -> str:
@@ -142,7 +191,7 @@ def collect_baseline(
     plugin_list_text: str | None = None,
     claude_version_text: str | None = None,
 ) -> dict[str, object]:
-    """Collect an immutable campaign baseline.
+    """Collect an immutable run baseline.
 
     When *plugin_list_text* is provided, it is used instead of running
     ``claude plugin list``.  When *claude_version_text* is provided, it is
@@ -184,7 +233,7 @@ def collect_baseline(
         except FileNotFoundError:
             raw_plugin_text = ""
 
-    plugins = _parse_plugin_list(raw_plugin_text)
+    plugins = parse_plugin_list(raw_plugin_text)
     _validate_plugins(plugins)
 
     # -- Fixture manifest hash --

@@ -1,12 +1,15 @@
 [project]
 name = "ai-quant-toolkit"
-version = "0.1.0"
+version = "0.1.1"
 description = "AI coding quant research toolkit primitives and plugin scaffolding"
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26",
   "pandas>=2.0",
 ]
+
+[project.scripts]
+aiqt-pol = "ai_quant_toolkit._pol_cli:main"
 
 [project.optional-dependencies]
 test = [

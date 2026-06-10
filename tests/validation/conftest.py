@@ -26,8 +26,8 @@ def cli_runtime_roots(
     monkeypatch: pytest.MonkeyPatch,
 ) -> dict[str, Path]:
     roots = {
-        "results": tmp_path / "campaign-results",
-        "temp": tmp_path / "campaign-temp",
+        "results": tmp_path / "results",
+        "temp": tmp_path / "temp",
     }
     monkeypatch.setenv("AIQT_POL_RESULTS_ROOT", str(roots["results"]))
     monkeypatch.setenv("AIQT_POL_TEMP_ROOT", str(roots["temp"]))

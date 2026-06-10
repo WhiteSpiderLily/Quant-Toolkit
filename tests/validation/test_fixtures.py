@@ -1,4 +1,4 @@
-"""Deterministic fixture regeneration tests for Cases 1-12.
+"""Deterministic fixture regeneration tests for Cases 1-11.
 
 Verify that generate_fixtures.py produces identical output when run twice,
 and that specific structural properties of each case hold.
@@ -427,40 +427,6 @@ class TestCase11:
         assert "ic_summary" in oracle
         assert "quantile_means" in oracle
 
-
-class TestCase12:
-    """Case 12: signal-brief — 70 dates x 14 symbols, signal-research only."""
-
-    def _case_root(self, base: Path) -> Path:
-        return base / "cases" / "case-12"
-
-    def test_signal_dimensions(self, tmp_path):
-        r = _run_generator(tmp_path)
-        assert r.returncode == 0, r.stderr
-        import pandas as pd
-        signal = pd.read_csv(self._case_root(tmp_path) / "inputs" / "signal.csv", index_col=0)
-        assert signal.shape == (70, 14)
-
-    def test_brief_describes_signal_research(self, tmp_path):
-        r = _run_generator(tmp_path)
-        assert r.returncode == 0, r.stderr
-        brief = (self._case_root(tmp_path) / "inputs" / "brief.md").read_text()
-        assert "signal" in brief.lower()
-
-    def test_brief_states_no_backtest(self, tmp_path):
-        r = _run_generator(tmp_path)
-        assert r.returncode == 0, r.stderr
-        brief = (self._case_root(tmp_path) / "inputs" / "brief.md").read_text()
-        assert "no strategy" in brief.lower() or "not" in brief.lower()
-
-    def test_oracle_no_strategy(self, tmp_path):
-        r = _run_generator(tmp_path)
-        assert r.returncode == 0, r.stderr
-        oracle = json.loads(
-            (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
-        )
-        assert oracle["no_strategy_or_backtest"] is True
-        assert oracle["task_type"] == "signal_research"
 
 
 class TestManifest:

@@ -74,6 +74,7 @@ def command_strings(marketplace: Path, bundle: str, scope: str) -> list[list[str
         ["claude", "plugin", "marketplace", "add", str(marketplace)],
         ["claude", "plugin", "marketplace", "update", MARKETPLACE_NAME],
         ["claude", "plugin", "install", f"{plugin_name}@{MARKETPLACE_NAME}", "-s", scope],
+        ["claude", "plugin", "update", f"{plugin_name}@{MARKETPLACE_NAME}", "-s", scope],
     ]
 
 
