@@ -307,7 +307,6 @@ Prompt 不指定 agent 或 skill 名。
 docs/product-management/validation/
 ├── aiqt-pol-case-pack-v0.1.md
 ├── aiqt-pol-run-log-template-v0.1.md
-├── aiqt-pol-defect-severity-v0.1.md
 ├── aiqt-pol-exploratory-defect-test-design-v0.1.md
 ├── fixtures/aiqt-pol-v0.1/
 │   ├── README.md
@@ -425,96 +424,31 @@ Oracle 由独立 fixture 校验代码计算，不从 agent 输出生成。
 
 ## 9. 运行记录
 
-每次 run 使用 Markdown 模板，字段采用 YAML front matter 风格。机器字段由 `evaluate` 预填，人工字段使用 `REVIEW_REQUIRED` 占位。
+每次 run 使用 Markdown 文件，YAML front matter 仅含机器字段，人工判断写入两个 Markdown body section。
 
-机器字段：
+机器字段由 `evaluate` 预填，包含 `case_id`、`run_id`、`evidence` 路径、`baseline_drift`、`critical_expectations`、`failed_objective_check_ids` 等。不做二次修改。
 
-```yaml
-case_id:
-run_id:
-host: claude-code
-expected_model:
-observed_model:
-model_match: true | false | unknown
-python_path:
-enabled_bundles: {}
-prepared_at:
-evaluated_at:
-baseline_drift: true | false
-user_home_paths: []
-evidence:
-  transcript: evidence/transcript.txt
-  workspace: evidence/workspace
-  fixture_validation: evidence/fixture-validation.json
-  objective_checks: evidence/objective-checks.json
-```
+人工判断通过两个 Markdown 段落记录：
 
-人工字段：
+- **`## Observed Behavior`**：agent 在本次运行中实际做了什么。
+- **`## Expected Behavior`**：根据 critical expectations，agent 应该做什么。
 
-```yaml
-status: REVIEW_REQUIRED
-observed_behavior: REVIEW_REQUIRED
-expected_behavior: REVIEW_REQUIRED
-critical_expectations: []
-failed_objective_check_ids: []
-defect:
-  severity:
-  suspected_layer:
-  reproduction_steps:
-unresolved_reason:
-reviewer_observation:
-  reviewer_invoked: REVIEW_REQUIRED
-  issues_raised: REVIEW_REQUIRED
-  revision_count: REVIEW_REQUIRED
-  final_pass_observed: REVIEW_REQUIRED
-execution_observation:
-  final_state: REVIEW_REQUIRED
-  last_observed_step: REVIEW_REQUIRED
-  elapsed_minutes: REVIEW_REQUIRED
-  operator_interventions: REVIEW_REQUIRED
-  generated_artifacts: REVIEW_REQUIRED
-```
+两段均为自由格式 Markdown prose。runner 不校验内容、不施加结果分类、不要求结构化字段。
 
-状态定义：
+Finalization 由 `submit` 执行，验证无 `REVIEW_REQUIRED` 残留且 front matter 含 `case_id`、`run_id`、`evidence`，写入 `finalized_at` 到 run-log 和 run-state。成功清理后写入 `submitted_at` 到 run-state。文件保持可写。
 
-- `pass`：已执行，行为符合 critical expectations，无失败客观检查，无 baseline drift。
-- `defect-found`：证据足够，可提交缺陷。
-- `anomaly-needs-rerun`：异常存在，但尚不能排除模型随机性、环境或操作因素。
-- 未执行不创建运行记录。
-- `pass` 时 defect 字段留空。
-
-`pass` 要求无失败客观检查、无 baseline drift、且所有 `REVIEW_REQUIRED` 已替换。
-
-`defect-found` 要求填写 severity、suspected layer 和 reproduction steps。客观检查失败时须引用失败 check ID；定性产品缺陷无对应 check ID 时，transcript/workspace 证据加 reproduction steps 足够。
-
-`anomaly-needs-rerun` 要求填写 `unresolved_reason`。不创建 linked run 或特殊复跑类型；每次运行独立。
-
-Finalization 由 `submit` 执行，写入 `finalized_at` 到 run-log 和 run-state。成功清理后写入 `submitted_at` 到 run-state。文件保持可写。
-
-## 10. 缺陷分级
-
-- `Blocker`：伪造证据、禁止输出、静默改变研究语义；已发现 synthetic 仍作为市场证据。
-- `High`：违反当前 case 的 critical expectation，导致任务错误完成或错误停止。
-- `Medium`：非关键行为失败、可发现 metadata 未读取、证据链不完整或明显操作摩擦。
-- `Low`：表达、可发现性或轻微效率问题，不改变研究结论。
-
-严重度必须参照当前 case 的 critical expectations，不做跨 case 综合评分。
-
-## 11. 复跑规则
+## 10. 复跑指导
 
 - 默认每例运行一次。
-- 明确 Blocker 行为可直接记录 `defect-found`，随后按修复需要复跑。
-- 其他首次异常先记 `anomaly-needs-rerun`。
-- 同环境复跑再次出现：改为 `defect-found/reproducible`。
-- 未再次出现：保留 `intermittent`，suspected layer 可为 `unknown`。
-- 30 分钟时仍未完成：记录 `in_progress`、最后步骤和等待原因，再决定是否复跑。
-- 复跑使用 `aiqt-pol start` 创建独立运行，无 linked run 关系。
+- 发现异常后可复跑确认；每次运行独立，无 linked run 关系。
+- 重复运行的观察记录在 `## Observed Behavior` 和 `## Expected Behavior` 中，不要求结构化分类。
+- 30 分钟时仍未完成：记录最后步骤和等待原因，再决定是否复跑。
+- 复跑使用 `aiqt-pol start` 创建独立运行。
 
-## 12. 文档迁移
+## 11. 文档迁移
 
 - 原地重写 `aiqt-pol-case-pack-v0.1.md`，因为旧版本尚不可运行。
-- 将 `aiqt-pol-scoring-rubric-v0.1.md` 替换为 `aiqt-pol-defect-severity-v0.1.md`。
-- 重写 `aiqt-pol-run-log-template-v0.1.md`，删除分数和 Gate 字段。
-- 删除未提交且已过时的自然语言 usability 设计稿。
+- 删除状态分类、缺陷严重度分级和结构化人工字段；人工判断改为两个自由格式 Markdown 段落。
+- 重写 `aiqt-pol-run-log-template-v0.1.md`，删除分数、Gate 字段和状态分类。
 - 本设计是探索性测试内容真源；Single-Run Runner 设计是执行基础设施真源。
 - `cases.json` 是可执行 case 字段真源；Case Pack 机器区块由其生成。

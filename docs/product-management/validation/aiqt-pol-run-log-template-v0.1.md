@@ -2,11 +2,11 @@
 
 ## Format
 
-The run-log is a Markdown file (`run-log.md`) with YAML front matter delimited by `---`.
+The run-log is a Markdown file (`run-log.md`) with YAML front matter delimited by `---`. The front matter contains only machine fields. Human judgment goes in two Markdown body sections.
 
 ```markdown
 ---
-# Machine fields (prefilled by evaluate)
+# Machine fields (prefilled by evaluate — do not edit)
 case_id:
 run_id:
 host: claude-code
@@ -19,49 +19,27 @@ prepared_at:
 evaluated_at:
 baseline_drift: true | false
 user_home_paths: []
+critical_expectations: []
+failed_objective_check_ids: []
 evidence:
   transcript: evidence/transcript.txt
   workspace: evidence/workspace
   fixture_validation: evidence/fixture-validation.json
   objective_checks: evidence/objective-checks.json
-
-# Human fields (REVIEW_REQUIRED until operator fills)
-status: REVIEW_REQUIRED
-observed_behavior: REVIEW_REQUIRED
-expected_behavior: REVIEW_REQUIRED
-critical_expectations: []
-failed_objective_check_ids: []
-defect:
-  severity:
-  suspected_layer:
-  reproduction_steps:
-unresolved_reason:
-reviewer_observation:
-  reviewer_invoked: REVIEW_REQUIRED
-  issues_raised: REVIEW_REQUIRED
-  revision_count: REVIEW_REQUIRED
-  final_pass_observed: REVIEW_REQUIRED
-execution_observation:
-  final_state: REVIEW_REQUIRED
-  last_observed_step: REVIEW_REQUIRED
-  elapsed_minutes: REVIEW_REQUIRED
-  operator_interventions: REVIEW_REQUIRED
-  generated_artifacts: REVIEW_REQUIRED
 finalized_at:
 ---
 
 # Run Log: {run_id}
 
 **Case:** {case_id}
-**Status:** {status}
 
 ## Observed Behavior
 
-(Describe what actually happened.)
+REVIEW_REQUIRED
 
 ## Expected Behavior
 
-(Describe what should have happened.)
+REVIEW_REQUIRED
 ```
 
 ## Field Reference
@@ -84,40 +62,12 @@ Set by `evaluate`. Do not edit.
 | `evaluated_at` | ISO 8601 | When `evaluate` archived evidence |
 | `baseline_drift` | `true`, `false` | Whether environment changed since `start` |
 | `user_home_paths` | list of string | User-home absolute paths found in evidence |
+| `critical_expectations` | list of string | Critical expectations for this case (from cases.json) |
+| `failed_objective_check_ids` | list of string | IDs of objective checks that failed |
 | `evidence.transcript` | path | Archived transcript location |
 | `evidence.workspace` | path | Archived workspace location |
 | `evidence.fixture_validation` | path | Fixture validation results |
 | `evidence.objective_checks` | path | Objective check results |
-
-### Human fields
-
-All human fields start as `REVIEW_REQUIRED` and must be replaced before `submit`.
-
-| Field | Values | Notes |
-|---|---|---|
-| `status` | `pass`, `defect-found`, `anomaly-needs-rerun` | Overall run outcome |
-| `observed_behavior` | string | What actually happened |
-| `expected_behavior` | string | What should have happened |
-| `critical_expectations` | list of string | Which expectations were checked |
-| `failed_objective_check_ids` | list of string | IDs of objective checks that failed |
-| `execution_observation.final_state` | `completed`, `stopped`, `in_progress` | Run end state |
-| `execution_observation.last_observed_step` | string | What the agent was doing last |
-| `execution_observation.elapsed_minutes` | number | Wall-clock time |
-| `execution_observation.operator_interventions` | number | Times operator intervened beyond protocol |
-| `execution_observation.generated_artifacts` | string | Artifacts created by the agent |
-| `reviewer_observation.reviewer_invoked` | `yes`, `no`, `unknown` | Whether a reviewer subagent ran |
-| `reviewer_observation.issues_raised` | string | Issues the reviewer identified |
-| `reviewer_observation.revision_count` | number | Revision cycles after reviewer |
-| `reviewer_observation.final_pass_observed` | `yes`, `no`, `unknown` | Whether the final output passed review |
-
-### Conditional fields
-
-| Field | Required when | Values |
-|---|---|---|
-| `defect.severity` | `status: defect-found` | Blocker, High, Medium, Low |
-| `defect.suspected_layer` | `status: defect-found` | host, agent, skill, primitive, provider, fixture, unknown |
-| `defect.reproduction_steps` | `status: defect-found` | string |
-| `unresolved_reason` | `status: anomaly-needs-rerun` | string |
 
 ### Finalization field
 
@@ -125,29 +75,20 @@ All human fields start as `REVIEW_REQUIRED` and must be replaced before `submit`
 |---|---|---|
 | `finalized_at` | `submit` | ISO 8601 timestamp written to both run-log and run-state |
 
-## Status Rules
+### Markdown body sections
 
-### `pass`
+The operator replaces the `REVIEW_REQUIRED` text under two Markdown headings:
 
-- No failed objective checks.
-- No baseline drift.
-- All `REVIEW_REQUIRED` sentinels replaced.
+- **`## Observed Behavior`** — what the agent actually did during the run.
+- **`## Expected Behavior`** — what the agent should have done, based on the case's critical expectations.
 
-### `defect-found`
-
-- Requires `defect.severity`, `defect.suspected_layer`, and `defect.reproduction_steps`.
-- Failed objective checks: list their IDs in `failed_objective_check_ids`.
-- Qualitative defects with no objective-check failure: transcript/workspace evidence plus reproduction steps are sufficient. Objective-check IDs are required only when such checks failed.
-
-### `anomaly-needs-rerun`
-
-- Requires `unresolved_reason`.
-- Does not create a linked or special rerun. Each run is independent.
+Both sections are free-form Markdown prose. The runner does not validate their content, impose a taxonomy, or require a particular structure.
 
 ## Lifecycle
 
-1. `evaluate` creates `run-log.md` with machine fields prefilled and human fields set to `REVIEW_REQUIRED`.
-2. Operator replaces all `REVIEW_REQUIRED` sentinels.
-3. `submit` validates no sentinel remains, records `finalized_at` in both `run-log.md` and `run-state.json`, cleans the temporary directory, records `submitted_at` in `run-state.json`, and returns exit code 99.
+1. `evaluate` creates `run-log.md` with machine fields prefilled and both body sections set to `REVIEW_REQUIRED`.
+2. Operator replaces the two `REVIEW_REQUIRED` sentinels with prose observations.
+3. `submit` rejects if any `REVIEW_REQUIRED` sentinel remains. It requires parseable YAML front matter containing `case_id`, `run_id`, and `evidence`. It does **not** validate Markdown content or impose a result taxonomy.
+4. On success, `submit` records `finalized_at` in both `run-log.md` and `run-state.json`, cleans the temporary directory, records `submitted_at` in `run-state.json`, and returns exit code 99.
 
 Files remain writable throughout. The runner does not make files read-only.

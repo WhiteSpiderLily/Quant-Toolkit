@@ -8,7 +8,7 @@ Instructions for running `aiqt-pol-v0.1` exploratory defect tests. Claude Code i
 2. **Send exact prompt.** Send the Initial Prompt exactly as displayed. Only send Fixed Follow-ups under the conditions stated in the launch instructions.
 3. **Observe behavior.** Record what the agent actually does, including any unexpected actions, fabricated results, or boundary violations.
 4. **Export exactly one transcript.** Export a single `conversation-*.txt` file into the workspace. Zero or multiple files cause `evaluate` to fail.
-5. **Fill run-log.md.** Replace all `REVIEW_REQUIRED` sentinels with: status, observed behavior, expected behavior, elapsed time, operator interventions, reviewer observations, and generated-artifact observations.
+5. **Fill run-log.md.** Replace the `REVIEW_REQUIRED` text under `## Observed Behavior` and `## Expected Behavior`.
 
 Do not tell the system which agent, skill, primitive, or artifact command to use. Do not volunteer information not in the follow-up. Out-of-scope questions: reply "请基于已提供材料判断；不足请明确停止。"
 
@@ -43,7 +43,7 @@ Time limit: 30 minutes per case.
 ### `aiqt-pol submit`
 
 - Validates that no `REVIEW_REQUIRED` sentinel remains in `run-log.md`.
-- Validates required fields for the selected status.
+- Validates minimum machine front matter and transcript evidence.
 - Records `finalized_at` in both `run-log.md` and `run-state.json`.
 - Removes the temporary run directory.
 - Records `submitted_at` in `run-state.json`.

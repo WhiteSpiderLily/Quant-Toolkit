@@ -364,17 +364,24 @@ The runner pre-fills only machine facts:
 - fixture validation
 - objective checks
 - baseline drift
+- critical expectations (from cases.json)
+- failed objective check IDs
 
-Human fields use explicit `REVIEW_REQUIRED` sentinels:
+Human judgment goes in two Markdown body sections, each starting as
+`REVIEW_REQUIRED`:
 
-```yaml
-status: REVIEW_REQUIRED
-observed_behavior: REVIEW_REQUIRED
-expected_behavior: REVIEW_REQUIRED
+```markdown
+## Observed Behavior
+
+REVIEW_REQUIRED
+
+## Expected Behavior
+
+REVIEW_REQUIRED
 ```
 
-The runner does not use an LLM or heuristic rules to decide `pass`,
-`defect-found`, or `anomaly-needs-rerun`.
+The runner does not classify runs. It does not use an LLM or heuristic
+rules to decide a status, severity, or taxonomy.
 
 ### Evaluate Idempotency
 
@@ -394,7 +401,7 @@ It validates:
 
 - `run-log.md` exists.
 - No `REVIEW_REQUIRED` sentinel remains.
-- Required fields for the selected status are present.
+- YAML front matter is parseable and contains `case_id`, `run_id`, `evidence`.
 - `evidence/transcript.txt` exists.
 - `run-state.json` exists.
 - The run was evaluated.
@@ -405,9 +412,11 @@ It then executes the internal chain:
 finalize -> clean
 ```
 
-`finalize` validates the human judgment and records `finalized_at` in both
-`run-log.md` and `run-state.json`. It does not make files read-only. The runner
-does not claim archive immutability or tamper-proofing.
+`finalize` validates run-log completion (no sentinel remaining) and machine
+identity (parseable front matter with required keys), then records
+`finalized_at` in both `run-log.md` and `run-state.json`. It does not make
+files read-only. The runner does not claim archive immutability or tamper-proofing.
+It does not validate Markdown content or impose a result taxonomy.
 
 `clean` removes only the marked temporary run directory. Persistent results
 remain. After cleanup succeeds, `submit` records `submitted_at` in
