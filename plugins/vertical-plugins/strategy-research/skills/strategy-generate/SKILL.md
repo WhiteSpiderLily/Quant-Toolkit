@@ -1,6 +1,6 @@
 ---
 name: strategy-generate
-description: Generate or review task-specific strategy and backtest artifacts, then diagnose whether the strategy output is publishable.
+description: Generate task-specific strategy and backtest artifacts with explicit assumptions, diagnostics, and evidence for strategy drafts.
 ---
 
 # Strategy Generate
@@ -10,7 +10,13 @@ Primitives:
 - `ai_quant_toolkit.backtest`
 - `ai_quant_toolkit.statistics`
 
-Use this skill to generate reviewable strategy and backtest artifacts with explicit assumptions.
+Use this skill to generate strategy and backtest artifacts with explicit assumptions.
+
+## Review Requirement
+
+This skill produces evidence used in publishable research claims.
+Before publication, an independent reviewer should verify the draft and referenced artifacts.
+If independent review is unavailable, disclose "not independently reviewed"; never fabricate `PASS`.
 
 ## Runtime
 
@@ -28,8 +34,8 @@ If runtime fails, run:
 ## Artifact Protocol
 
 When this skill generates evidence, write it into the current subagent's AIQT run. Set `AGENT` to
-the current subagent slug (e.g. `signal-research-executor`, `strategy-build-executor` for research
-evidence; reviewer artifacts take the reviewer subagent slug). Set `SKILL` to this skill slug.
+the current subagent slug (e.g. `signal-research-executor` or `strategy-build-executor`). Set
+`SKILL` to this skill slug.
 
 ```bash
 AGENT=current-subagent-slug

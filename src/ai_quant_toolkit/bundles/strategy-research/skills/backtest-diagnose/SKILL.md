@@ -13,6 +13,12 @@ Primitives:
 
 Failed or fragile backtests are valid stopped outputs.
 
+## Review Requirement
+
+This skill produces evidence used in publishable research claims.
+Before publication, an independent reviewer should verify the draft and referenced artifacts.
+If independent review is unavailable, disclose "not independently reviewed"; never fabricate `PASS`.
+
 ## Runtime
 
 Resolve AIQT Python with:
@@ -29,8 +35,8 @@ If runtime fails, run:
 ## Artifact Protocol
 
 When this skill generates evidence, write it into the current subagent's AIQT run. Set `AGENT` to
-the current subagent slug (e.g. `signal-research-executor`, `strategy-build-executor` for research
-evidence; reviewer artifacts take the reviewer subagent slug). Set `SKILL` to this skill slug.
+the current subagent slug (e.g. `signal-research-executor` or `strategy-build-executor`). Set
+`SKILL` to this skill slug.
 
 ```bash
 AGENT=current-subagent-slug

@@ -1,6 +1,6 @@
 ---
 name: factor-research
-description: Compute or review factor evidence including IC, Rank IC, quantile returns, turnover, and leakage checks.
+description: Compute factor evidence including IC, Rank IC, quantile returns, turnover, and leakage checks for signal research drafts.
 ---
 
 # Factor Research
@@ -11,7 +11,13 @@ Primitives:
 - `ai_quant_toolkit.factors.quantiles`
 - `ai_quant_toolkit.factors.leakage`
 
-Use this skill to compute or review factor evidence with AIQT primitives and explicit limitations.
+Use this skill to compute factor evidence with AIQT primitives and explicit limitations.
+
+## Review Requirement
+
+This skill produces evidence used in publishable research claims.
+Before publication, an independent reviewer should verify the draft and referenced artifacts.
+If independent review is unavailable, disclose "not independently reviewed"; never fabricate `PASS`.
 
 ## Runtime
 
@@ -29,8 +35,8 @@ If runtime fails, run:
 ## Artifact Protocol
 
 When this skill generates evidence, write it into the current subagent's AIQT run. Set `AGENT` to
-the current subagent slug (e.g. `signal-research-executor`, `strategy-build-executor` for research
-evidence; reviewer artifacts take the reviewer subagent slug). Set `SKILL` to this skill slug.
+the current subagent slug (e.g. `signal-research-executor` or `strategy-build-executor`). Set
+`SKILL` to this skill slug.
 
 ```bash
 AGENT=current-subagent-slug

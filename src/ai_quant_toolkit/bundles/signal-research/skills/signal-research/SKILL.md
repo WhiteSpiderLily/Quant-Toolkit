@@ -1,6 +1,6 @@
 ---
 name: signal-research
-description: Validate a candidate quant signal for leakage, IC evidence, stability, and readiness for downstream strategy construction.
+description: Produce signal research evidence including leakage checks, IC evidence, stability analysis, and downstream strategy readiness for candidate quant signals.
 ---
 
 # Signal Research
@@ -10,7 +10,13 @@ Primitives:
 - `ai_quant_toolkit.factors`
 - `ai_quant_toolkit.statistics`
 
-Use this skill to validate signal research evidence and produce reviewable research output.
+Use this skill to validate a candidate signal and produce an evidence-backed research draft.
+
+## Review Requirement
+
+This skill produces evidence used in publishable research claims.
+Before publication, an independent reviewer should verify the draft and referenced artifacts.
+If independent review is unavailable, disclose "not independently reviewed"; never fabricate `PASS`.
 
 ## Runtime
 
@@ -28,8 +34,8 @@ If runtime fails, run:
 ## Artifact Protocol
 
 When this skill generates evidence, write it into the current subagent's AIQT run. Set `AGENT` to
-the current subagent slug (e.g. `signal-research-executor`, `strategy-build-executor` for research
-evidence; reviewer artifacts take the reviewer subagent slug). Set `SKILL` to this skill slug.
+the current subagent slug (e.g. `signal-research-executor` or `strategy-build-executor`). Set
+`SKILL` to this skill slug.
 
 ```bash
 AGENT=current-subagent-slug

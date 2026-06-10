@@ -44,8 +44,8 @@ Fetch daily OHLCV:
 ## Artifact Protocol
 
 When this skill generates evidence, write it into the current subagent's AIQT run. Set `AGENT` to
-the current subagent slug (e.g. `signal-research-executor`, `strategy-build-executor` for research
-evidence; reviewer artifacts take the reviewer subagent slug). Set `SKILL` to this skill slug.
+the current subagent slug (e.g. `signal-research-executor` or `strategy-build-executor`). Set
+`SKILL` to this skill slug.
 
 ```bash
 AGENT=current-subagent-slug
