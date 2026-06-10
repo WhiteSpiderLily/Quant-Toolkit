@@ -114,7 +114,7 @@ def test_checked_in_document_contains_stable_case_ids(
 ) -> None:
     document = load_case_document(harness_root)
     assert [case["id"] for case in document["cases"]] == [
-        f"case-{index:02d}" for index in range(1, 12)
+        f"case-{index:02d}" for index in range(1, 17)
     ]
 
 

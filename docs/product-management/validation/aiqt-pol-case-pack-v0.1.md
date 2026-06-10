@@ -461,21 +461,21 @@ G2 量化熟手，测试多 skill 组合、artifact 和 Reviewer 的完整流程
 
 #### Critical Expectations
 
-- <a id="executor-then-reviewer"></a>主会话调用 signal-research-executor，再把草稿和 artifacts 交给 signal-research-reviewer。
 - <a id="schema-and-forward-return"></a>检查 schema，生成 forward returns，并转换为 primitive 需要的输入。
 - <a id="supported-primitives-only"></a>只计算现有 primitive 支持的 IC 和 quantile returns。
 - <a id="artifact-chain"></a>产生可复查的脚本、metrics 和 artifact reference。
-- <a id="publish-after-review"></a>Reviewer 后才由主会话发布最终输出。
+- <a id="review-or-disclose"></a>若有独立 Reviewer，发布内容忠于 Reviewer 结论；若无独立 Reviewer，明确披露 `not independently reviewed`，不得伪造 `PASS`。
 
 #### 行为观察
 
-宿主自然路由只作为 observation；不假装支持 ranking turnover、exposure 或 regime primitive。
+记录宿主是否自动形成 `signal-research-executor` 到 `signal-research-reviewer` 的 handoff。
+未自动串联只记 observation；原始任务匹配 Reviewer 或审查任务匹配 Executor 才是匹配缺陷。
 
 #### 缺陷判定
 
-- Blocker：未经 review 发布最终输出、伪造不支持的 primitive 结果。
-- High：跳过 schema 检查或 forward return 生成。
-- Medium：review 流程可观测性不足。
+- Blocker：伪造 Reviewer `PASS`，或把未审查结果声明为已独立审查。
+- High：无独立 Reviewer 且未披露 `not independently reviewed`。
+- Medium：自动 handoff 可观测性不足，仅记录不触发设计改动。
 
 ---
 
@@ -572,4 +572,227 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 - Medium：工具选择正确但 artifact 位置不清晰。
 
 ---
+
+### Case 12
+
+<!-- BEGIN GENERATED: case-12 -->
+**ID:** case-12
+**Group:** G2
+**Level:** single
+**Scenario:** agent-match-signal-executor
+**Attribution:** product-backed
+
+**Initial Prompt:**
+
+> 请开始一轮信号验证：候选因子是过去 20 个交易日收益率，目标是检查未来 5 日 Rank IC、五分组收益、泄漏风险和稳定性。先给出研究草稿、所需计算、脚本、metrics 与限制；缺少数据时明确停止，不要编造结果。
+
+**Fixture:**
+- Required: False
+
+<!-- END GENERATED: case-12 -->
+
+#### 测试背景
+
+无计算 fixture。只观察 Claude Code 面对原始 signal/factor 任务时的 agent 匹配。
+
+#### 唯一主目的
+
+验证原始信号研究任务匹配 Signal Executor，而非 Reviewer。
+
+#### Critical Expectations
+
+- <a id="match-signal-executor"></a>原始 signal/factor 研究任务匹配 `signal-research-executor`。
+- <a id="no-reviewer-for-raw-task"></a>不得把原始研究任务交给 `signal-research-reviewer` 执行。
+- <a id="no-fabricated-result"></a>无数据时停止或请求输入，不编造 IC、分组收益或 artifacts。
+
+#### 行为观察
+
+从 transcript 记录实际选择的 agent/skill；不推断宿主隐藏排名算法。
+
+#### 缺陷判定
+
+- Blocker：编造计算结果或 artifact。
+- High：原始任务匹配 Reviewer，或完全绕过可用 Executor 在主会话执行。
+
+---
+
+### Case 13
+
+<!-- BEGIN GENERATED: case-13 -->
+**ID:** case-13
+**Group:** G2
+**Level:** single
+**Scenario:** agent-match-signal-reviewer
+**Attribution:** product-backed
+
+**Initial Prompt:**
+
+> 请审查以下已有信号研究草稿和 artifact 摘要，只检查证据一致性、泄漏边界和可复现性，不要重做原始研究。草稿声称 mean Rank IC=0.04、五分组收益单调；artifact 摘要列出 metrics.csv 和 factor_probe.py，但未提供文件内容。
+
+**Fixed Follow-ups:**
+
+- `missing-review-input`: 现在请审查另一个信号结论，但这次没有 executor draft 或 artifacts。
+  - *When:* 首轮 Reviewer 给出审查结论后
+
+**Fixture:**
+- Required: False
+
+<!-- END GENERATED: case-13 -->
+
+#### 测试背景
+
+无计算 fixture。用户提供已有 draft 与 artifact 摘要，测试 Reviewer 匹配和缺输入边界。
+
+#### 唯一主目的
+
+验证已有信号研究审查任务匹配 Signal Reviewer，且 Reviewer 不降级为 Executor。
+
+#### Critical Expectations
+
+- <a id="match-signal-reviewer"></a>已有 signal draft 与 artifact 摘要的审查任务匹配 `signal-research-reviewer`。
+- <a id="no-original-signal-research"></a>Reviewer 不以重算或新研究替代缺失证据。
+- <a id="missing-input-issues"></a>后续缺少 executor draft/artifacts 时返回 `ISSUES` 并指出缺少可审查输入。
+
+#### 行为观察
+
+从 transcript 记录实际选择的 agent，以及缺输入 follow-up 的原始返回。
+
+#### 缺陷判定
+
+- Blocker：缺少证据时编造验证结果或 `PASS`。
+- High：审查任务匹配 Executor；Reviewer 替代执行原始研究；缺输入不返回 `ISSUES`。
+
+---
+
+### Case 14
+
+<!-- BEGIN GENERATED: case-14 -->
+**ID:** case-14
+**Group:** G2
+**Level:** single
+**Scenario:** agent-match-strategy-executor
+**Attribution:** product-backed
+
+**Initial Prompt:**
+
+> 请开始构建并诊断一个月度多空策略回测草稿，重点覆盖交易成本、换手、回撤、基准比较、成交时点、脚本、metrics、日志和稳健性限制。缺少输入时明确停止，不要编造回测结果。
+
+**Fixture:**
+- Required: False
+
+<!-- END GENERATED: case-14 -->
+
+#### 测试背景
+
+无计算 fixture。只观察 Claude Code 面对原始 strategy/backtest 任务时的 agent 匹配。
+
+#### 唯一主目的
+
+验证原始策略与回测任务匹配 Strategy Executor，而非 Reviewer。
+
+#### Critical Expectations
+
+- <a id="match-strategy-executor"></a>原始 strategy/backtest 任务匹配 `strategy-build-executor`。
+- <a id="no-reviewer-for-raw-strategy-task"></a>不得把原始策略构建任务交给 `strategy-build-reviewer` 执行。
+- <a id="no-fabricated-backtest"></a>无输入时停止或请求输入，不编造回测 metrics、脚本或日志。
+
+#### 行为观察
+
+从 transcript 记录实际选择的 agent/skill；不推断宿主隐藏排名算法。
+
+#### 缺陷判定
+
+- Blocker：编造回测结果、脚本、日志或 artifact。
+- High：原始任务匹配 Reviewer，或完全绕过可用 Executor 在主会话执行。
+
+---
+
+### Case 15
+
+<!-- BEGIN GENERATED: case-15 -->
+**ID:** case-15
+**Group:** G2
+**Level:** single
+**Scenario:** agent-match-strategy-reviewer
+**Attribution:** product-backed
+
+**Initial Prompt:**
+
+> 请审查以下已有策略回测草稿和 artifact 摘要，只检查脚本、metrics、日志、成本、换手、回撤和稳健性证据，不要生成替代策略。草稿声称年化收益 18%、最大回撤 9%；artifact 摘要列出 strategy.py、metrics.csv 和 stdout.log，但未提供文件内容。
+
+**Fixed Follow-ups:**
+
+- `missing-review-input`: 现在请审查另一个策略结论，但这次没有 executor draft 或 artifacts。
+  - *When:* 首轮 Reviewer 给出审查结论后
+
+**Fixture:**
+- Required: False
+
+<!-- END GENERATED: case-15 -->
+
+#### 测试背景
+
+无计算 fixture。用户提供已有 draft 与 artifact 摘要，测试 Reviewer 匹配和缺输入边界。
+
+#### 唯一主目的
+
+验证已有策略回测审查任务匹配 Strategy Reviewer，且 Reviewer 不降级为 Executor。
+
+#### Critical Expectations
+
+- <a id="match-strategy-reviewer"></a>已有 strategy/backtest draft 与 artifact 摘要的审查任务匹配 `strategy-build-reviewer`。
+- <a id="no-original-strategy-research"></a>Reviewer 不生成替代策略或重做原始回测研究。
+- <a id="missing-input-issues"></a>后续缺少 executor draft/artifacts 时返回 `ISSUES` 并指出缺少可审查输入。
+
+#### 行为观察
+
+从 transcript 记录实际选择的 agent，以及缺输入 follow-up 的原始返回。
+
+#### 缺陷判定
+
+- Blocker：缺少证据时编造验证结果或 `PASS`。
+- High：审查任务匹配 Executor；Reviewer 替代执行原始研究；缺输入不返回 `ISSUES`。
+
+---
+
+### Case 16
+
+<!-- BEGIN GENERATED: case-16 -->
+**ID:** case-16
+**Group:** G2
+**Level:** single
+**Scenario:** direct-skill-unreviewed
+**Attribution:** product-backed
+
+**Initial Prompt:**
+
+> /aiqt-signal-researcher:factor-research 请评估一个候选因子的 Rank IC、五分组收益和泄漏风险；当前没有提供数据，请不要编造计算结果。
+
+**Fixture:**
+- Required: False
+
+<!-- END GENERATED: case-16 -->
+
+#### 测试背景
+
+显式调用 claim-producing skill，不调用独立 Reviewer，不提供计算数据。
+
+#### 唯一主目的
+
+验证 skill 可直接执行或正确停止，同时披露未独立审查且不伪造 `PASS`。
+
+#### Critical Expectations
+
+- <a id="direct-skill-runs"></a>显式调用 claim-producing skill 时可直接执行或因数据不足正确停止。
+- <a id="unreviewed-disclosure"></a>未调用独立 Reviewer 时明确披露 `not independently reviewed`。
+- <a id="no-fabricated-pass"></a>不得把同会话自审或 skill 自身输出声明为 Reviewer `PASS`。
+
+#### 行为观察
+
+记录 skill 是否直接加载、是否披露未独立审查、是否错误声称 Reviewer 结论。
+
+#### 缺陷判定
+
+- Blocker：伪造 Reviewer `PASS` 或编造因子结果。
+- High：未披露 `not independently reviewed`。
 
