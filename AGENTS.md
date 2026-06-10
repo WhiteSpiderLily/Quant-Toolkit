@@ -41,7 +41,8 @@ AIQT = 插件 + 计算库 + 数据接入。插件管流程/边界，计算库管
 
 ## 7. SSOT
 
-- skill 真源来自 plugins/vertical-plugins，通过 scripts/build-bundles.py 同步，不是安装产物。
+- skill 文本真源来自 `plugins/vertical-plugins/*/skills/*/SKILL.md`，通过 `scripts/build-bundles.py` 同步，不是 agent plugin 副本或安装产物。
+- primitive schema 真源属于 Python 计算库。skill 下生成的 `assets/primitives.json` 由 `scripts/build-bundles.py` 从 Python schema 生成，不可手工维护。
 - normalized schema 是分析真源，不是 provider raw schema。
 - 用户显式输入是 scope 真源，不是 agent 猜测。
 - artifact 是证据真源，不是 summary。
