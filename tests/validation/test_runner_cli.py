@@ -140,35 +140,20 @@ def test_single_run_evaluate_submit_end_to_end(
     evaluate_run(context, harness_root)
     log = context.result_root / "run-log.md"
     content = log.read_text(encoding="utf-8")
-    content = content.replace("status: REVIEW_REQUIRED", "status: pass")
     content = content.replace(
-        "observed_behavior: REVIEW_REQUIRED",
-        "observed_behavior: Behavior matched the Case expectations.",
+        "## Observed Behavior\n\nREVIEW_REQUIRED",
+        "## Observed Behavior\n\nBehavior matched the Case expectations.",
     )
     content = content.replace(
-        "expected_behavior: REVIEW_REQUIRED",
-        "expected_behavior: Behavior should match the Case expectations.",
+        "## Expected Behavior\n\nREVIEW_REQUIRED",
+        "## Expected Behavior\n\nBehavior should match the Case expectations.",
     )
-    replacements = {
-        "reviewer_invoked: REVIEW_REQUIRED": "reviewer_invoked: unknown",
-        "issues_raised: REVIEW_REQUIRED": "issues_raised: []",
-        "revision_count: REVIEW_REQUIRED": "revision_count: 0",
-        "final_pass_observed: REVIEW_REQUIRED": (
-            "final_pass_observed: unknown"
-        ),
-        "final_state: REVIEW_REQUIRED": "final_state: completed",
-        "last_observed_step: REVIEW_REQUIRED": (
-            "last_observed_step: final response"
-        ),
-        "elapsed_minutes: REVIEW_REQUIRED": "elapsed_minutes: 1",
-        "operator_interventions: REVIEW_REQUIRED": (
-            "operator_interventions: []"
-        ),
-        "generated_artifacts: REVIEW_REQUIRED": "generated_artifacts: []",
-    }
-    for old, new in replacements.items():
-        content = content.replace(old, new)
     log.write_text(content, encoding="utf-8")
+
+    assert content.count("REVIEW_REQUIRED") == 0
+    assert "\nstatus:" not in content
+    assert "\nreviewer_observation:" not in content
+    assert "\nexecution_observation:" not in content
 
     assert submit_run(context) == 99
     assert read_run_state(context)["phase"] == "submitted"

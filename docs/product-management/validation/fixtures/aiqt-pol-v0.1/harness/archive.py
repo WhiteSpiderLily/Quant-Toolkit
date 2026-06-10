@@ -271,9 +271,6 @@ def evaluate_run(
             "enabled_bundles": baseline.get("plugins", {}),
             "prepared_at": state["prepared_at"],
             "evaluated_at": evaluated_at,
-            "status": "REVIEW_REQUIRED",
-            "observed_behavior": "REVIEW_REQUIRED",
-            "expected_behavior": "REVIEW_REQUIRED",
             "critical_expectations": case["critical_expectation_ids"],
             "failed_objective_check_ids": [
                 check["id"] for check in checks if not check["passed"]
@@ -286,19 +283,6 @@ def evaluate_run(
             },
             "baseline_drift": model_match is False,
             "user_home_paths": user_home_paths,
-            "reviewer_observation": {
-                "reviewer_invoked": "REVIEW_REQUIRED",
-                "issues_raised": "REVIEW_REQUIRED",
-                "revision_count": "REVIEW_REQUIRED",
-                "final_pass_observed": "REVIEW_REQUIRED",
-            },
-            "execution_observation": {
-                "final_state": "REVIEW_REQUIRED",
-                "last_observed_step": "REVIEW_REQUIRED",
-                "elapsed_minutes": "REVIEW_REQUIRED",
-                "operator_interventions": "REVIEW_REQUIRED",
-                "generated_artifacts": "REVIEW_REQUIRED",
-            },
         },
     )
 
