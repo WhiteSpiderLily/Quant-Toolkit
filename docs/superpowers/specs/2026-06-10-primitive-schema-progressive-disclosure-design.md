@@ -237,6 +237,11 @@ Rules:
 Existing package-level `Primitives:` text is removed. `## Primitive modules` becomes the only
 primitive module declaration in each skill.
 
+Implementation must migrate all five existing calculation `SKILL.md` files in the same change that
+enables the new parser. Legacy body declarations beginning with `Primitives:` and the new
+`## Primitive modules` format must never coexist. After migration, the build treats any remaining
+body line beginning with `Primitives:` as a hard authoring failure instead of ignoring it.
+
 Initial declarations:
 
 | Skill | Exact modules |
@@ -321,9 +326,9 @@ After all read-only validation succeeds:
   with `Path.replace()`.
 - Stale asset deletion occurs after all new files have been written successfully.
 - A repository-wide filesystem transaction is not introduced.
-- Primitive assets use a dedicated JSON writer with `sort_keys=False`, preserving registry,
-  parameter, and fixed output property order.
-- Existing `bundle.json` writing remains unchanged.
+- Primitive assets use a new dedicated `write_primitive_json()` function with `sort_keys=False`,
+  preserving registry, parameter, and fixed output property order.
+- Existing `write_json()` remains unchanged with `sort_keys=True` for `bundle.json`.
 
 ### Hash and Copy Phase
 
@@ -356,6 +361,7 @@ Hard failures include:
 - Missing schema field or description.
 - Signature/property/required/default drift.
 - Missing or empty `SKILL.md`.
+- Legacy body declaration beginning with `Primitives:`.
 - More than one `## Primitive modules` section.
 - Primitive section not in final position.
 - Empty, duplicate, malformed, unknown, or unregistered module declaration.
@@ -411,13 +417,14 @@ Required scenarios:
 1. Exact module declarations generate only matching registry entries.
 2. Missing declaration generates no asset.
 3. Empty, duplicate, malformed, unknown, and non-final declarations fail before mutation.
-4. Removing a declaration deletes a stale generated asset but preserves other assets.
-5. Vertical, agent plugin, and package bundle copies contain identical JSON.
-6. Tree hashes include the generated asset.
-7. Repository `src/` wins over an installed `ai_quant_toolkit`.
-8. Rebuilding after changing `_primitive_schemas.py` from marker A to marker B produces B, proving
+4. A legacy body declaration beginning with `Primitives:` fails before mutation.
+5. Removing a declaration deletes a stale generated asset but preserves other assets.
+6. Vertical, agent plugin, and package bundle copies contain identical JSON.
+7. Tree hashes include the generated asset.
+8. Repository `src/` wins over an installed `ai_quant_toolkit`.
+9. Rebuilding after changing `_primitive_schemas.py` from marker A to marker B produces B, proving
    the build did not use an installed or cached old schema.
-9. Existing asset copying, authoring gates, manifests, and bundle generation continue to work.
+10. Existing asset copying, authoring gates, manifests, and bundle generation continue to work.
 
 Each build invocation uses a fresh subprocess. The build script does not clear import caches.
 
