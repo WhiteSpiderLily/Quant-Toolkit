@@ -33,7 +33,23 @@ class VersionWriteError(BumpError):
 
 
 class PostBumpCommandError(BumpError):
-    pass
+    def __init__(
+        self,
+        *,
+        stage: str,
+        new_version: str,
+        command: tuple[str, ...],
+        returncode: int,
+        stdout: str,
+        stderr: str,
+    ) -> None:
+        super().__init__(f"{stage} failed with exit code {returncode}")
+        self.stage = stage
+        self.new_version = new_version
+        self.command = command
+        self.returncode = returncode
+        self.stdout = stdout
+        self.stderr = stderr
 
 
 @dataclass(frozen=True)
@@ -181,3 +197,132 @@ def validate_bundle_versions(root: Path, current_version: str) -> None:
             "Version mismatch: generated bundle version differs from "
             f"{current_version}: {', '.join(stale)}\n{recovery}"
         )
+
+
+BUILD_COMMAND = ("scripts/build-bundles.py",)
+VALIDATION_ARGS = (
+    "-m",
+    "pytest",
+    "tests/test_version.py",
+    "tests/scripts/test_build_bundles.py",
+    "tests/validation/test_setup_env.py",
+    "-q",
+)
+
+
+def atomic_write(path: Path, text: str) -> None:
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(text, encoding="utf-8")
+    temporary.replace(path)
+
+
+def run_subprocess(
+    command: Sequence[str],
+    cwd: Path,
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        list(command),
+        cwd=cwd,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+
+def replace_version_sources(
+    root: Path,
+    old_version: str,
+    new_version: str,
+) -> tuple[Path, ...]:
+    originals: dict[Path, str] = {}
+    for source in VERSION_SOURCES:
+        path = root / source.relative_path
+        text = path.read_text(encoding="utf-8")
+        if text.count(old_version) != source.expected_occurrences:
+            raise VersionMismatchError(
+                "Version mismatch: "
+                f"{source.relative_path} expected "
+                f"{source.expected_occurrences} exact {old_version!r} "
+                f"occurrence(s), found {text.count(old_version)}"
+            )
+        originals[path] = text
+
+    attempted: list[Path] = []
+    try:
+        for path, original in originals.items():
+            attempted.append(path)
+            atomic_write(path, original.replace(old_version, new_version))
+    except OSError as error:
+        recovery_failures: list[str] = []
+        for path in reversed(attempted):
+            try:
+                atomic_write(path, originals[path])
+            except OSError as recovery_error:
+                recovery_failures.append(f"{path}: {recovery_error}")
+        details = (
+            "\nRecovery failures:\n" + "\n".join(recovery_failures)
+            if recovery_failures
+            else ""
+        )
+        raise VersionWriteError(
+            f"failed to update {attempted[-1]}: {error}{details}"
+        ) from error
+    return tuple(originals)
+
+
+def run_checked(
+    *,
+    stage: str,
+    command: Sequence[str],
+    root: Path,
+    new_version: str,
+    run_command: CommandRunner,
+) -> None:
+    result = run_command(command, root)
+    if result.returncode != 0:
+        raise PostBumpCommandError(
+            stage=stage,
+            new_version=new_version,
+            command=tuple(command),
+            returncode=result.returncode,
+            stdout=result.stdout,
+            stderr=result.stderr,
+        )
+
+
+def bump(
+    root: Path,
+    part: str,
+    run_command: CommandRunner = run_subprocess,
+) -> BumpResult:
+    root = root.resolve()
+    old_version = read_current_version(root)
+    validate_bundle_versions(root, old_version)
+    new_version = next_version(old_version, part)
+    changed_files = replace_version_sources(
+        root,
+        old_version,
+        new_version,
+    )
+
+    build_command = (sys.executable, BUILD_COMMAND[0])
+    run_checked(
+        stage="build",
+        command=build_command,
+        root=root,
+        new_version=new_version,
+        run_command=run_command,
+    )
+    validation_command = (sys.executable, *VALIDATION_ARGS)
+    run_checked(
+        stage="validation",
+        command=validation_command,
+        root=root,
+        new_version=new_version,
+        run_command=run_command,
+    )
+    return BumpResult(
+        old_version=old_version,
+        new_version=new_version,
+        changed_files=changed_files,
+    )
