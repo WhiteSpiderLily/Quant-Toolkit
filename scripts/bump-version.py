@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shlex
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Sequence
+
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+
+
+class BumpError(Exception):
+    """Base class for expected release-preparation failures."""
+
+
+class VersionMismatchError(BumpError):
+    pass
+
+
+class VersionFormatError(BumpError):
+    pass
+
+
+class VersionWriteError(BumpError):
+    pass
+
+
+class PostBumpCommandError(BumpError):
+    pass
+
+
+@dataclass(frozen=True)
+class BumpResult:
+    old_version: str
+    new_version: str
+    changed_files: tuple[Path, ...]
+
+
+@dataclass(frozen=True)
+class VersionSource:
+    relative_path: Path
+    patterns: tuple[re.Pattern[str], ...]
+    expected_occurrences: int
+
+
+CommandRunner = Callable[
+    [Sequence[str], Path],
+    subprocess.CompletedProcess[str],
+]
+
+
+VERSION_SOURCES = (
+    VersionSource(
+        Path("pyproject.toml"),
+        (re.compile(r'^version = "([^"]+)"$', re.MULTILINE),),
+        1,
+    ),
+    VersionSource(
+        Path("src/ai_quant_toolkit/__init__.py"),
+        (re.compile(r'^__version__ = "([^"]+)"$', re.MULTILINE),),
+        1,
+    ),
+    VersionSource(
+        Path("tests/test_version.py"),
+        (re.compile(r'^RELEASE_VERSION = "([^"]+)"$', re.MULTILINE),),
+        1,
+    ),
+    VersionSource(
+        Path("tests/validation/test_setup_env.py"),
+        (
+            re.compile(r'"version": "([^"]+)"'),
+            re.compile(
+                r'tmp_path / "aiqt-signal-researcher"\s*/ "([^"]+)"'
+            ),
+        ),
+        4,
+    ),
+)
+
+
+def next_version(version: str, part: str) -> str:
+    match = VERSION_RE.fullmatch(version)
+    if match is None:
+        raise VersionFormatError(
+            f"invalid release version {version!r}; expected MAJOR.MINOR.PATCH"
+        )
+    major, minor, patch = (int(value) for value in match.groups())
+    if part == "patch":
+        patch += 1
+    elif part == "minor":
+        minor += 1
+        patch = 0
+    elif part == "major":
+        major += 1
+        minor = 0
+        patch = 0
+    else:
+        raise VersionFormatError(
+            f"invalid version part {part!r}; expected patch, minor, or major"
+        )
+    return f"{major}.{minor}.{patch}"
+
+
+def read_source_versions(root: Path) -> dict[Path, tuple[str, ...]]:
+    versions: dict[Path, tuple[str, ...]] = {}
+    for source in VERSION_SOURCES:
+        path = root / source.relative_path
+        text = path.read_text(encoding="utf-8")
+        matches = tuple(
+            match
+            for pattern in source.patterns
+            for match in pattern.findall(text)
+        )
+        if len(matches) != source.expected_occurrences:
+            raise VersionMismatchError(
+                "Version mismatch: "
+                f"{source.relative_path} expected "
+                f"{source.expected_occurrences} release-version occurrence(s), "
+                f"found {len(matches)}"
+            )
+        versions[source.relative_path] = matches
+    return versions
+
+
+def read_current_version(root: Path) -> str:
+    source_versions = read_source_versions(root)
+    invalid = sorted(
+        {
+            version
+            for versions in source_versions.values()
+            for version in versions
+            if VERSION_RE.fullmatch(version) is None
+        }
+    )
+    if invalid:
+        raise VersionFormatError(
+            "invalid release version(s) "
+            f"{invalid!r}; expected MAJOR.MINOR.PATCH"
+        )
+    distinct = {
+        version
+        for versions in source_versions.values()
+        for version in versions
+    }
+    if len(distinct) != 1:
+        details = ", ".join(
+            f"{path}={list(versions)!r}"
+            for path, versions in source_versions.items()
+        )
+        raise VersionMismatchError(f"Version mismatch: {details}")
+    version = distinct.pop()
+    return version
+
+
+def validate_bundle_versions(root: Path, current_version: str) -> None:
+    manifests = sorted(
+        (root / "src/ai_quant_toolkit/bundles").glob("*/bundle.json")
+    )
+    recovery = "Run:\npython scripts/build-bundles.py"
+    if not manifests:
+        raise VersionMismatchError(
+            f"Version mismatch: no generated bundle manifests found.\n{recovery}"
+        )
+    stale: list[str] = []
+    for manifest in manifests:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        observed = data.get("version")
+        if observed != current_version:
+            stale.append(
+                f"{manifest.relative_to(root)}={observed!r}"
+            )
+    if stale:
+        raise VersionMismatchError(
+            "Version mismatch: generated bundle version differs from "
+            f"{current_version}: {', '.join(stale)}\n{recovery}"
+        )
