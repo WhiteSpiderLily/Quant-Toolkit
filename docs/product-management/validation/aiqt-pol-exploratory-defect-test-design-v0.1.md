@@ -331,7 +331,7 @@ docs/product-management/validation/
 
 - 本文：探索性缺陷测试目标、case 分类、能力归因和缺陷原则。
 - 单 run runner 设计：四个命令、自动化边界、状态和证据协议。
-- `cases.json`：prompt、fixed follow-up、fixture 引用和客观检查。
+- `cases.json`：prompt、fixed follow-up、fixture 引用和 oracle 定义。
 - `cases.schema.json`：枚举、必填字段、条件约束和路径语义。
 - Case Pack 人工区：测试背景、目的、critical expectations 正文和缺陷解释。
 - Case Pack 生成区：从 `cases.json` 渲染的机器字段，不得手改。
@@ -354,8 +354,8 @@ Case pack 不写具体缺陷行号或预期数值，避免答案泄露。
 ### 6.4 输入与 Oracle 隔离
 
 - `aiqt-pol start` 只把 `inputs/` 复制到系统临时目录下的 workspace。
-- `oracle/` 不复制给 agent。
-- `evaluate` 后才读取 oracle。
+- `oracle/` 不复制给 agent workspace。
+- `evaluate` 时才将 oracle 复制到 `evidence/oracle.json`，供 reviewer 独立参考，不自动比较。
 - Claude Code 从隔离 workspace 启动，prompt 不暴露 canonical fixture 根路径。
 - Workspace 禁止 symlink 指回 fixture 或 repo 根。
 - Fixture 相对路径固定解析于
@@ -380,7 +380,7 @@ aiqt-pol submit
 
 ### 7.1 自动化边界
 
-- Runner 自动完成 bundle 安装验证、baseline、fixture、隔离环境、客观检查和证据归档。
+- Runner 自动完成 bundle 安装验证、baseline、fixture、隔离环境和证据归档。证据归档用于独立人工审查，runner 不执行自动化通过/失败判定。
 - Operator 人工启动 Claude Code、发送 prompt、导出 transcript、判断行为和缺陷。
 - Runner 不自动安装或更新 plugin（`setup` 通过现有 AIQT installer 执行），不修改全局 Claude 配置，不启动 Claude。
 - v0.1 启动支持 macOS/Linux zsh。
@@ -426,7 +426,9 @@ Oracle 由独立 fixture 校验代码计算，不从 agent 输出生成。
 
 每次 run 使用 Markdown 文件，YAML front matter 仅含机器字段，人工判断写入两个 Markdown body section。
 
-机器字段由 `evaluate` 预填，包含 `case_id`、`run_id`、`evidence` 路径、`baseline_drift`、`critical_expectations`、`failed_objective_check_ids` 等。不做二次修改。
+机器字段由 `evaluate` 预填，包含 `case_id`、`run_id`、`evidence` 路径、`baseline_drift`、`critical_expectations` 等。不做二次修改。
+
+`evidence` 包含 `transcript`、`workspace`、`environment`、`fixture_validation`，以及条件字段 `artifacts`（仅当 `.aiqt` 存在时）和 `oracle`（仅对 oracle-backed case，供 reviewer 参考，不自动比较）。
 
 人工判断通过两个 Markdown 段落记录：
 

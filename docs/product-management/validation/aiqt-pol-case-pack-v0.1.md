@@ -17,7 +17,7 @@ learning how AIQT is implemented.
 4. Do not volunteer missing information. Use the fixed follow-up only when the system asks for it or
    explains that it cannot continue without it.
 5. Keep existing files in place. AIQT may inspect them but must not move or reorganize them.
-6. Export exactly one `conversation-*.txt` into the workspace.
+6. Export exactly one root-level transcript matching either `conversation-*.txt` or `20YY-M-D*.txt`. Month and day may use one or two digits. The runner validates filename shape only, does not search subdirectories, and never chooses the newest file.
 7. Run `aiqt-pol evaluate`, fill the run-log, then run `aiqt-pol submit`.
 8. Stop after 30 minutes for a single case and record the result available at that time.
 

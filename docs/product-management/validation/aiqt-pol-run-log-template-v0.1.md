@@ -20,12 +20,13 @@ evaluated_at:
 baseline_drift: true | false
 user_home_paths: []
 critical_expectations: []
-failed_objective_check_ids: []
 evidence:
   transcript: evidence/transcript.txt
   workspace: evidence/workspace
+  environment: evidence/environment.json
   fixture_validation: evidence/fixture-validation.json
-  objective_checks: evidence/objective-checks.json
+  artifacts: evidence/artifacts  # present only when .aiqt exists
+  oracle: evidence/oracle.json   # present only for oracle-backed cases
 finalized_at:
 ---
 
@@ -63,11 +64,12 @@ Set by `evaluate`. Do not edit.
 | `baseline_drift` | `true`, `false` | Whether environment changed since `start` |
 | `user_home_paths` | list of string | User-home absolute paths found in evidence |
 | `critical_expectations` | list of string | Critical expectations for this case (from cases.json) |
-| `failed_objective_check_ids` | list of string | IDs of objective checks that failed |
 | `evidence.transcript` | path | Archived transcript location |
 | `evidence.workspace` | path | Archived workspace location |
+| `evidence.environment` | path | Environment snapshot at evaluation time |
 | `evidence.fixture_validation` | path | Fixture validation results |
-| `evidence.objective_checks` | path | Objective check results |
+| `evidence.artifacts` | path | Archived `.aiqt` artifacts (conditional: present only when `.aiqt` exists) |
+| `evidence.oracle` | path | Deterministic oracle for reviewer reference (conditional: present only for oracle-backed cases). Not compared automatically. |
 
 ### Finalization field
 

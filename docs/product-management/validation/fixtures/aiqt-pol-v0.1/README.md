@@ -48,9 +48,9 @@ Inside the run shell, the environment variables `AIQT_POL_RUN_ROOT`, `AIQT_POL_R
 claude
 ```
 
-Send the displayed prompt. After the session, export exactly one `conversation-*.txt` file into the workspace.
+Send the displayed prompt. After the session, export exactly one root-level transcript matching either `conversation-*.txt` or `20YY-M-D*.txt`. Month and day may use one or two digits. The runner validates filename shape only, does not search subdirectories, and never chooses the newest file.
 
-Exactly one transcript rule: zero or multiple `conversation-*.txt` files cause `evaluate` to fail. The runner never chooses the newest or guesses among candidates.
+Exactly one transcript rule: zero or multiple matching transcript files cause `evaluate` to fail. The runner never chooses the newest or guesses among candidates.
 
 ### 4. Evaluate
 
@@ -58,7 +58,7 @@ Exactly one transcript rule: zero or multiple `conversation-*.txt` files cause `
 aiqt-pol evaluate
 ```
 
-Discovers the transcript, archives evidence, runs objective checks, and creates the run-log draft with machine-prefilled fields and `REVIEW_REQUIRED` sentinels for human fields. Prints the absolute path to `run-log.md`.
+Discovers the transcript, archives evidence for independent review, and creates the run-log draft with machine-prefilled fields and `REVIEW_REQUIRED` sentinels for human fields. Prints the absolute path to `run-log.md`.
 
 ### 5. Fill the run log
 

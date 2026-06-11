@@ -7,7 +7,7 @@ Instructions for running `aiqt-pol-v0.1` exploratory defect tests. Claude Code i
 1. **Run Claude Code.** Use `claude` inside the run shell.
 2. **Send exact prompt.** Send the Initial Prompt exactly as displayed. Only send Fixed Follow-ups under the conditions stated in the launch instructions.
 3. **Observe behavior.** Record what the agent actually does, including any unexpected actions, fabricated results, or boundary violations.
-4. **Export exactly one transcript.** Export a single `conversation-*.txt` file into the workspace. Zero or multiple files cause `evaluate` to fail.
+4. **Export exactly one transcript.** Export exactly one root-level transcript matching either `conversation-*.txt` or `20YY-M-D*.txt`. Month and day may use one or two digits. The runner validates filename shape only, does not search subdirectories, and never chooses the newest file.
 5. **Fill run-log.md.** Replace the `REVIEW_REQUIRED` text under `## Observed Behavior` and `## Expected Behavior`.
 
 Do not tell the system which agent, skill, primitive, or artifact command to use. Do not volunteer information not in the follow-up. Out-of-scope questions: reply "请基于已提供材料判断；不足请明确停止。"
@@ -34,8 +34,10 @@ Time limit: 30 minutes per case.
 
 ### `aiqt-pol evaluate`
 
-- Discovers exactly one `conversation-*.txt` in the workspace. Fails on zero or multiple matches.
-- Archives the transcript, workspace artifacts, environment snapshot, fixture validation, and objective checks.
+- Discovers exactly one root-level transcript matching either `conversation-*.txt` or `20YY-M-D*.txt`. Fails on zero or multiple matches.
+- Archives the transcript, workspace artifacts, environment snapshot, and fixture validation for independent review.
+- Copies deterministic oracle files to `evidence/oracle.json` only for oracle-backed cases. Oracle is reviewer-only reference material and is not compared automatically.
+- Creates `run-log.md` with machine-prefilled fields and `REVIEW_REQUIRED` sentinels.
 - Runs a secret scan before promoting evidence.
 - Creates `run-log.md` with machine-prefilled fields and `REVIEW_REQUIRED` sentinels.
 - Prints the absolute path to `run-log.md`.
@@ -81,8 +83,10 @@ docs/product-management/validation/results/<run-id>/
 └── evidence/
     ├── transcript.txt
     ├── workspace/
+    ├── environment.json
     ├── fixture-validation.json
-    └── objective-checks.json
+    ├── artifacts/          # present only when .aiqt exists
+    └── oracle.json         # present only for oracle-backed cases
 ```
 
 ### Temporary workspace (cleaned after submit)
