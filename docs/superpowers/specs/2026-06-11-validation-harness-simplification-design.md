@@ -65,6 +65,7 @@ semantics:
   helpers, and constants from `harness/fixtures.py`.
 - Remove objective-check execution and oracle-as-check-input behavior from
   `evaluate_run`.
+- Remove the resulting unused `os` import from `harness/archive.py`.
 - Stop creating `evidence/objective-checks.json`.
 - Remove `failed_objective_check_ids` and
   `evidence.objective_checks` from new run logs.
@@ -191,6 +192,10 @@ evidence:
 The first four keys are always produced by a successful evaluation.
 `artifacts` and `oracle` are conditional as described above.
 
+The current implementation writes `evidence/environment.json` but omits its
+path from the run-log evidence mapping. Adding the required `environment` key
+is an explicit bug fix in this change, not only a documentation update.
+
 New run logs do not contain:
 
 ```yaml
@@ -278,6 +283,8 @@ Cover:
 - Selected transcript exclusion from `evidence/workspace`.
 - Preservation of unrelated non-matching `.txt` files in workspace evidence.
 - Conditional artifact and oracle files and evidence keys.
+- Required `environment` evidence key for the already-written
+  `evidence/environment.json` file.
 - Oracle invalid-JSON failure without final promotion.
 - Existing secret, symlink, transcript-change, and idempotence behavior.
 
