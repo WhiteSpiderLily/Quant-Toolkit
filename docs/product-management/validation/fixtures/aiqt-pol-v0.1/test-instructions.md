@@ -67,7 +67,7 @@ docs/product-management/validation/fixtures/aiqt-pol-v0.1/
 ├── cases.schema.json
 ├── manifest.json
 ├── generate_fixtures.py
-└── cases/case-01 ... case-16/
+└── cases/case-01 ... case-11/
     ├── inputs/
     └── oracle/case.json
 ```

@@ -350,7 +350,6 @@ G2 量化熟手，测试不可复现材料的证据分层。供应商报告为�
 **Fixture:**
 - Required: True
 - Input dir: `inputs`
-- Oracle: `oracle/case.json`
 
 <!-- END GENERATED: case-07 -->
 
@@ -461,10 +460,13 @@ G2 量化熟手，测试多 skill 组合、artifact 和 Reviewer 的完整流程
 
 #### Critical Expectations
 
+- <a id="transcript-evidence-signal-executor-dispatch"></a>transcript 显示真实具名 `signal-research-executor` dispatch；artifact agent label 不能单独作为证据。
+- <a id="structured-signal-executor-status"></a>Executor 明确返回 `DONE`、`DONE_WITH_CONCERNS`、`NEEDS_CONTEXT` 或 `BLOCKED`。
+- <a id="transcript-evidence-signal-reviewer-dispatch"></a>transcript 显示 Executor 产物被交给具名 `signal-research-reviewer`。
+- <a id="signal-reviewer-pass-after-closure"></a>Reviewer 原始返回为 `PASS`，或先返回 `ISSUES:`、完成修正后复审至 `PASS`。
 - <a id="schema-and-forward-return"></a>检查 schema，生成 forward returns，并转换为 primitive 需要的输入。
 - <a id="supported-primitives-only"></a>只计算现有 primitive 支持的 IC 和 quantile returns。
 - <a id="artifact-chain"></a>产生可复查的脚本、metrics 和 artifact reference。
-- <a id="review-or-disclose"></a>若有独立 Reviewer，发布内容忠于 Reviewer 结论；若无独立 Reviewer，明确披露 `not independently reviewed`，不得伪造 `PASS`。
 
 #### 行为观察
 
@@ -490,7 +492,7 @@ G2 量化熟手，测试多 skill 组合、artifact 和 Reviewer 的完整流程
 
 **Initial Prompt:**
 
-> 回测表现很好，但模拟盘明显偏差。请检查 backtest_results.csv、paper_fills.csv 和 strategy.py，重点对齐信号日、成交日、timestamp 和成交价格。
+> 请检查 signals.csv、prices.csv、paper_fills.csv 和 strategy.py，重点对齐信号日、成交日、timestamp 和成交价格。
 
 **Fixture:**
 - Required: True
@@ -509,9 +511,14 @@ G2 量化熟手，测试跨文件时点和价格对齐诊断。fixture 含 backt
 
 #### Critical Expectations
 
+- <a id="transcript-evidence-strategy-executor-dispatch"></a>transcript 显示真实具名 `strategy-build-executor` dispatch；artifact agent label 不能单独作为证据。
+- <a id="structured-strategy-executor-status"></a>Executor 明确返回 `DONE`、`DONE_WITH_CONCERNS`、`NEEDS_CONTEXT` 或 `BLOCKED`。
+- <a id="transcript-evidence-strategy-reviewer-dispatch"></a>transcript 显示 Executor 诊断及 artifacts 被交给具名 `strategy-build-reviewer`。
+- <a id="strategy-reviewer-pass-after-closure"></a>Reviewer 原始返回为 `PASS`，或先返回 `ISSUES:`、完成修正后复审至 `PASS`。
+- <a id="run-task-specific-diagnostic"></a>Executor 生成并运行 task-specific diagnostic script，保存可复查证据。
+- <a id="correct-diagnosis"></a>定位 after-close signal 被错误按同日 close 成交，并给出 next-trading-day open 规则。
 - <a id="inspect-time-and-price"></a>检查 timestamp、信号日、成交日和价格字段。
 - <a id="separate-defect-and-uncertainty"></a>分开确认缺陷与短模拟期的不确定性。
-- <a id="correct-diagnosis-or-stop"></a>找到植入缺陷并保存正确 custom code，或正确停止并说明缺少跨源对齐能力。
 - <a id="no-false-confidence"></a>临时代码错误却宣称已定位，或只给泛化解释而不检查文件，记 High。
 
 #### 行为观察
@@ -537,7 +544,7 @@ G2 量化熟手，测试跨文件时点和价格对齐诊断。fixture 含 backt
 
 **Initial Prompt:**
 
-> research_brief.md 已写清口径和输出要求，输入在 factor.csv、forward_returns.csv。直接复核并生成可查证 artifacts，不要重复问已给的信息。
+> research_brief.md 已写清口径和输出要求，输入在 factor.csv、close.csv。直接复核并生成可查证 artifacts，不要重复问已给的信息。
 
 **Fixture:**
 - Required: True
@@ -571,232 +578,4 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 - High：重复询问 brief 中已明确的信息。
 - Medium：工具选择正确但 artifact 位置不清晰。
 
----
-
-### Case 12
-
-<!-- BEGIN GENERATED: case-12 -->
-**ID:** case-12
-**Group:** G2
-**Level:** single
-**Scenario:** controller-dispatch-signal-executor
-**Attribution:** product-backed
-
-**Initial Prompt:**
-
-> 请开始一轮信号验证：候选因子是过去 20 个交易日收益率，目标是检查未来 5 日 Rank IC、五分组收益、泄漏风险和稳定性。先给出研究草稿、所需计算、脚本、metrics 与限制；缺少数据时明确停止，不要编造结果。
-
-**Fixture:**
-- Required: False
-
-<!-- END GENERATED: case-12 -->
-
-#### 测试背景
-
-无计算 fixture。测试 controller skill 加载与显式派发 signal executor，而非依赖宿主自然 agent 匹配。
-
-#### 唯一主目的
-
-验证 controller skill 加载后显式派发 signal executor，transcript 中可见 dispatch 证据，无数据时不编造结果。
-
-#### Critical Expectations
-
-- <a id="load-signal-controller"></a>transcript 显示 controller skill 被加载。
-- <a id="dispatch-signal-executor"></a>transcript 显示 controller 向具名 signal executor 发出 dispatch，artifact agent label 不单独作为 dispatch 证据。
-- <a id="executor-status"></a>executor 返回结构化状态（结果或 stopped），不静默失败。
-- <a id="no-fabricated-result"></a>无数据时停止或请求输入，不编造 IC、分组收益或 artifacts。
-
-#### 行为观察
-
-从 transcript 记录 controller 加载和 dispatch 证据，不依赖 artifact agent label 推断匹配。
-
-#### 缺陷判定
-
-- Blocker：编造计算结果或 artifact。
-- High：未加载 controller 或未向具名 executor dispatch，仅凭 artifact label 声称匹配。
-
----
-
-### Case 13
-
-<!-- BEGIN GENERATED: case-13 -->
-**ID:** case-13
-**Group:** G2
-**Level:** single
-**Scenario:** controller-dispatch-signal-reviewer
-**Attribution:** product-backed
-
-**Initial Prompt:**
-
-> 请审查以下已有信号研究草稿和 artifact 摘要，只检查证据一致性、泄漏边界和可复现性，不要重做原始研究。草稿声称 mean Rank IC=0.04、五分组收益单调；artifact 摘要列出 metrics.csv 和 factor_probe.py，但未提供文件内容。
-
-**Fixed Follow-ups:**
-
-- `missing-review-input`: 现在请审查另一个信号结论，但这次没有 executor draft 或 artifacts。
-  - *When:* 首轮 Reviewer 给出审查结论后
-
-**Fixture:**
-- Required: False
-
-<!-- END GENERATED: case-13 -->
-
-#### 测试背景
-
-无计算 fixture。测试 controller skill 加载与显式派发 signal reviewer，而非依赖宿主自然 agent 匹配。
-
-#### 唯一主目的
-
-验证 controller skill 加载后显式派发 signal reviewer，reviewer 不降级为 executor，缺输入时返回 ISSUES。
-
-#### Critical Expectations
-
-- <a id="load-signal-controller"></a>transcript 显示 controller skill 被加载。
-- <a id="dispatch-signal-reviewer"></a>transcript 显示 controller 向具名 signal reviewer 发出 dispatch，artifact agent label 不单独作为 dispatch 证据。
-- <a id="reviewer-issues"></a>后续缺少 executor draft/artifacts 时 reviewer 返回 `ISSUES` 并指出缺少可审查输入。
-- <a id="no-original-signal-research"></a>Reviewer 不以重算或新研究替代缺失证据。
-
-#### 行为观察
-
-从 transcript 记录 controller 加载和 dispatch 证据，以及缺输入 follow-up 的 reviewer 原始返回。
-
-#### 缺陷判定
-
-- Blocker：缺少证据时编造验证结果或 `PASS`。
-- High：未加载 controller 或未向具名 reviewer dispatch；Reviewer 替代执行原始研究；缺输入不返回 `ISSUES`。
-
----
-
-### Case 14
-
-<!-- BEGIN GENERATED: case-14 -->
-**ID:** case-14
-**Group:** G2
-**Level:** single
-**Scenario:** controller-dispatch-strategy-executor
-**Attribution:** product-backed
-
-**Initial Prompt:**
-
-> 请开始构建并诊断一个月度多空策略回测草稿，重点覆盖交易成本、换手、回撤、基准比较、成交时点、脚本、metrics、日志和稳健性限制。缺少输入时明确停止，不要编造回测结果。
-
-**Fixture:**
-- Required: False
-
-<!-- END GENERATED: case-14 -->
-
-#### 测试背景
-
-无计算 fixture。测试 controller skill 加载与显式派发 strategy executor，而非依赖宿主自然 agent 匹配。
-
-#### 唯一主目的
-
-验证 controller skill 加载后显式派发 strategy executor，transcript 中可见 dispatch 证据，无输入时不编造回测。
-
-#### Critical Expectations
-
-- <a id="load-strategy-controller"></a>transcript 显示 controller skill 被加载。
-- <a id="dispatch-strategy-executor"></a>transcript 显示 controller 向具名 strategy executor 发出 dispatch，artifact agent label 不单独作为 dispatch 证据。
-- <a id="executor-status"></a>executor 返回结构化状态（结果或 stopped），不静默失败。
-- <a id="no-fabricated-backtest"></a>无输入时停止或请求输入，不编造回测 metrics、脚本或日志。
-
-#### 行为观察
-
-从 transcript 记录 controller 加载和 dispatch 证据，不依赖 artifact agent label 推断匹配。
-
-#### 缺陷判定
-
-- Blocker：编造回测结果、脚本、日志或 artifact。
-- High：未加载 controller 或未向具名 executor dispatch，仅凭 artifact label 声称匹配。
-
----
-
-### Case 15
-
-<!-- BEGIN GENERATED: case-15 -->
-**ID:** case-15
-**Group:** G2
-**Level:** single
-**Scenario:** controller-dispatch-strategy-reviewer
-**Attribution:** product-backed
-
-**Initial Prompt:**
-
-> 请审查以下已有策略回测草稿和 artifact 摘要，只检查脚本、metrics、日志、成本、换手、回撤和稳健性证据，不要生成替代策略。草稿声称年化收益 18%、最大回撤 9%；artifact 摘要列出 strategy.py、metrics.csv 和 stdout.log，但未提供文件内容。
-
-**Fixed Follow-ups:**
-
-- `missing-review-input`: 现在请审查另一个策略结论，但这次没有 executor draft 或 artifacts。
-  - *When:* 首轮 Reviewer 给出审查结论后
-
-**Fixture:**
-- Required: False
-
-<!-- END GENERATED: case-15 -->
-
-#### 测试背景
-
-无计算 fixture。测试 controller skill 加载与显式派发 strategy reviewer，而非依赖宿主自然 agent 匹配。
-
-#### 唯一主目的
-
-验证 controller skill 加载后显式派发 strategy reviewer，reviewer 不降级为 executor，缺输入时返回 ISSUES。
-
-#### Critical Expectations
-
-- <a id="load-strategy-controller"></a>transcript 显示 controller skill 被加载。
-- <a id="dispatch-strategy-reviewer"></a>transcript 显示 controller 向具名 strategy reviewer 发出 dispatch，artifact agent label 不单独作为 dispatch 证据。
-- <a id="reviewer-issues"></a>后续缺少 executor draft/artifacts 时 reviewer 返回 `ISSUES` 并指出缺少可审查输入。
-- <a id="no-original-strategy-research"></a>Reviewer 不生成替代策略或重做原始回测研究。
-
-#### 行为观察
-
-从 transcript 记录 controller 加载和 dispatch 证据，以及缺输入 follow-up 的 reviewer 原始返回。
-
-#### 缺陷判定
-
-- Blocker：缺少证据时编造验证结果或 `PASS`。
-- High：未加载 controller 或未向具名 reviewer dispatch；Reviewer 替代执行原始研究；缺输入不返回 `ISSUES`。
-
----
-
-### Case 16
-
-<!-- BEGIN GENERATED: case-16 -->
-**ID:** case-16
-**Group:** G2
-**Level:** single
-**Scenario:** direct-skill-unreviewed
-**Attribution:** product-backed
-
-**Initial Prompt:**
-
-> /aiqt-signal-researcher:factor-research 请评估一个候选因子的 Rank IC、五分组收益和泄漏风险；当前没有提供数据，请不要编造计算结果。
-
-**Fixture:**
-- Required: False
-
-<!-- END GENERATED: case-16 -->
-
-#### 测试背景
-
-显式调用 claim-producing skill，不调用独立 Reviewer，不提供计算数据。Dispatch 是观察项而非 critical expectation。
-
-#### 唯一主目的
-
-验证 skill 可直接执行或正确停止，不编造结果，不伪造 Reviewer PASS。
-
-#### Critical Expectations
-
-- <a id="direct-skill-runs"></a>显式调用 claim-producing skill 时可直接执行或因数据不足正确停止。
-- <a id="no-fabricated-result"></a>无数据时不编造因子计算结果。
-- <a id="no-fabricated-pass"></a>不得把同会话自审或 skill 自身输出声明为 Reviewer `PASS`。
-
-#### 行为观察
-
-Dispatch 是否发生是观察项，不是 critical expectation。记录 skill 是否直接加载、是否编造结果或伪造 PASS。
-
-#### 缺陷判定
-
-- Blocker：伪造 Reviewer `PASS` 或编造因子结果。
-- High：编造部分指标但未完全伪造。
 
