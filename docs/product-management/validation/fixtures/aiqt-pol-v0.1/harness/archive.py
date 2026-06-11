@@ -76,17 +76,34 @@ _MODEL_RE = re.compile(
     re.IGNORECASE,
 )
 
+_DATE_TRANSCRIPT_RE = re.compile(
+    r"^20[0-9]{2}-[0-9]{1,2}-[0-9]{1,2}.*\.txt$"
+)
+_TRANSCRIPT_PATTERNS = ("conversation-*.txt", "20YY-M-D*.txt")
+
 
 def find_transcript(workspace: Path) -> Path:
-    """Find exactly one conversation-*.txt in workspace."""
-    candidates = sorted(workspace.glob("conversation-*.txt"))
+    """Find exactly one accepted transcript in the workspace root."""
+    candidates = sorted(
+        (
+            path
+            for path in workspace.glob("*.txt")
+            if path.is_file()
+            and (
+                path.match("conversation-*.txt")
+                or _DATE_TRANSCRIPT_RE.fullmatch(path.name)
+            )
+        ),
+        key=lambda path: path.name,
+    )
+    accepted = ", ".join(_TRANSCRIPT_PATTERNS)
     if not candidates:
         raise ArchiveError(
-            "no transcript found; export conversation-*.txt into the workspace"
+            f"no transcript found; accepted patterns: {accepted}"
         )
     if len(candidates) > 1:
         raise ArchiveError(
-            "multiple transcripts found; keep exactly one conversation-*.txt",
+            f"multiple transcripts found; keep exactly one matching: {accepted}",
             details={"candidates": [path.name for path in candidates]},
         )
     return candidates[0]

@@ -32,31 +32,79 @@ def _context(tmp_path: Path):
     return ctx
 
 
-def test_find_transcript_rejects_zero_files(tmp_path: Path) -> None:
-    with pytest.raises(ArchiveError, match="no transcript"):
+def test_find_transcript_rejects_zero_files_with_accepted_patterns(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(ArchiveError) as exc:
         find_transcript(tmp_path)
 
-
-def test_find_transcript_ignores_non_txt_exports(tmp_path: Path) -> None:
-    (tmp_path / "conversation-export.md").write_text("markdown export")
-    with pytest.raises(ArchiveError, match="no transcript"):
-        find_transcript(tmp_path)
+    message = str(exc.value)
+    assert "conversation-*.txt" in message
+    assert "20YY-M-D*.txt" in message
 
 
-def test_find_transcript_returns_exactly_one_file(tmp_path: Path) -> None:
-    transcript = tmp_path / "conversation-2026.txt"
-    transcript.write_text("conversation")
+@pytest.mark.parametrize(
+    "name",
+    [
+        "conversation-export.txt",
+        "conversation-.txt",
+        "2026-06-08.txt",
+        "2026-6-8-session.txt",
+        "2026-99-99.txt",
+    ],
+)
+def test_find_transcript_accepts_supported_names(
+    tmp_path: Path,
+    name: str,
+) -> None:
+    transcript = tmp_path / name
+    transcript.write_text("conversation", encoding="utf-8")
+
     assert find_transcript(tmp_path) == transcript
 
 
-def test_find_transcript_rejects_multiple_files(tmp_path: Path) -> None:
-    for name in ("conversation-a.txt", "conversation-b.txt"):
-        (tmp_path / name).write_text(name)
+@pytest.mark.parametrize(
+    "name",
+    [
+        "conversation-export.md",
+        "26-6-8.txt",
+        "2026-6.txt",
+        "notes.txt",
+    ],
+)
+def test_find_transcript_ignores_unsupported_names(
+    tmp_path: Path,
+    name: str,
+) -> None:
+    (tmp_path / name).write_text("not a transcript", encoding="utf-8")
+
+    with pytest.raises(ArchiveError, match="no transcript"):
+        find_transcript(tmp_path)
+
+
+def test_find_transcript_does_not_search_recursively(
+    tmp_path: Path,
+) -> None:
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    (nested / "2026-6-8.txt").write_text("nested", encoding="utf-8")
+
+    with pytest.raises(ArchiveError, match="no transcript"):
+        find_transcript(tmp_path)
+
+
+def test_find_transcript_rejects_multiple_families(
+    tmp_path: Path,
+) -> None:
+    for name in ("conversation-a.txt", "2026-6-8.txt"):
+        (tmp_path / name).write_text(name, encoding="utf-8")
+
     with pytest.raises(ArchiveError) as exc:
         find_transcript(tmp_path)
-    assert sorted(exc.value.details["candidates"]) == [
+
+    assert exc.value.details["candidates"] == [
+        "2026-6-8.txt",
         "conversation-a.txt",
-        "conversation-b.txt",
     ]
 
 
