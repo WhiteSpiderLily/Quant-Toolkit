@@ -53,6 +53,8 @@ python -m ai_quant_toolkit install --platform claude-code --bundle signal-resear
 
 把 `signal-researcher` 替换成需要的 bundle 名称。`--scope` 不传时默认是 `user`。
 
+完整 Executor/Reviewer 协作建议安装对应 agent bundle。Vertical bundle 不建议单独使用。
+
 需要先预览 Claude Code 插件命令时：
 
 ```bash

@@ -429,6 +429,31 @@ def test_check_mode_no_drift_returns_false(tmp_path: Path) -> None:
     assert changed is False
 
 
+def test_agent_cases_measure_explicit_dispatch(harness_root: Path) -> None:
+    document = load_case_document(harness_root)
+    expected = {
+        "case-12": ["load-signal-controller", "dispatch-signal-executor", "executor-status", "no-fabricated-result"],
+        "case-13": ["load-signal-controller", "dispatch-signal-reviewer", "reviewer-issues", "no-original-signal-research"],
+        "case-14": ["load-strategy-controller", "dispatch-strategy-executor", "executor-status", "no-fabricated-backtest"],
+        "case-15": ["load-strategy-controller", "dispatch-strategy-reviewer", "reviewer-issues", "no-original-strategy-research"],
+        "case-16": ["direct-skill-runs", "no-fabricated-result", "no-fabricated-pass"],
+    }
+    for case_id, expectation_ids in expected.items():
+        assert case_by_id(document, case_id)["critical_expectation_ids"] == expectation_ids
+
+
+def test_agent_cases_use_dispatch_scenarios(harness_root: Path) -> None:
+    document = load_case_document(harness_root)
+    expected = {
+        "case-12": "controller-dispatch-signal-executor",
+        "case-13": "controller-dispatch-signal-reviewer",
+        "case-14": "controller-dispatch-strategy-executor",
+        "case-15": "controller-dispatch-strategy-reviewer",
+    }
+    for case_id, scenario in expected.items():
+        assert case_by_id(document, case_id)["scenario"] == scenario
+
+
 def test_render_generated_block_output() -> None:
     case = {
         "id": "case-t",

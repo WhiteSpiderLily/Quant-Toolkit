@@ -66,8 +66,8 @@ plugins/
 | 聚类 | 核心实体/状态迁移/协作触发点 | 边界/协议 | 资源调度/故障恢复 |
 |---|---|---|---|
 | Vertical skill 真源 | skill 目录是声明和资产真源；`skills.txt` 可筛选进入 vertical bundle 的 skill；同名 skill 出现在多个 vertical 下时构建失败。Vertical `SKILL.md` 可选在最终 `## Primitive modules` 声明精确模块。触发点是构建读取 `vertical-plugins/*/skills/*`。 | Markdown front matter、`SKILL.md`、assets、plain text `skills.txt`。 | 构建期 hash 全目录；缺失 `skills.txt` 条目、symlink、非普通文件、同名冲突都 fail-fast。 |
-| Agent controller 协议 | `signal-researcher.md` 与 `strategy-builder.md` 都声明 Stage Executor/Reviewer 循环：收集上下文、派发 executor、交 reviewer、返工，Reviewer PASS 后发布。触发点是 agent 收到用户请求。 | Agent Markdown，技能 manifest section `## Skills this agent uses`，禁止输出边界。 | Controller 不调度线程/队列；靠状态门禁收敛。Reviewer issues 回 executor，PASS 才 publish。 |
-| Agent skill 同步副本 | `agent-plugins/*/skills` 是由 vertical skill 复制出的副本；技能集合由 agent md 反引号声明决定；构建生成的 `assets/primitives.json` 随目录复制传播到 agent plugin 和 package bundle。触发点是构建脚本写 staging。 | 目录副本、Markdown skill、assets。 | `reset_dir(staging)` 后复制，hash 验证通过后替换 `skills`；禁止直接编辑副本；生成的资产不是 schema SSOT。 |
+| Agent controller 协议 | `signal-researcher` 与 `strategy-builder` 的 `agents/*.md` 各声明命名角色行为（Executor/Reviewer），组成 Stage 循环：收集上下文、派发 executor、交 reviewer、返工，Reviewer PASS 后发布。触发点是 agent 收到用户请求。 | Agent Markdown 只拥有命名角色行为；`vertical-skills.json` 拥有 skill 选择；skill-local prompt templates（`executor-prompt.md`/`reviewer-prompt.md`）包装动态任务上下文。 | Controller 不调度线程/队列；靠状态门禁收敛。Reviewer issues 回 executor，PASS 才 publish。 |
+| Agent skill 同步副本 | `agent-plugins/*/skills` 是由 vertical skill 复制出的副本；技能集合由 `vertical-skills.json` 配置决定；构建脚本从配置的 vertical skill 目录复制技能。构建生成的 `assets/primitives.json` 随目录复制传播到 agent plugin 和 package bundle。触发点是构建脚本写 staging。 | 目录副本、Markdown skill、assets。 | `reset_dir(staging)` 后复制，hash 验证通过后替换 `skills`；禁止直接编辑副本；生成的资产不是 schema SSOT。 |
 | Data access research guide | `data-access` 规定 local file 优先、doctor 优先、probe 仅在 live status 重要时运行；失败后读 stdout JSON 和 fallback_options。触发点是研究任务需要行情数据。 | AIQT CLI：`data doctor --json`、`data doctor --json --probe`、`data fetch ohlcv ...`；provider 参考 assets。 | live provider 网络不稳定时显式 fallback；每个请求最多三 provider；不改变 universe/date/interval/adjust，不用 synthetic data 做证据。 |
 | Signal/factor/statistics primitives guide | `signal-research`、`factor-research`、`quant-statistics` 只指向 AIQT primitives，并声明工程化 stage 输出由 agent plugin 审核。触发点是信号验证或因子证据需求。 | `python -m ai_quant_toolkit env python`、`primitives list --json`、`doctor`；Python import primitives。 | Runtime fail 进入 doctor；输出必须引用 metrics/artifacts；skill 生成证据时先创建 artifact call。 |
 | Strategy/backtest guide | `strategy-generate` 指向 backtest/statistics primitives；`backtest-diagnose` 指向 costs/diagnostics/metrics；fragile backtest 可作为 stopped output。触发点是策略生成或诊断需求。 | AIQT primitives、task-specific backtest scripts、logs、metrics、attachments。 | strategy-builder 要求保存脚本并提交 reviewer；失败/脆弱结果可停止，避免伪装成可发布。 |
@@ -81,7 +81,7 @@ flowchart LR
         VS[vertical-plugins<br/>skill SSOT]
         AP[agent-plugins<br/>controller protocol]
         ST[skills.txt]
-        MF[agent skill manifest section]
+        VSJ[vertical-skills.json<br/>agent skill selection]
         PYSS[Python schema SSOT<br/>_primitive_schemas.py]
     end
 
@@ -108,7 +108,7 @@ flowchart LR
     VS --> IDX
     ST --> VWR
     AP --> PRE
-    MF --> PRE
+    VSJ --> PRE
     IDX --> PRE
     PRE --> SYNC
     PRE --> VWR
@@ -131,8 +131,8 @@ flowchart LR
 
 - 主驱动：构建脚本把源目录声明转成 package bundles；agent controller 把用户任务转成 Executor/Reviewer 循环。
 - 执行形态：构建期同步文件，运行期由 agent/skill 文档引导调用 AIQT CLI/primitives。
-- 扩展机制：新增 skill 真源、更新 `skills.txt`、更新 agent `## Skills this agent uses`。
-- 状态载体：skill 目录 hash、manifest skill 列表、staging 目录、bundle manifest、Reviewer PASS/issues、artifact run/call state、provider fallback_options。
+- 扩展机制：新增 skill 真源、更新 `skills.txt`、更新 agent `vertical-skills.json`。
+- 状态载体：skill 目录 hash、vertical-skills.json skill 列表、staging 目录、bundle manifest、Reviewer PASS/issues、artifact run/call state、provider fallback_options。
 - 协议输出：`bundle.json`、agent/skill Markdown、artifact attachments/summary、Claude marketplace plugin、Codex agent TOML/skills。
 - 非目标：不承载 Python primitive 实现、不做 hooks 调度、不生成投资建议/交易指令。
 
@@ -140,7 +140,7 @@ flowchart LR
 
 | 模型 | 适用路径 | 说明 |
 |---|---|---|
-| 扩展点驱动 | `skills.txt`、agent skill manifest、skill assets | bundle 组合由声明控制；host/build 脚本按扩展点装配。 |
+| 扩展点驱动 | `skills.txt`、`vertical-skills.json`、skill assets | bundle 组合由声明控制；host/build 脚本按扩展点装配。 |
 | 调用驱动 | `scripts/build-bundles.py`、AIQT CLI runtime 命令、installer 函数 | 命令/函数同步执行，结果是生成文件或错误码。 |
 | 状态驱动 | Executor/Reviewer PASS、artifact run/call status、provider fallback、managed marker | 状态值决定 publish/retry/stop/fallback/拒绝覆盖。 |
 
@@ -148,13 +148,13 @@ flowchart LR
 
 | 模型 | 触发 | 所有权 | 传递 | 时序 | 反馈 |
 |---|---|---|---|---|---|
-| 扩展点驱动 | 构建读取 `skills.txt` 或 agent md manifest section | vertical bundle 或 agent bundle | skill 名、Markdown skill、assets | 构建时同步 | bundle manifest、复制出的 skill、缺失 skill 错误 |
+| 扩展点驱动 | 构建读取 `skills.txt` 或 `vertical-skills.json` | vertical bundle 或 agent bundle | skill 名、Markdown skill、assets | 构建时同步 | bundle manifest、复制出的 skill、缺失 skill 错误 |
 | 调用驱动 | 用户/CI 执行构建、安装、AIQT CLI 或 artifact CLI | 脚本、installer、CLI 子命令 | root、bundle、scope、provider、symbol/date/input/output、agent/skill/call-id 参数 | 同步执行 | return code、生成目录/JSON/CSV/Markdown、stdout/stderr |
 | 状态驱动 | reviewer 返回 PASS/issues，artifact call complete/fail，provider fetch 失败，installer 检查 marker | controller 协议、artifact store、provider fallback policy、managed target | PASS、issues、run/call status、fallback_options、managed marker | 命令后判断或审核循环 | 发布、返工、停止、fallback、跳过 unmanaged target |
 
 ### 辅助机制
 
-- Markdown front matter 只提供 name/description 元数据；能力边界由正文规则和 agent 协议补足。
+- Markdown front matter 只提供 name/description 元数据；Agent Markdown 只拥有命名角色行为，skill 选择由 `vertical-skills.json` 控制。能力边界由正文规则和 agent 协议补足。
 - Provider assets 辅助 data-access 判断，不直接调 provider。
 - Artifact CLI 是证据落盘辅助机制；它被 skill 文档调用，但不决定研究语义或 Reviewer PASS。
 - `hooks/hooks.json` 当前为空，不形成事件驱动或调度驱动；构建脚本当前不复制 hooks，启用前需更新 `scripts/build-bundles.py`。
@@ -168,7 +168,7 @@ flowchart LR
 | `vertical-plugins/*/skills/*` | skill 真源目录 | 避免 agent 副本分叉 | 构建脚本读目录并计算 hash | package bundle skills、agent skill 副本 | 人工编辑后构建同步。 |
 | `assets/primitives.json` | 构建生成的 primitive schema 资产 | 让 skill 消费 LLM-facing schema 而不依赖 Python import | `scripts/build-bundles.py` 从 `_primitive_schemas.py` 生成 | 垂直 skill `assets/`、agent 副本、package bundle | 每次构建从 Python SSOT 重新生成；不可手工编辑。 |
 | `skills.txt` | vertical bundle skill 清单 | 允许 vertical bundle 显式选择技能和跨 vertical 引用共享 skill | `read_skills_txt()` 返回技能 tuple | `bundle.json.skills` | 缺失时回退扫描本 vertical 下所有 skill。 |
-| Agent manifest section | `## Skills this agent uses` 下的反引号 skill 名 | 声明 agent bundle 可用技能 | `parse_manifest_file()` 用正则抽取 | agent bundle skills、`skill_sources` | 为空/缺失 section 构建失败。 |
+| `vertical-skills.json` | agent bundle 的 skill 选择配置 | 声明 agent bundle 可用技能列表 | `read_agent_manifest()` 读取 JSON 数组 | agent bundle skills、`skill_sources` | 为空或缺失文件构建失败。 |
 | `SkillSource` | skill 名、所属 vertical、路径、tree hash | 建立唯一真源索引 | dataclass 实例 | 只在构建内存中存在 | 构建结束释放。 |
 | `AgentManifest` | agent bundle 名、plugin dir、技能列表、警告 | 驱动 agent bundle 写入 | dataclass 实例 | `bundle.json` | 构建结束释放。 |
 | `bundle.json` | 可安装 bundle manifest | installer 需要 agents/skills/plugin_name/kind/version | `load_bundle()` 读取 package resource | `src/ai_quant_toolkit/bundles/<bundle>/bundle.json` | 每次 build 重建。 |
@@ -181,7 +181,7 @@ flowchart LR
 | 实体/流程 | 状态载体/决策点 | 前值/条件 | 控制流入口/协作触发点 | 后值/结果 | 副作用/外部可见影响 |
 |---|---|---|---|---|---|
 | Vertical skill 索引 | `by_name` 和 `tree_hash` | skill 目录存在 | `build_vertical_index()` 遍历 `vertical-plugins/*/skills/*` | 唯一 skill 进入 `selected`；多源同名 fail | 构建停止并输出 conflict error。 |
-| Agent manifest 读取 | `raw_skills`、`saw_section` | agent plugin 有 `agents/*.md` | `read_agent_manifest()` 解析 heading | dedupe 后得到 `AgentManifest`；缺 section/空清单 fail | 构建停止并输出 manifest error。 |
+| Agent manifest 读取 | `skills` JSON array | agent plugin 有 `agents/*.md` 和 `vertical-skills.json` | `read_agent_manifest()` 读取 JSON 配置 | dedupe 后得到 `AgentManifest`；空或缺失文件 fail | 构建停止并输出 manifest error。 |
 | Agent skill 同步 | staging 目录和 post-copy hash | manifest skill 均在 vertical index | `write_agent_bundle()` | staging rename 到 `agent-plugins/*/skills`，bundle 写入 | 覆盖同步副本，生成 package agent bundle。 |
 | Vertical bundle 写入 | `skills.txt` 或目录扫描结果 | vertical plugin 存在 | `write_vertical_bundle()` | 写 skills 和 `bundle.json` | 生成 package vertical bundle；不复制 commands。 |
 | Signal Researcher stage | Reviewer 结论 | executor draft/artifacts 已生成 | agent controller 发 reviewer | PASS 则 publish；issues 则返工 | 用户只看到通过审核的 stage 输出。 |
@@ -201,7 +201,7 @@ flowchart LR
 | Agent controllers | 用户任务、artifacts、Executor draft | Reviewer issues、PASS 后发布 | Claude/Codex agent runtime | Markdown stage protocol。 |
 | AIQT runtime primitives | skill 中的 `python -m ai_quant_toolkit ...` 命令 | metrics、OHLCV、diagnostics、doctor output | AIQT CLI/Python imports | JSON stdout、CSV/Parquet、Python primitives。 |
 | Artifact store | skill `Artifact Protocol` 命令、session cursor | call artifacts/code/logs、agent summary、events | `ai_quant_toolkit.artifacts._cli`、`ArtifactStore` | `.aiqt` run state、call manifest、JSONL events、Markdown summary。 |
-| Installers | package bundles、bundle name、scope | Claude marketplace 或 Codex config | `installer/claude.py`、`installer/codex.py` | `.claude-plugin/plugin.json`、marketplace JSON、TOML、managed marker。 |
+| Installers | package bundles、bundle name、scope | Claude marketplace 或 Codex config | `installer/claude.py`、`installer/codex.py` | `.claude-plugin/plugin.json`、marketplace JSON、per-role TOML、managed marker。 |
 
 ## 资源调度
 
@@ -220,7 +220,7 @@ flowchart LR
 | 故障 | 检测点 | 恢复/收敛 |
 |---|---|---|
 | 同名 vertical skill 冲突 | `build_vertical_index()` | 构建失败；保留唯一 skill 真源后重跑。 |
-| agent manifest 缺 section 或为空 | `read_agent_manifest()` | 补 `## Skills this agent uses` 和反引号 skill 名。 |
+| agent manifest 缺配置或为空 | `read_agent_manifest()` | 补 `vertical-skills.json` 和 skill 名列表。 |
 | `skills.txt` 指向不存在 skill | `write_vertical_bundle()` | 修正清单或新增 skill 真源。 |
 | skill 目录含 symlink/非普通文件 | `tree_hash()` | 移除不支持路径，保持可复制文件树。 |
 | post-sync hash mismatch | `write_agent_bundle()` | 构建失败；检查复制目标和源目录。 |

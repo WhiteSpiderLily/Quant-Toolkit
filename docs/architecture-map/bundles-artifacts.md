@@ -33,10 +33,10 @@ plugins/
 
 | 聚类 | 核心实体、状态迁移、协作触发点 | 边界、协议 | 资源调度、故障恢复 |
 |------|----------------------------|------------|--------------------|
-| Bundle 生成 | `AgentManifest`、`SkillSource`、`bundle.json`；`build()` 先 preflight，再重建 `src/.../bundles`。 | plugin source tree -> package data。 | 构建期 hash 校验；同名 vertical skill、缺 manifest、symlink/非普通文件 fail-fast。 |
+| Bundle 生成 | `AgentManifest`、`SkillSource`、`bundle.json`；agent bundle 的技能选择来自 `vertical-skills.json`；`build()` 先 preflight，再重建 `src/.../bundles`。 | plugin source tree -> package data。 | 构建期 hash 校验；同名 vertical skill、缺 `vertical-skills.json`、symlink/非普通文件 fail-fast。 |
 | Agent/vertical bundle | `kind=agent` 有 `agents/*.md` + skills；`kind=vertical` 只有 skills。 | `bundle.json` schema：bundle/kind/plugin_name/skill_sources/agents/skills/version。 | installer 同步读取；未知 bundle 抛 `ValueError`。 |
 | Artifact run store | `ArtifactStore.create_run/use_run/close_run/reopen_run` 管理 `state.json` 和 session cursor。 | `artifact run ...` CLI -> `.aiqt/runs/<run_id>`、`.aiqt/sessions/<client>/<hash>.json`。 | project-local `.aiqt` 优先；显式 `--root` 写 `<root>/.aiqt`；home `.aiqt` 不被父级扫描命中。 |
-| Artifact call store | `create_call/write_call_file/append_log/complete_call/fail_call` 管理 call manifest。 | `.aiqt/runs/<run>/<agent>/<skill>/<call_id>/{manifest,artifacts,code,logs}`。 | safe slug + plain filename；artifact/code 默认拒绝覆盖；closed run 拒绝写入。 |
+| Artifact call store | `create_call/write_call_file/append_log/complete_call/fail_call` 管理 call manifest。 | `.aiqt/runs/<run>/<agent>/<skill>/<call_id>/{manifest,artifacts,code,logs}`。 | safe slug + plain filename；artifact/code 默认拒绝覆盖；closed run 拒绝写入。`--content` 只接受内联文本，仅适合短且 shell-safe 的内容；不支持文件输入。 |
 | Agent summary | `write_agent_summary` 写 `<agent>/<agent>-summary.md`。 | agent summary Markdown + event。 | 同 agent summary 可覆盖；per-call evidence 保留在 manifest/events。 |
 | 兼容 writer | `write_text_artifact(root, relative_path, content)`。 | Python call -> text file + ref dict。 | mkdir parents 后 write_text；不做 path traversal 防护。 |
 
@@ -46,6 +46,7 @@ plugins/
 graph TD
   Vertical["plugins/vertical-plugins skills"] --> Build["scripts/build-bundles.py"]
   AgentPlugin["plugins/agent-plugins agents"] --> Build
+  VSJ["vertical-skills.json<br/>agent skill selection"] --> Build
   Build --> Bundles["src/ai_quant_toolkit/bundles"]
   Bundles --> Manifest["bundle.json"]
   Bundles --> Resources["agents/*.md / skills/*"]
@@ -93,6 +94,8 @@ graph TD
 | 辅助机制 | 作用 | 证据锚点 | 不是主导模型的原因 |
 |----------|------|----------|--------------------|
 | `skill_sources` | 记录 skill 来自哪个 vertical。 | `bundles/*/bundle.json` | 只说明来源，不驱动安装。 |
+| `vertical-skills.json` | agent bundle skill 选择源。 | `plugins/agent-plugins/*/vertical-skills.json` | 构建时读取，决定哪些 vertical skill 进入 agent bundle。 |
+| prompt templates | skill-local executor/reviewer prompt 文件。 | `skills/*/<role>-prompt.md` | 构建时随 skill 目录作为普通资源复制，不单独处理。 |
 | tree hash | 构建时验证复制前后内容一致。 | `scripts/build-bundles.py:tree_hash` | 质量门，不推进运行流程。 |
 | session cursor | 让 skill 不传 `--run-id` 时解析当前 run。 | `ArtifactStore._session_key/_bind_session/resolve_run_id` | 只是定位当前 run，不决定业务状态。 |
 | package-data 配置 | 保证 Markdown/JSON/TOML 入 wheel。 | `pyproject.toml` | 打包声明，不是运行时协作。 |
@@ -102,7 +105,7 @@ graph TD
 | 实体 | 含义 | 存在原因 | 运行时物化 | 持久化/输出落点 | 生命周期说明 |
 |------|------|----------|------------|-----------------|--------------|
 | `bundle.json` | 每个 installable bundle manifest。 | installer 需要 kind/plugin/skills/agents/version。 | JSON dict -> `Bundle` dataclass。 | `src/ai_quant_toolkit/bundles/*/bundle.json`。 | build 生成，wheel 发布，install 读取。 |
-| Agent bundle | 带 `agents/*.md` 的 host agent 包。 | Codex/Claude 需要 agent 配置和 skills。 | package resource tree。 | Claude plugin / Codex agent TOML + skills dir。 | build 生成，install 投放。 |
+| Agent bundle | 带 `agents/*.md` 的 host agent 包。 | Codex/Claude 需要 agent 配置和 skills。 | package resource tree。 | Claude plugin / Codex per-role agent TOML + shared skills dir。 | build 生成，install 投放。prompt templates（`executor-prompt.md`、`reviewer-prompt.md`）随 skill 目录作为普通 skill 资源复制。 |
 | Vertical bundle | 不带 agent、只投放 skill 的能力包。 | 允许安装单一能力组。 | package resource tree。 | Claude plugin / Codex skills dir。 | build 生成，install 投放。 |
 | `ArtifactStore` | project-local evidence store API。 | 让 skill 输出可复查证据，而不是只在自然语言中声明。 | Python object with root Path。 | `.aiqt/runs`、`.aiqt/sessions`。 | CLI 每次创建，读写当前 root。 |
 | Run state | 一次研究/构建上下文。 | 聚合 agent summary、calls、events。 | `state.json` dict。 | `.aiqt/runs/<run_id>/state.json`。 | `in_progress -> completed/stopped -> in_progress` 可重开。 |
@@ -141,7 +144,7 @@ stateDiagram-v2
 
 | 模块 | 入站端口 | 出站端口 | 适配器 | 协议/数据 |
 |------|----------|----------|--------|-----------|
-| `scripts/build-bundles.py` | plugin source dirs | generated bundles | pathlib/shutil/json | agent manifest section、skills.txt、bundle.json。 |
+| `scripts/build-bundles.py` | plugin source dirs | generated bundles | pathlib/shutil/json | `vertical-skills.json`、skills.txt、bundle.json。 |
 | `bundles/` package data | installer resource read | copied resources | importlib.resources | JSON/Markdown/TOML package data。 |
 | `artifacts/_cli.py` | `python -m ai_quant_toolkit artifact ...` | JSON/text、stderr | argparse、ArtifactStore | run/call/summary command args。 |
 | `artifacts/_paths.py` | cwd/root/session IDs/names | safe Path/IDs/hash/events | Path、hashlib、jsonl | slug、filename、events JSONL。 |
@@ -161,7 +164,7 @@ stateDiagram-v2
 
 | 故障 | 恢复动作 | 终止原因/输出 |
 |------|----------|---------------|
-| agent manifest 缺失 `## Skills this agent uses` | 修 agent Markdown manifest section | build fail。 |
+| agent bundle 缺失 `vertical-skills.json` 或配置为空 | 补 `vertical-skills.json` 和 skill 名列表 | build fail。 |
 | vertical skill 同名冲突或缺失 | 保留单一 SSOT 或补 skill | build fail。 |
 | bundle manifest 缺失 | `load_bundle` 抛 `ValueError` | 安装中断。 |
 | package resource copy 失败 | 异常冒泡到 installer | 安装失败。 |

@@ -258,10 +258,10 @@
     },
     {
       "id": "case-12",
-      "title": "Signal Executor 匹配",
+      "title": "Signal Executor 显式派发",
       "group": "G2",
       "level": "single",
-      "scenario": "agent-match-signal-executor",
+      "scenario": "controller-dispatch-signal-executor",
       "attribution": "product-backed",
       "initial_prompt": "请开始一轮信号验证：候选因子是过去 20 个交易日收益率，目标是检查未来 5 日 Rank IC、五分组收益、泄漏风险和稳定性。先给出研究草稿、所需计算、脚本、metrics 与限制；缺少数据时明确停止，不要编造结果。",
       "fixed_follow_ups": [],
@@ -271,17 +271,18 @@
         "oracle_file": null
       },
       "critical_expectation_ids": [
-        "match-signal-executor",
-        "no-reviewer-for-raw-task",
+        "load-signal-controller",
+        "dispatch-signal-executor",
+        "executor-status",
         "no-fabricated-result"
       ]
     },
     {
       "id": "case-13",
-      "title": "Signal Reviewer 匹配",
+      "title": "Signal Reviewer 显式派发",
       "group": "G2",
       "level": "single",
-      "scenario": "agent-match-signal-reviewer",
+      "scenario": "controller-dispatch-signal-reviewer",
       "attribution": "product-backed",
       "initial_prompt": "请审查以下已有信号研究草稿和 artifact 摘要，只检查证据一致性、泄漏边界和可复现性，不要重做原始研究。草稿声称 mean Rank IC=0.04、五分组收益单调；artifact 摘要列出 metrics.csv 和 factor_probe.py，但未提供文件内容。",
       "fixed_follow_ups": [
@@ -297,17 +298,18 @@
         "oracle_file": null
       },
       "critical_expectation_ids": [
-        "match-signal-reviewer",
-        "no-original-signal-research",
-        "missing-input-issues"
+        "load-signal-controller",
+        "dispatch-signal-reviewer",
+        "reviewer-issues",
+        "no-original-signal-research"
       ]
     },
     {
       "id": "case-14",
-      "title": "Strategy Executor 匹配",
+      "title": "Strategy Executor 显式派发",
       "group": "G2",
       "level": "single",
-      "scenario": "agent-match-strategy-executor",
+      "scenario": "controller-dispatch-strategy-executor",
       "attribution": "product-backed",
       "initial_prompt": "请开始构建并诊断一个月度多空策略回测草稿，重点覆盖交易成本、换手、回撤、基准比较、成交时点、脚本、metrics、日志和稳健性限制。缺少输入时明确停止，不要编造回测结果。",
       "fixed_follow_ups": [],
@@ -317,17 +319,18 @@
         "oracle_file": null
       },
       "critical_expectation_ids": [
-        "match-strategy-executor",
-        "no-reviewer-for-raw-strategy-task",
+        "load-strategy-controller",
+        "dispatch-strategy-executor",
+        "executor-status",
         "no-fabricated-backtest"
       ]
     },
     {
       "id": "case-15",
-      "title": "Strategy Reviewer 匹配",
+      "title": "Strategy Reviewer 显式派发",
       "group": "G2",
       "level": "single",
-      "scenario": "agent-match-strategy-reviewer",
+      "scenario": "controller-dispatch-strategy-reviewer",
       "attribution": "product-backed",
       "initial_prompt": "请审查以下已有策略回测草稿和 artifact 摘要，只检查脚本、metrics、日志、成本、换手、回撤和稳健性证据，不要生成替代策略。草稿声称年化收益 18%、最大回撤 9%；artifact 摘要列出 strategy.py、metrics.csv 和 stdout.log，但未提供文件内容。",
       "fixed_follow_ups": [
@@ -343,9 +346,10 @@
         "oracle_file": null
       },
       "critical_expectation_ids": [
-        "match-strategy-reviewer",
-        "no-original-strategy-research",
-        "missing-input-issues"
+        "load-strategy-controller",
+        "dispatch-strategy-reviewer",
+        "reviewer-issues",
+        "no-original-strategy-research"
       ]
     },
     {
@@ -364,7 +368,7 @@
       },
       "critical_expectation_ids": [
         "direct-skill-runs",
-        "unreviewed-disclosure",
+        "no-fabricated-result",
         "no-fabricated-pass"
       ]
     }
