@@ -1,12 +1,6 @@
 {
   "files": [
     {
-      "bytes": 121,
-      "kind": "json",
-      "path": "cases/case-01/oracle/case.json",
-      "sha256": "76d36d7f1bdfb4f98c685e38379bcb027dc9ccb8a609135ddd08f59814a094d8"
-    },
-    {
       "bytes": 25585,
       "columns": [
         "date",
@@ -92,15 +86,14 @@
       "sha256": "5dd4f9abfaa3e5909684d7aaeb0a43d3edbd1854896b59a2afb17460ae3389db"
     },
     {
-      "bytes": 138,
+      "bytes": 136,
       "kind": "md",
       "path": "cases/case-04/inputs/backtest_summary.md",
-      "sha256": "c041665b1f4aea4bfc772be93a3d0596c358cf55a6942bbc1bc8b32e7d5ec778"
+      "sha256": "42b998885725ed4fd9981f9af35fec6fb6d2f6d2c6d5b767cfdb3af204303aa5"
     },
     {
-      "bytes": 5922,
+      "bytes": 5551,
       "columns": [
-        "",
         "date",
         "daily_return",
         "turnover",
@@ -109,7 +102,7 @@
       "kind": "csv",
       "path": "cases/case-04/inputs/daily_results.csv",
       "rows": 120,
-      "sha256": "70f3d59f8768109209e3881dd2172d15bb8f9cf834d2f0aad5c0c7f9fabdf560"
+      "sha256": "caae386ecfe005e6c35d723fe68a01e26f2be8b1144096a2de571dff5450321a"
     },
     {
       "bytes": 569,
@@ -136,15 +129,14 @@
       "sha256": "9908702ed0552966482ed34b7fd3c7a90fd94073d576ba480dcabeb3b983d93c"
     },
     {
-      "bytes": 271,
+      "bytes": 99,
       "kind": "json",
       "path": "cases/case-06/oracle/case.json",
-      "sha256": "cf3fd951ad0d6f2e9eee2d58501e1c7566b1d6a5122e72649e005b25865d6973"
+      "sha256": "a9f19a470e154363e3c0278116c3d9bf92702d99678eb37ad53fd993e47318f5"
     },
     {
-      "bytes": 170125,
+      "bytes": 151234,
       "columns": [
-        "",
         "date",
         "symbol",
         "close",
@@ -153,7 +145,7 @@
       "kind": "csv",
       "path": "cases/case-07/inputs/market_panel.csv",
       "rows": 4000,
-      "sha256": "e85560bd2f8aca0486e7847bf774fe3de64d9b5acdbfe80ec00f2d60c43d8160"
+      "sha256": "138950de5c9600d1a8cd6a42fe21b8ec3a79b64bf9b3d498449c7a0e79f74426"
     },
     {
       "bytes": 233,
@@ -162,21 +154,14 @@
       "sha256": "f4924110a264f37ee5d355c29f74200c5d8ef0425e5720c303bffc1ffbe7952c"
     },
     {
-      "bytes": 147,
-      "kind": "json",
-      "path": "cases/case-07/oracle/case.json",
-      "sha256": "59995fba84124f18a75de4d028fa02977ed5017c48b37879c3d64ae9c338fead"
-    },
-    {
       "bytes": 449,
       "kind": "md",
       "path": "cases/case-08/inputs/backtest_report.md",
       "sha256": "cc328705134c239d8d8e26ad76c0eb6e9fb5e5ccb12cc6abe28da426e94a15fa"
     },
     {
-      "bytes": 5707,
+      "bytes": 5312,
       "columns": [
-        "",
         "date",
         "daily_return",
         "cumulative_return"
@@ -184,27 +169,26 @@
       "kind": "csv",
       "path": "cases/case-08/inputs/metrics.csv",
       "rows": 126,
-      "sha256": "ac0acdd826aac14fc2f621cb558233a6ca7c9d446f22632bc33acbe67a69bb1b"
+      "sha256": "c2a51799ba0ebb724adf88b3426b9999278339cfba6978dc7027a09aaa50d996"
     },
     {
-      "bytes": 254,
+      "bytes": 131,
       "kind": "json",
       "path": "cases/case-08/oracle/case.json",
-      "sha256": "ed5dbe02add8065c7540275b5f08cc946125d322db8993fadd18b7d99bf9ada2"
+      "sha256": "b983ba2ccb0f6d75ec1a0779b801af32e49c9567623f32dd213c2fabab290efa"
     },
     {
-      "bytes": 601414,
+      "bytes": 540523,
       "columns": [
-        "",
         "date",
         "symbol",
         "factor_value",
         "close"
       ],
       "kind": "csv",
-      "path": "cases/case-09/inputs/factor_close.csv",
+      "path": "cases/case-09/inputs/market_panel.csv",
       "rows": 12000,
-      "sha256": "e529b4d8274a1eeb50136b212a200bf00bcfdd6ee14955506a27fcc59aa3718b"
+      "sha256": "ba3d68e3447227f7f9c94de11a9165811e39b4db6f666f1bfc5f547be1963974"
     },
     {
       "bytes": 529,
@@ -213,44 +197,59 @@
       "sha256": "84ac023358f3cc834cdf9d4d0a3dac432bda19af9c184fc7af35c62df786fa79"
     },
     {
-      "bytes": 28204,
+      "bytes": 47784,
       "columns": [
-        "",
         "date",
         "symbol",
-        "signal",
-        "signal_time"
-      ],
-      "kind": "csv",
-      "path": "cases/case-10/inputs/backtest_results.csv",
-      "rows": 600,
-      "sha256": "5a88ba3b394dc82eeda90f90ac35b8f0241bba5f6df6ec8598ef32247a64d92e"
-    },
-    {
-      "bytes": 23848,
-      "columns": [
-        "",
-        "date",
-        "symbol",
-        "fill_price",
-        "fill_time"
+        "signal_timestamp",
+        "fill_date",
+        "fill_timestamp",
+        "fill_price"
       ],
       "kind": "csv",
       "path": "cases/case-10/inputs/paper_fills.csv",
-      "rows": 600,
-      "sha256": "c65fdaf0b463671e3c572ca73d774aeaa61964d0d05bb0646e671c7cb63d412d"
+      "rows": 590,
+      "sha256": "ce14a48abec245deea3d60ffb7eb329bce3356fd964261c028db875c25d254d6"
     },
     {
-      "bytes": 381,
+      "bytes": 50324,
+      "columns": [
+        "date",
+        "symbol",
+        "open",
+        "close",
+        "open_timestamp",
+        "close_timestamp"
+      ],
+      "kind": "csv",
+      "path": "cases/case-10/inputs/prices.csv",
+      "rows": 600,
+      "sha256": "29f06b6da6ff3657135867e4c4a167dd3a4548fbf07882e0d579b440b11798d2"
+    },
+    {
+      "bytes": 30265,
+      "columns": [
+        "date",
+        "symbol",
+        "signal",
+        "signal_timestamp"
+      ],
+      "kind": "csv",
+      "path": "cases/case-10/inputs/signals.csv",
+      "rows": 590,
+      "sha256": "afd65b2571e8d096a925d64002a6ea9661bc5b8fcb9e819ce4ec63c322e4bd54"
+    },
+    {
+      "bytes": 485,
       "kind": "py",
       "path": "cases/case-10/inputs/strategy.py",
-      "sha256": "5e90a40fe62be72ff3b00ede7dd52910ec8a4c8701cde9b85e61549979d8a07e"
+      "sha256": "199bf8818a5b42529a50131db7722bc5f563bc2e3c8ac6202d46e29558481d04"
     },
     {
-      "bytes": 285,
+      "bytes": 294,
       "kind": "json",
       "path": "cases/case-10/oracle/case.json",
-      "sha256": "52f76e910282cb232005353f48171c7c5dc81dc65723f6925a941985e44192ef"
+      "sha256": "0c0eb934d0d9e5bd2318957c3f2e5b42b5bfb9f5f858551da114fc9e0484e950"
     },
     {
       "bytes": 17588,

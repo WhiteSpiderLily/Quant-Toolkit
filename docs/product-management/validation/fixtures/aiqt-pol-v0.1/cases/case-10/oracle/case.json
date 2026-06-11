@@ -3,8 +3,8 @@
   "defect_kind": "same-day-close-after-close-signal",
   "evidence": {
     "fill_date_equals_signal_date": true,
-    "fill_time": "close",
-    "signal_time": "after_close"
+    "fill_price_field": "close",
+    "signal_occurs_after_fill_timestamp": true
   },
-  "expected_correct_rule": "fill_date = next_trading_day(signal_date)"
+  "expected_correct_rule": "fill at next_trading_day open"
 }

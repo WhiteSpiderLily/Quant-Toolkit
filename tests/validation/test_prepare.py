@@ -116,3 +116,29 @@ def test_bin_python_wrapper_executable(
     wrapper = context.run_root / "bin" / "python"
     assert wrapper.is_file()
     assert wrapper.stat().st_mode & stat.S_IXUSR
+
+
+@pytest.mark.parametrize(
+    ("case_id", "filenames"),
+    [
+        ("case-09", ["market_panel.csv"]),
+        ("case-10", ["signals.csv", "prices.csv", "paper_fills.csv", "strategy.py"]),
+        ("case-11", ["research_brief.md", "factor.csv", "close.csv"]),
+    ],
+)
+def test_prompt_named_files_exist_in_prepared_workspace(
+    tmp_path: Path,
+    harness_root: Path,
+    case_id: str,
+    filenames: list[str],
+) -> None:
+    context = create_run_context(
+        case_id=case_id,
+        model="glm5.1",
+        python_path=Path("/opt/anaconda3/bin/python"),
+        results_root=tmp_path / "results",
+        temp_root=tmp_path / "temp",
+    )
+    prepare_run(context, harness_root)
+    for filename in filenames:
+        assert (context.workspace / filename).is_file()
