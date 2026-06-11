@@ -484,7 +484,14 @@ class TestManifest:
 # Task 6: Fixture verification and objective check tests
 # ---------------------------------------------------------------------------
 
-from harness.fixtures import run_objective_check, run_objective_checks, verify_fixtures, load_oracle
+from harness.errors import FixtureError
+from harness.fixtures import (
+    load_oracle,
+    resolve_oracle_path,
+    run_objective_check,
+    run_objective_checks,
+    verify_fixtures,
+)
 
 
 def _make_evidence_csv(tmp_path: Path, filename: str, content: str) -> Path:
@@ -557,12 +564,46 @@ class TestRowCountDrift:
         pytest.skip("no CSV files in generated fixtures")
 
 
-# ---------- Missing oracle ----------
+# ---------- Oracle helpers ----------
 
-class TestMissingOracle:
+class TestOracleHelpers:
+    def test_resolve_oracle_path_returns_safe_existing_file(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        oracle = tmp_path / "oracle" / "case.json"
+        oracle.parent.mkdir()
+        oracle.write_text('{"expected": 1}', encoding="utf-8")
+
+        assert resolve_oracle_path(tmp_path, "oracle/case.json") == oracle
+
     def test_missing_oracle_file_fails(self, tmp_path: Path) -> None:
-        with pytest.raises(Exception):
-            load_oracle(tmp_path, "oracle/case.json")
+        with pytest.raises(FixtureError, match="oracle file not found"):
+            resolve_oracle_path(tmp_path, "oracle/case.json")
+
+    def test_escaping_oracle_path_fails(self, tmp_path: Path) -> None:
+        with pytest.raises(FixtureError, match="oracle path rejected") as exc:
+            resolve_oracle_path(tmp_path, "../oracle.json")
+
+        assert exc.value.details["path"] == "../oracle.json"
+
+    def test_load_oracle_returns_mapping(self, tmp_path: Path) -> None:
+        oracle = tmp_path / "oracle.json"
+        oracle.write_text('{"expected": 1}', encoding="utf-8")
+
+        assert load_oracle(tmp_path, "oracle.json") == {"expected": 1}
+
+    def test_invalid_oracle_json_is_fixture_error(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        oracle = tmp_path / "oracle.json"
+        oracle.write_text("{invalid", encoding="utf-8")
+
+        with pytest.raises(FixtureError, match="invalid oracle JSON") as exc:
+            load_oracle(tmp_path, "oracle.json")
+
+        assert exc.value.details["path"] == "oracle.json"
 
 
 # ---------- Extra file ----------

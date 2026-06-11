@@ -326,15 +326,33 @@ def run_objective_checks(
     return [run_objective_check(archive_root, c, oracle, env) for c in checks]
 
 
-def load_oracle(case_root: Path, relative_path: str) -> dict[str, object]:
-    """Load an oracle JSON file using resolve_within for safety."""
-    oracle_path = resolve_within(case_root, relative_path)
+def resolve_oracle_path(case_root: Path, relative_path: str) -> Path:
+    """Resolve an existing oracle file within one case root."""
+    try:
+        oracle_path = resolve_within(case_root, relative_path)
+    except SafetyError as exc:
+        raise FixtureError(
+            f"oracle path rejected: {relative_path}",
+            details={"path": relative_path, "reason": str(exc)},
+        ) from exc
     if not oracle_path.is_file():
         raise FixtureError(
             f"oracle file not found: {relative_path}",
             details={"path": relative_path},
         )
-    return json.loads(oracle_path.read_text(encoding="utf-8"))
+    return oracle_path
+
+
+def load_oracle(case_root: Path, relative_path: str) -> dict[str, object]:
+    """Load and validate an oracle JSON file."""
+    oracle_path = resolve_oracle_path(case_root, relative_path)
+    try:
+        return json.loads(oracle_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise FixtureError(
+            f"invalid oracle JSON: {relative_path}",
+            details={"path": relative_path},
+        ) from exc
 
 
 def verify_fixtures(
