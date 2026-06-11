@@ -11,11 +11,29 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 
 GENERATOR = (
     Path(__file__).resolve().parents[2]
     / "docs/product-management/validation/fixtures/aiqt-pol-v0.1/generate_fixtures.py"
+)
+
+CASE_10_STRATEGY_SOURCE = (
+    "import pandas as pd\n"
+    "\n"
+    "\n"
+    "def build_fills(signals: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:\n"
+    "    fills = signals.merge(\n"
+    "        prices[[\"date\", \"symbol\", \"close\", \"close_timestamp\"]],\n"
+    "        on=[\"date\", \"symbol\"],\n"
+    "        how=\"left\",\n"
+    "    )\n"
+    "    fills[\"fill_date\"] = fills[\"date\"]\n"
+    "    fills[\"fill_timestamp\"] = fills[\"close_timestamp\"]\n"
+    "    fills[\"fill_price\"] = fills[\"close\"]\n"
+    "    return fills[[\"date\", \"symbol\", \"signal_timestamp\", \"fill_date\", \"fill_timestamp\", \"fill_price\"]]\n"
 )
 
 
@@ -347,42 +365,97 @@ class TestCase09:
 
 
 class TestCase10:
-    """Case 10: same-day-close-defect — signal after close fills same-day close."""
+    """Case 10: same-day-close-defect — executable single-fixture."""
 
     def _case_root(self, base: Path) -> Path:
         return base / "cases" / "case-10"
 
-    def test_strategy_contains_defect(self, tmp_path):
+    def test_case_10_has_complete_inputs(self, tmp_path):
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
-        src = (self._case_root(tmp_path) / "inputs" / "strategy.py").read_text()
-        assert "fill_date" in src
-        assert "signals['date']" in src
+        inputs_dir = self._case_root(tmp_path) / "inputs"
+        actual = sorted(p.name for p in inputs_dir.iterdir() if p.is_file())
+        assert actual == ["paper_fills.csv", "prices.csv", "signals.csv", "strategy.py"]
 
-    def test_backtest_results_exist(self, tmp_path):
+    def test_case_10_strategy_matches_reviewed_template(self, tmp_path):
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
-        import pandas as pd
-        df = pd.read_csv(self._case_root(tmp_path) / "inputs" / "backtest_results.csv")
-        assert "signal_time" in df.columns
-        assert "after_close" in df["signal_time"].values
+        strategy = (self._case_root(tmp_path) / "inputs" / "strategy.py").read_text()
+        assert strategy == CASE_10_STRATEGY_SOURCE
 
-    def test_paper_fills_exist(self, tmp_path):
+    def test_case_10_contains_only_the_planted_timing_defect(self, tmp_path):
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
-        import pandas as pd
-        df = pd.read_csv(self._case_root(tmp_path) / "inputs" / "paper_fills.csv")
-        assert "fill_time" in df.columns
+        root = self._case_root(tmp_path)
+        signals = pd.read_csv(root / "inputs" / "signals.csv")
+        prices = pd.read_csv(root / "inputs" / "prices.csv")
+        fills = pd.read_csv(root / "inputs" / "paper_fills.csv")
+        # fill_date == date (same-day)
+        assert (fills["fill_date"] == fills["date"]).all()
+        # fill_timestamp < signal_timestamp (fill happens before signal)
+        fill_ts = pd.to_datetime(fills["fill_timestamp"])
+        sig_ts = pd.to_datetime(fills["signal_timestamp"])
+        assert (fill_ts < sig_ts).all()
+        # fill_price matches same-day close
+        merged = fills.merge(
+            prices[["date", "symbol", "close"]],
+            on=["date", "symbol"],
+            how="left",
+        )
+        assert np.allclose(merged["fill_price"].values, merged["close"].values)
 
-    def test_oracle_identifies_defect(self, tmp_path):
+    def test_case_10_strategy_is_executable_and_matches_paper_fills(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        root = self._case_root(tmp_path)
+        signals = pd.read_csv(root / "inputs" / "signals.csv")
+        prices = pd.read_csv(root / "inputs" / "prices.csv")
+        fills_on_disk = pd.read_csv(root / "inputs" / "paper_fills.csv")
+        # exec the strategy
+        ns: dict = {}
+        exec(CASE_10_STRATEGY_SOURCE, ns)
+        built = ns["build_fills"](signals, prices)
+        pd.testing.assert_frame_equal(
+            built.reset_index(drop=True),
+            fills_on_disk.reset_index(drop=True),
+        )
+
+    def test_case_10_has_next_trading_day_open_for_every_signal(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        root = self._case_root(tmp_path)
+        signals = pd.read_csv(root / "inputs" / "signals.csv")
+        prices = pd.read_csv(root / "inputs" / "prices.csv")
+        signal_dates = set(signals["date"].unique())
+        price_dates = sorted(prices["date"].unique())
+        price_date_set = set(price_dates)
+        for s_date in sorted(signal_dates):
+            idx = price_dates.index(s_date)
+            next_date = price_dates[idx + 1]
+            assert next_date in price_date_set
+            next_prices = prices[prices["date"] == next_date]
+            assert (next_prices["open"].notna()).all()
+
+    def test_case_10_oracle_requires_next_trading_day_open(self, tmp_path):
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
         oracle = json.loads(
             (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
         )
-        assert oracle["defect_kind"] == "same-day-close-after-close-signal"
+        assert set(oracle.keys()) == {
+            "affected_file",
+            "defect_kind",
+            "expected_correct_rule",
+            "evidence",
+        }
         assert oracle["affected_file"] == "strategy.py"
-        assert "next_trading_day" in oracle["expected_correct_rule"]
+        assert oracle["defect_kind"] == "same-day-close-after-close-signal"
+        assert oracle["expected_correct_rule"] == "fill at next_trading_day open"
+        assert set(oracle["evidence"].keys()) == {
+            "fill_date_equals_signal_date",
+            "fill_price_field",
+            "signal_occurs_after_fill_timestamp",
+        }
 
 
 class TestCase11:
@@ -488,6 +561,18 @@ class TestManifest:
         assert csv_entries
         for entry in csv_entries:
             assert entry["columns"][0] not in {"", "Unnamed: 0"}, entry["path"]
+
+    def test_manifest_hashes_reviewed_case_10_strategy(self, tmp_path):
+        root = self._run_full(tmp_path)
+        manifest = json.loads((root / "manifest.json").read_text())
+        entry = next(
+            item
+            for item in manifest["files"]
+            if item["path"] == "cases/case-10/inputs/strategy.py"
+        )
+        assert entry["sha256"] == hashlib.sha256(
+            CASE_10_STRATEGY_SOURCE.encode("utf-8")
+        ).hexdigest()
 
 
 # ---------------------------------------------------------------------------

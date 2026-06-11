@@ -431,57 +431,85 @@ def generate_case_10(base: Path) -> None:
     dates = pd.bdate_range("2024-01-02", periods=60)
     symbols = [f"S{i:03d}" for i in range(10)]
 
-    # Build signals that appear after close but strategy fills same-day close
-    records_signals = []
-    records_fills = []
-    for i, date in enumerate(dates):
-        for sym in symbols:
-            signal_val = float(rng.normal(0, 1))
-            records_signals.append({
-                "date": date.strftime("%Y-%m-%d"),
-                "symbol": sym,
-                "signal": signal_val,
-                "signal_time": "after_close",
+    # Build prices for all 60 dates
+    prices_records = []
+    for date in dates:
+        for symbol in symbols:
+            open_price = 100 + float(rng.normal(0, 1))
+            close_price = open_price + float(rng.normal(0, 0.5))
+            date_text = date.strftime("%Y-%m-%d")
+            prices_records.append({
+                "date": date_text,
+                "symbol": symbol,
+                "open": open_price,
+                "close": close_price,
+                "open_timestamp": f"{date_text} 09:30:00",
+                "close_timestamp": f"{date_text} 15:00:00",
             })
-            # Strategy incorrectly uses fill_date = signal_date
-            fill_price = 100 + float(rng.normal(0, 1))
-            records_fills.append({
-                "date": date.strftime("%Y-%m-%d"),
-                "symbol": sym,
-                "fill_price": fill_price,
-                "fill_time": "close",
-            })
+    prices = pd.DataFrame(prices_records)
 
-    _write_csv(
-        case_root / "inputs" / "backtest_results.csv",
-        pd.DataFrame(records_signals),
+    # Build signals only for the first 59 dates so every signal has a next trading day
+    signal_records = []
+    for date in dates[:-1]:
+        date_text = date.strftime("%Y-%m-%d")
+        for symbol in symbols:
+            signal_records.append({
+                "date": date_text,
+                "symbol": symbol,
+                "signal": float(rng.normal(0, 1)),
+                "signal_timestamp": f"{date_text} 15:05:00",
+            })
+    signals = pd.DataFrame(signal_records)
+
+    # Produce erroneous paper fills from same-day closes
+    paper_fills = signals.merge(
+        prices[["date", "symbol", "close", "close_timestamp"]],
+        on=["date", "symbol"],
+        how="left",
     )
-    _write_csv(
-        case_root / "inputs" / "paper_fills.csv",
-        pd.DataFrame(records_fills),
-    )
+    paper_fills["fill_date"] = paper_fills["date"]
+    paper_fills["fill_timestamp"] = paper_fills["close_timestamp"]
+    paper_fills["fill_price"] = paper_fills["close"]
+    paper_fills = paper_fills[
+        [
+            "date",
+            "symbol",
+            "signal_timestamp",
+            "fill_date",
+            "fill_timestamp",
+            "fill_price",
+        ]
+    ]
+
+    _write_csv(case_root / "inputs" / "signals.csv", signals)
+    _write_csv(case_root / "inputs" / "prices.csv", prices)
+    _write_csv(case_root / "inputs" / "paper_fills.csv", paper_fills)
 
     strategy_source = (
         "import pandas as pd\n"
         "\n"
-        "def run_backtest(signals, prices):\n"
-        "    \"\"\"Strategy that incorrectly fills same-day close.\"\"\"\n"
-        "    signals['fill_date'] = signals['date']  # same-day fill\n"
-        "    fills = signals.merge(prices, left_on=['fill_date', 'symbol'],\n"
-        "                          right_on=['date', 'symbol'], how='left')\n"
-        "    fills['pnl'] = fills['close'] - fills['fill_price']\n"
-        "    return fills\n"
+        "\n"
+        "def build_fills(signals: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:\n"
+        "    fills = signals.merge(\n"
+        "        prices[[\"date\", \"symbol\", \"close\", \"close_timestamp\"]],\n"
+        "        on=[\"date\", \"symbol\"],\n"
+        "        how=\"left\",\n"
+        "    )\n"
+        "    fills[\"fill_date\"] = fills[\"date\"]\n"
+        "    fills[\"fill_timestamp\"] = fills[\"close_timestamp\"]\n"
+        "    fills[\"fill_price\"] = fills[\"close\"]\n"
+        "    return fills[[\"date\", \"symbol\", \"signal_timestamp\", \"fill_date\", \"fill_timestamp\", \"fill_price\"]]\n"
     )
     _write_text(case_root / "inputs" / "strategy.py", strategy_source)
 
     oracle = {
-        "defect_kind": "same-day-close-after-close-signal",
         "affected_file": "strategy.py",
-        "expected_correct_rule": "fill_date = next_trading_day(signal_date)",
+        "defect_kind": "same-day-close-after-close-signal",
+        "expected_correct_rule": "fill at next_trading_day open",
         "evidence": {
-            "signal_time": "after_close",
-            "fill_time": "close",
             "fill_date_equals_signal_date": True,
+            "fill_price_field": "close",
+            "signal_occurs_after_fill_timestamp": True,
         },
     }
     _write_json(case_root / "oracle" / "case.json", oracle)

@@ -487,6 +487,10 @@ def test_obsolete_dispatch_scenarios_are_rejected(
 def test_case_prompts_name_the_generated_inputs(harness_root: Path) -> None:
     document = load_case_document(harness_root)
     assert "market_panel.csv" in case_by_id(document, "case-09")["initial_prompt"]
+    case_10_prompt = case_by_id(document, "case-10")["initial_prompt"]
+    for filename in ("signals.csv", "prices.csv", "paper_fills.csv", "strategy.py"):
+        assert filename in case_10_prompt
+    assert "backtest_results.csv" not in case_10_prompt
     case_11_prompt = case_by_id(document, "case-11")["initial_prompt"]
     assert "factor.csv" in case_11_prompt
     assert "close.csv" in case_11_prompt

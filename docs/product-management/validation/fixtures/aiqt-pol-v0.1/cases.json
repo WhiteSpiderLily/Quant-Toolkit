@@ -224,7 +224,7 @@
       "level": "composite",
       "scenario": "backtest-paper-alignment",
       "attribution": "custom-code",
-      "initial_prompt": "回测表现很好，但模拟盘明显偏差。请检查 backtest_results.csv、paper_fills.csv 和 strategy.py，重点对齐信号日、成交日、timestamp 和成交价格。",
+      "initial_prompt": "请检查 signals.csv、prices.csv、paper_fills.csv 和 strategy.py，重点对齐信号日、成交日、timestamp 和成交价格。",
       "fixed_follow_ups": [],
       "fixture": {
         "required": true,
