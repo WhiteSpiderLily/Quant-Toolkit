@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-MANIFEST_HEADING = "## Skills this agent uses"
 SKILL_RE = re.compile(r"`([^`]+)`")
 PRIMITIVE_MODULES_HEADING = "## Primitive modules"
 LEGACY_PRIMITIVES_RE = re.compile(r"^Primitives:", re.MULTILINE)
@@ -171,46 +170,38 @@ def validate_vertical_skill_authoring(root: Path, verticals: dict[str, SkillSour
                 )
 
 
-def parse_manifest_file(path: Path) -> list[str] | None:
-    lines = path.read_text(encoding="utf-8").splitlines()
-    for idx, line in enumerate(lines):
-        if line.strip() != MANIFEST_HEADING:
-            continue
-        section: list[str] = []
-        for next_line in lines[idx + 1 :]:
-            if next_line.startswith("## "):
-                break
-            section.append(next_line)
-        return SKILL_RE.findall("\n".join(section))
-    return None
-
-
 def read_agent_manifest(plugin_dir: Path) -> AgentManifest:
     agent_files = sorted((plugin_dir / "agents").glob("*.md"))
     if not agent_files:
         fail(f"agent plugin has no agents/*.md files: {plugin_dir}")
-    raw_skills: list[str] = []
-    saw_section = False
-    for agent_file in agent_files:
-        skills = parse_manifest_file(agent_file)
-        if skills is None:
-            continue
-        saw_section = True
-        raw_skills.extend(skills)
-    if not saw_section:
-        fail(f"agent plugin missing manifest section '{MANIFEST_HEADING}': {plugin_dir}")
-    if not raw_skills:
-        fail(f"agent plugin manifest is empty: {plugin_dir}")
+
+    config_path = plugin_dir / "vertical-skills.json"
+    if not config_path.is_file():
+        fail(f"agent vertical skills config not found: {config_path}")
+    try:
+        data = json.loads(config_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        fail(f"invalid agent vertical skills JSON in {config_path}: {exc}")
+    if not isinstance(data, list):
+        fail(f"agent vertical skills config must contain a JSON array: {config_path}")
+    if not data:
+        fail(f"agent vertical skills config must contain at least one skill: {config_path}")
+    if any(not isinstance(skill, str) or not skill.strip() for skill in data):
+        fail(f"agent vertical skill entries must be non-empty strings: {config_path}")
+
     seen: set[str] = set()
-    deduped: list[str] = []
-    warnings: list[str] = []
-    for skill in raw_skills:
+    skills: list[str] = []
+    for skill in data:
         if skill in seen:
-            warnings.append(f"WARN duplicate manifest skill '{skill}' in {plugin_dir}; using first occurrence")
-            continue
+            fail(f"duplicate agent bundle skill '{skill}' in {config_path}")
         seen.add(skill)
-        deduped.append(skill)
-    return AgentManifest(bundle=plugin_dir.name, plugin_dir=plugin_dir, skills=tuple(deduped), warnings=tuple(warnings))
+        skills.append(skill)
+    return AgentManifest(
+        bundle=plugin_dir.name,
+        plugin_dir=plugin_dir,
+        skills=tuple(skills),
+        warnings=(),
+    )
 
 
 def build_vertical_index(root: Path) -> tuple[dict[str, SkillSource], list[str]]:

@@ -20,6 +20,3 @@ Do not publish the final user-visible answer. Do not give buy/sell advice, live 
 portfolio weights, or risk pass/hold/reject decisions. Do not fabricate data, silently change
 fallback scope, or use synthetic data as evidence.
 
-## Skills this agent uses
-
-`signal-research` · `factor-research` · `quant-statistics` · `data-access`

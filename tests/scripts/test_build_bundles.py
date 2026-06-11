@@ -17,6 +17,23 @@ def write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def write_agent_bundle_config(
+    repo: Path,
+    bundle: str,
+    skills: object,
+    *,
+    agent_name: str = "executor",
+) -> None:
+    write(
+        repo / f"plugins/agent-plugins/{bundle}/vertical-skills.json",
+        json.dumps(skills, ensure_ascii=False, indent=2) + "\n",
+    )
+    write(
+        repo / f"plugins/agent-plugins/{bundle}/agents/{agent_name}.md",
+        f"---\nname: {agent_name}\ndescription: fixture agent\n---\n\nFixture role.\n",
+    )
+
+
 def run_build(repo: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), "--root", str(repo)],
@@ -87,9 +104,11 @@ def test_build_bundles_syncs_agent_skills_and_package_resources(tmp_path: Path) 
         tmp_path / "plugins/vertical-plugins/signal-research/skills/quant-statistics/SKILL.md",
         "stats vertical\n",
     )
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
-        "## Skills this agent uses\n\n`signal-research` · `factor-research` · `quant-statistics`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research", "factor-research", "quant-statistics"],
+        agent_name="signal-research-executor",
     )
 
     result = run_build(tmp_path)
@@ -103,9 +122,9 @@ def test_build_bundles_syncs_agent_skills_and_package_resources(tmp_path: Path) 
     assert manifest["plugin_name"] == "aiqt-signal-researcher"
     assert manifest["kind"] == "agent"
     assert manifest["version"] == "0.1.0"
-    assert manifest["agents"] == ["agents/signal-researcher.md"]
+    assert manifest["agents"] == ["agents/signal-research-executor.md"]
     assert "skills/signal-research/SKILL.md" in manifest["skills"]
-    assert (bundle / "agents/signal-researcher.md").exists()
+    assert (bundle / "agents/signal-research-executor.md").exists()
     assert (bundle / "skills/signal-research/SKILL.md").read_text(encoding="utf-8") == "signal vertical\n"
 
 
@@ -119,9 +138,11 @@ def test_build_bundles_writes_vertical_bundle_without_agents_or_commands(tmp_pat
         tmp_path / "plugins/vertical-plugins/signal-research/commands/signal-research.md",
         "old command\n",
     )
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
-        "## Skills this agent uses\n\n`signal-research`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research"],
+        agent_name="signal-researcher",
     )
 
     result = run_build(tmp_path)
@@ -139,9 +160,11 @@ def test_build_bundles_fails_for_conflicting_vertical_skill_sources(tmp_path: Pa
     seed_primitive_package(tmp_path)
     write(tmp_path / "plugins/vertical-plugins/a/skills/quant-statistics/SKILL.md", "first\n")
     write(tmp_path / "plugins/vertical-plugins/b/skills/quant-statistics/SKILL.md", "second\n")
-    write(
-        tmp_path / "plugins/agent-plugins/strategy-builder/agents/strategy-builder.md",
-        "## Skills this agent uses\n\n`quant-statistics`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "strategy-builder",
+        ["quant-statistics"],
+        agent_name="strategy-builder",
     )
 
     result = run_build(tmp_path)
@@ -157,9 +180,11 @@ def test_build_bundles_honors_skills_txt_and_copies_assets(tmp_path: Path) -> No
     write(tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md", "signal\n")
     write(tmp_path / "plugins/vertical-plugins/signal-research/skills/unused-local/SKILL.md", "unused\n")
     write(tmp_path / "plugins/vertical-plugins/signal-research/skills.txt", "signal-research\ndata-access\n")
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-researcher.md",
-        "## Skills this agent uses\n\n`signal-research` · `data-access`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research", "data-access"],
+        agent_name="signal-researcher",
     )
 
     result = run_build(tmp_path)
@@ -195,17 +220,19 @@ def test_build_bundles_fails_for_duplicate_skill_names_with_different_content(tm
     assert "conflicting vertical skill 'data-access'" in result.stderr
 
 
-def test_build_bundles_allows_reviewer_agent_without_manifest(tmp_path: Path) -> None:
+def test_build_bundles_copies_all_agents_from_configured_bundle(tmp_path: Path) -> None:
     seed_primitive_package(tmp_path)
     write(tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md", "signal\n")
     write(tmp_path / "plugins/vertical-plugins/signal-research/skills/data-access/SKILL.md", "data\n")
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
-        "## Skills this agent uses\n\n`signal-research` · `data-access`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research", "data-access"],
+        agent_name="signal-research-executor",
     )
     write(
         tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-reviewer.md",
-        "Reviewer without skill manifest\n",
+        "---\nname: signal-research-reviewer\ndescription: reviewer\n---\n\nReviewer role.\n",
     )
 
     result = run_build(tmp_path)
@@ -233,9 +260,11 @@ def test_build_bundles_fails_when_vertical_skill_declares_agent_protocol(tmp_pat
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "Agent protocol: `plugins/agent-plugins/signal-researcher/`\n",
     )
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
-        "## Skills this agent uses\n\n`signal-research`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research"],
+        agent_name="signal-research-executor",
     )
 
     result = run_build(tmp_path)
@@ -251,9 +280,11 @@ def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_slug(tmp_
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "Examples: `signal-researcher`\n",
     )
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
-        "## Skills this agent uses\n\n`signal-research`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research"],
+        agent_name="signal-research-executor",
     )
 
     result = run_build(tmp_path)
@@ -268,9 +299,11 @@ def test_build_bundles_fails_when_vertical_skill_mentions_agent_plugin_display_n
         tmp_path / "plugins/vertical-plugins/data-source/skills/data-access/SKILL.md",
         "Use this skill when a Signal Researcher task needs market data.\n",
     )
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
-        "## Skills this agent uses\n\n`data-access`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["data-access"],
+        agent_name="signal-research-executor",
     )
 
     result = run_build(tmp_path)
@@ -289,9 +322,11 @@ def test_build_bundles_fails_when_vertical_skill_calls_another_skill(tmp_path: P
         tmp_path / "plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
         "factor\n",
     )
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
-        "## Skills this agent uses\n\n`signal-research` · `factor-research`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research", "factor-research"],
+        agent_name="signal-research-executor",
     )
 
     result = run_build(tmp_path)
@@ -310,9 +345,11 @@ def test_build_bundles_fails_when_vertical_skill_links_another_skill_file(tmp_pa
         tmp_path / "plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
         "factor\n",
     )
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
-        "## Skills this agent uses\n\n`signal-research` · `factor-research`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research", "factor-research"],
+        agent_name="signal-research-executor",
     )
 
     result = run_build(tmp_path)
@@ -331,9 +368,11 @@ def test_build_bundles_fails_when_vertical_skill_declares_skill_dependency_headi
         tmp_path / "plugins/vertical-plugins/signal-research/skills/factor-research/SKILL.md",
         "factor\n",
     )
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/signal-research-executor.md",
-        "## Skills this agent uses\n\n`signal-research` · `factor-research`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research", "factor-research"],
+        agent_name="signal-research-executor",
     )
 
     result = run_build(tmp_path)
@@ -348,9 +387,10 @@ def test_build_generates_primitive_assets_before_copying(tmp_path: Path) -> None
         tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
         "# Signal\n\n## Primitive modules\n\n`ai_quant_toolkit.fixture`\n",
     )
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/executor.md",
-        "## Skills this agent uses\n\n`signal-research`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research"],
     )
 
     result = run_build(tmp_path)
@@ -486,9 +526,10 @@ def test_generated_asset_preserves_schema_key_order_and_copy_bytes(tmp_path: Pat
     seed_primitive_package(tmp_path)
     skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
     write(skill / "SKILL.md", "## Primitive modules\n\n`ai_quant_toolkit.fixture`\n")
-    write(
-        tmp_path / "plugins/agent-plugins/signal-researcher/agents/executor.md",
-        "## Skills this agent uses\n\n`signal-research`\n",
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research"],
     )
 
     result = run_build(tmp_path)
@@ -500,3 +541,45 @@ def test_generated_asset_preserves_schema_key_order_and_copy_bytes(tmp_path: Pat
     text = vertical.read_text()
     assert text.index('"module"') < text.index('"name"') < text.index('"description"')
     assert vertical.read_bytes() == agent.read_bytes() == package.read_bytes()
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ({"skills": ["signal-research"]}, "must contain a JSON array"),
+        ([], "must contain at least one skill"),
+        (["signal-research", 7], "skill entries must be non-empty strings"),
+        (["signal-research", ""], "skill entries must be non-empty strings"),
+        (["signal-research", "signal-research"], "duplicate agent bundle skill"),
+        (["missing-skill"], "missing vertical source for skill 'missing-skill'"),
+    ],
+)
+def test_build_rejects_invalid_agent_vertical_skills_config(
+    tmp_path: Path,
+    payload: object,
+    message: str,
+) -> None:
+    seed_primitive_package(tmp_path)
+    write(
+        tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research/SKILL.md",
+        "signal\n",
+    )
+    write_agent_bundle_config(tmp_path, "signal-researcher", payload)
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert message in result.stderr
+
+
+def test_build_requires_agent_vertical_skills_config(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+    write(
+        tmp_path / "plugins/agent-plugins/signal-researcher/agents/executor.md",
+        "---\nname: executor\ndescription: fixture\n---\n",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode != 0
+    assert "agent vertical skills config not found" in result.stderr
