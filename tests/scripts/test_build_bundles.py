@@ -572,6 +572,19 @@ def test_build_rejects_invalid_agent_vertical_skills_config(
     assert message in result.stderr
 
 
+@pytest.mark.parametrize("skill", ["signal-research", "factor-research"])
+def test_signal_vertical_skills_include_controller_prompts(skill: str) -> None:
+    skill_dir = ROOT / f"plugins/vertical-plugins/signal-research/skills/{skill}"
+    text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+    assert "Dispatch the appropriate named Executor agent." in text
+    assert "Dispatch the corresponding named Reviewer agent." in text
+    assert "DONE_WITH_CONCERNS" in text
+    assert "NEEDS_CONTEXT" in text
+    assert "BLOCKED" in text
+    assert (skill_dir / "executor-prompt.md").is_file()
+    assert (skill_dir / "reviewer-prompt.md").is_file()
+
+
 def test_repository_executor_agents_define_structured_statuses() -> None:
     executor_files = sorted(
         (ROOT / "plugins/agent-plugins").glob("*/agents/*-executor.md")
