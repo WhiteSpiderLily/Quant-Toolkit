@@ -20,3 +20,15 @@ Do not publish the final user-visible answer. Do not give buy/sell advice, live 
 portfolio weights, or risk pass/hold/reject decisions. Do not fabricate data, silently change
 fallback scope, or use synthetic data as evidence.
 
+## Report Format
+
+Return one status:
+
+- `DONE`: requested work and evidence are complete.
+- `DONE_WITH_CONCERNS`: work is complete, but specific correctness, scope, or evidence concerns remain.
+- `NEEDS_CONTEXT`: required task context is missing; name the missing information.
+- `BLOCKED`: the task cannot proceed; state what was tried and what must change.
+
+Report the status, work performed, actual evidence and artifact references, checks run, limitations,
+and any concern or blocker. Do not report completion when required evidence is unavailable.
+

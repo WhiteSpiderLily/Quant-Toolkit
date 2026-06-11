@@ -7,6 +7,25 @@ description: Use AIQT statistics primitives for returns, drawdown, and performan
 
 Use statistics primitives for repeatable calculations. Cite generated metrics artifacts in stage output.
 
+## Collaboration
+
+Dispatch the appropriate named Executor agent. Use `executor-prompt.md` to provide the complete
+task and relevant context.
+
+Handle the Executor status:
+
+- `DONE`: Dispatch the corresponding named Reviewer agent.
+- `DONE_WITH_CONCERNS`: resolve correctness or scope concerns first; preserve observational
+  concerns and then dispatch the Reviewer.
+- `NEEDS_CONTEXT`: provide the missing context and dispatch again.
+- `BLOCKED`: change the context, capability, task decomposition, or underlying design before
+  retrying. Return the blocker to the user when it cannot be resolved.
+
+Dispatch the corresponding named Reviewer agent with `reviewer-prompt.md`. Route `ISSUES` back for
+correction and review the corrected work again. Publish after `PASS`.
+
+Do not ignore an escalation or retry under identical conditions without addressing its cause.
+
 ## Runtime
 
 Resolve AIQT Python with:
@@ -52,29 +71,26 @@ python -m ai_quant_toolkit artifact call write-code --agent "$AGENT" --skill "$S
 python -m ai_quant_toolkit artifact call append-log --agent "$AGENT" --skill "$SKILL" --call-id "$CALL_ID" --stream stdout --content "factor probe completed\n" --json
 ```
 
-On success, finalize the call and write the agent summary:
+On success, finalize the call:
 
 ```bash
 python -m ai_quant_toolkit artifact call complete --agent "$AGENT" --skill "$SKILL" --call-id "$CALL_ID" --json
-SUMMARY_MD="## State
-completed
-
-## Summary
-Quant statistics completed."
-python -m ai_quant_toolkit artifact agent write-summary --agent "$AGENT" --status completed --content "$SUMMARY_MD" --json
 ```
 
-On failure, mark the call failed and write a stopped agent summary:
+On failure, mark the call failed:
 
 ```bash
 python -m ai_quant_toolkit artifact call fail --agent "$AGENT" --skill "$SKILL" --call-id "$CALL_ID" --json
-SUMMARY_MD="## State
-stopped
-
-## Summary
-Quant statistics stopped."
-python -m ai_quant_toolkit artifact agent write-summary --agent "$AGENT" --status stopped --content "$SUMMARY_MD" --json
 ```
+
+Write the agent summary after completing or stopping:
+
+```bash
+python -m ai_quant_toolkit artifact agent write-summary --agent "$AGENT" --status completed --content "$SUMMARY_MD" --json
+```
+
+`--content` is passed through the host shell. Keep inline content short and shell-safe. Do not put
+multiline Markdown, backticks, or generated source code in a quoted shell argument.
 
 Default write behavior rejects artifact and code overwrites. Use `--overwrite` only when the user explicitly asks to replace a file.
 

@@ -621,6 +621,30 @@ def test_repository_reviewer_agents_require_actual_evidence() -> None:
         assert "ISSUES:" in text
 
 
+def test_build_copies_skill_prompt_templates(tmp_path: Path) -> None:
+    seed_primitive_package(tmp_path)
+    skill = tmp_path / "plugins/vertical-plugins/signal-research/skills/signal-research"
+    write(skill / "SKILL.md", "signal\n")
+    write(skill / "executor-prompt.md", "executor prompt\n")
+    write(skill / "reviewer-prompt.md", "reviewer prompt\n")
+    write_agent_bundle_config(
+        tmp_path,
+        "signal-researcher",
+        ["signal-research"],
+        agent_name="signal-research-executor",
+    )
+
+    result = run_build(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    agent_skill = tmp_path / "plugins/agent-plugins/signal-researcher/skills/signal-research"
+    package_skill = tmp_path / "src/ai_quant_toolkit/bundles/signal-researcher/skills/signal-research"
+    assert (agent_skill / "executor-prompt.md").read_text() == "executor prompt\n"
+    assert (agent_skill / "reviewer-prompt.md").read_text() == "reviewer prompt\n"
+    assert (package_skill / "executor-prompt.md").read_text() == "executor prompt\n"
+    assert (package_skill / "reviewer-prompt.md").read_text() == "reviewer prompt\n"
+
+
 def test_build_requires_agent_vertical_skills_config(tmp_path: Path) -> None:
     seed_primitive_package(tmp_path)
     write(
