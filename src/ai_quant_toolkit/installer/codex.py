@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+import json
+import re
 import shutil
 import sys
+import tomllib
+from dataclasses import dataclass
+from importlib.resources.abc import Traversable
 from pathlib import Path
 
 from ai_quant_toolkit.installer._util import copy_resource_tree
@@ -11,14 +16,48 @@ from ai_quant_toolkit.installer.markers import ManagedMarker, ensure_managed_or_
 
 PROJECT_SCOPE_SUPPORTED = False
 
-
-def user_paths(bundle: str) -> tuple[Path, Path]:
-    home = Path.home()
-    return home / ".codex" / "agents" / f"aiqt-{bundle}.toml", home / ".agents" / "skills" / f"aiqt-{bundle}"
+_AGENT_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
-def project_paths(bundle: str) -> tuple[Path, Path]:
-    return Path(".codex") / "agents" / f"aiqt-{bundle}.toml", Path(".codex") / "skills" / f"aiqt-{bundle}"
+@dataclass(frozen=True)
+class AgentRole:
+    name: str
+    description: str
+    instructions: str
+
+
+def parse_agent_markdown(path: Traversable) -> AgentRole:
+    text = path.read_text(encoding="utf-8")
+    parts = text.split("---", 2)
+    if len(parts) != 3 or parts[0].strip():
+        raise ValueError(f"agent markdown missing front matter: {path}")
+    fields: dict[str, str] = {}
+    for line in parts[1].splitlines():
+        key, separator, value = line.partition(":")
+        if separator:
+            fields[key.strip()] = value.strip()
+    name = fields.get("name", "")
+    description = fields.get("description", "")
+    instructions = parts[2].strip()
+    if not _AGENT_NAME_RE.fullmatch(name):
+        raise ValueError(f"invalid agent name in {path}: {name!r}")
+    if not description:
+        raise ValueError(f"agent description missing in {path}")
+    if not instructions:
+        raise ValueError(f"agent instructions missing in {path}")
+    return AgentRole(name=name, description=description, instructions=instructions)
+
+
+def skills_path(bundle: str) -> Path:
+    return Path.home() / ".agents" / "skills" / f"aiqt-{bundle}"
+
+
+def agents_dir() -> Path:
+    return Path.home() / ".codex" / "agents"
+
+
+def role_agent_path(role_name: str) -> Path:
+    return agents_dir() / f"aiqt-{role_name}.toml"
 
 
 def marker_for(bundle: str, version: str, scope: str) -> ManagedMarker:
@@ -31,33 +70,58 @@ def marker_for(bundle: str, version: str, scope: str) -> ManagedMarker:
     )
 
 
-def render_agent_toml(bundle_name: str, skills_dir: Path, scope: str, marker: ManagedMarker) -> str:
+def render_role_toml(
+    role: AgentRole,
+    bundle_name: str,
+    installed_skills_dir: Path,
+    marker: ManagedMarker,
+) -> str:
     bundle = load_bundle(bundle_name)
-    skill_paths = []
-    for skill in bundle.skills:
-        skill_path = skills_dir / Path(skill).relative_to("skills")
-        path_value = str(
-            skill_path
-            if scope == "user"
-            else Path(".codex") / "skills" / f"aiqt-{bundle_name}" / Path(skill).relative_to("skills")
-        )
-        skill_paths.append(path_value)
+    skill_paths = [
+        installed_skills_dir / Path(skill).relative_to("skills")
+        for skill in bundle.skills
+    ]
     blocks = "\n\n".join(
-        f'[[skills.config]]\npath = "{path}"\nenabled = true' for path in skill_paths
+        "[[skills.config]]\n"
+        f"path = {json.dumps(str(path), ensure_ascii=False)}\n"
+        "enabled = true"
+        for path in skill_paths
     )
     return (
-        f'name = "{bundle.plugin_name}"\n'
-        f'description = "AIQT {bundle.name} bundle"\n'
-        'developer_instructions = """Use AIQT stage boundaries and bundled skills. '
-        'Use python -m ai_quant_toolkit env python before running AIQT primitives."""\n\n'
+        f"name = {json.dumps(role.name, ensure_ascii=False)}\n"
+        f"description = {json.dumps(role.description, ensure_ascii=False)}\n"
+        f"developer_instructions = {json.dumps(role.instructions, ensure_ascii=False)}\n\n"
         "[aiqt]\n"
         "managed = true\n"
-        f'version = "{marker.version}"\n'
-        f'bundle = "{marker.bundle}"\n'
-        f'platform = "{marker.platform}"\n'
-        f'scope = "{marker.scope}"\n'
-        f'installed_at = "{marker.installed_at}"\n\n'
+        f"version = {json.dumps(marker.version)}\n"
+        f"bundle = {json.dumps(marker.bundle)}\n"
+        f"platform = {json.dumps(marker.platform)}\n"
+        f"scope = {json.dumps(marker.scope)}\n"
+        f"installed_at = {json.dumps(marker.installed_at)}\n\n"
         f"{blocks}\n"
+    )
+
+
+def managed_agent_bundle(path: Path) -> str | None:
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return None
+    aiqt = data.get("aiqt")
+    if not isinstance(aiqt, dict) or aiqt.get("managed") is not True:
+        return None
+    bundle = aiqt.get("bundle")
+    return bundle if isinstance(bundle, str) else None
+
+
+def managed_agent_paths(bundle_name: str) -> tuple[Path, ...]:
+    root = agents_dir()
+    if not root.exists():
+        return ()
+    return tuple(
+        path
+        for path in sorted(root.glob("aiqt-*.toml"))
+        if managed_agent_bundle(path) == bundle_name
     )
 
 
@@ -69,43 +133,63 @@ def install(bundle_name: str, scope: str, dry_run: bool = False) -> int:
         )
         return 1
     bundle = load_bundle(bundle_name)
-    agent_path, skills_dir = user_paths(bundle_name) if scope == "user" else project_paths(bundle_name)
+    installed_skills_dir = skills_path(bundle_name)
     marker = marker_for(bundle_name, bundle.version, scope)
+
     if dry_run:
-        print(f"Codex agent: {agent_path if bundle.kind == 'agent' else '(none)'}")
-        print(f"Codex skills: {skills_dir}")
+        if bundle.kind == "agent":
+            roles = [
+                parse_agent_markdown(bundle_root(bundle_name).joinpath(agent_path))
+                for agent_path in bundle.agents
+            ]
+            for role in roles:
+                print(f"Codex agent: {role_agent_path(role.name)}")
+        else:
+            print("Codex agent: (none)")
+        print(f"Codex skills: {installed_skills_dir}")
         return 0
-    ensure_managed_or_absent(skills_dir)
-    if agent_path.exists() and bundle.kind == "agent":
-        text = agent_path.read_text(encoding="utf-8")
-        if "[aiqt]" not in text or "managed = true" not in text:
-            raise FileExistsError(f"target exists but is not AIQT-managed: {agent_path}")
-    if skills_dir.exists():
-        shutil.rmtree(skills_dir)
-    skills_dir.mkdir(parents=True, exist_ok=True)
+
+    ensure_managed_or_absent(installed_skills_dir)
+    if installed_skills_dir.exists():
+        shutil.rmtree(installed_skills_dir)
+    installed_skills_dir.mkdir(parents=True, exist_ok=True)
     source_root = bundle_root(bundle_name).joinpath("skills")
-    copy_resource_tree(source_root, skills_dir)
-    write_marker(skills_dir, marker)
+    copy_resource_tree(source_root, installed_skills_dir)
+    write_marker(installed_skills_dir, marker)
+
     if bundle.kind == "agent":
-        agent_path.parent.mkdir(parents=True, exist_ok=True)
-        agent_path.write_text(render_agent_toml(bundle_name, skills_dir, scope, marker), encoding="utf-8")
+        roles = [
+            parse_agent_markdown(bundle_root(bundle_name).joinpath(agent_path))
+            for agent_path in bundle.agents
+        ]
+        targets = {role_agent_path(role.name): role for role in roles}
+        for target in targets:
+            if target.exists() and managed_agent_bundle(target) != bundle_name:
+                raise FileExistsError(f"target exists but is not AIQT-managed: {target}")
+
+        for stale in managed_agent_paths(bundle_name):
+            if stale not in targets:
+                stale.unlink()
+
+        for target, role in targets.items():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                render_role_toml(role, bundle_name, installed_skills_dir, marker),
+                encoding="utf-8",
+            )
     return 0
 
 
 def uninstall(bundle_name: str, scope: str) -> int:
-    bundle = load_bundle(bundle_name)
-    agent_path, skills_dir = user_paths(bundle_name) if scope == "user" else project_paths(bundle_name)
-    if skills_dir.exists():
+    installed_skills_dir = skills_path(bundle_name)
+    if installed_skills_dir.exists():
         from ai_quant_toolkit.installer.markers import is_managed_dir
 
-        if is_managed_dir(skills_dir):
-            shutil.rmtree(skills_dir)
+        if is_managed_dir(installed_skills_dir):
+            shutil.rmtree(installed_skills_dir)
         else:
-            print(f"WARN skipping unmanaged target: {skills_dir}", file=sys.stderr)
-    if bundle.kind == "agent" and agent_path.exists():
-        text = agent_path.read_text(encoding="utf-8")
-        if "[aiqt]" in text and "managed = true" in text:
-            agent_path.unlink()
-        else:
-            print(f"WARN skipping unmanaged target: {agent_path}", file=sys.stderr)
+            print(f"WARN skipping unmanaged target: {installed_skills_dir}", file=sys.stderr)
+
+    for path in managed_agent_paths(bundle_name):
+        path.unlink()
     return 0

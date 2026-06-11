@@ -23,15 +23,75 @@ def test_codex_user_agent_bundle_writes_toml_skills_and_marker(tmp_path) -> None
     env = os.environ.copy()
     env["HOME"] = str(home)
     env["AIQT_HOME"] = str(tmp_path / "aiqt")
-    result = run_cli(env, tmp_path, "install", "--platform", "codex", "--bundle", "signal-researcher")
+
+    result = run_cli(
+        env,
+        tmp_path,
+        "install",
+        "--platform",
+        "codex",
+        "--bundle",
+        "signal-researcher",
+    )
+
     assert result.returncode == 0, result.stderr
-    assert (home / ".codex/agents/aiqt-signal-researcher.toml").exists()
+    executor = home / ".codex/agents/aiqt-signal-research-executor.toml"
+    reviewer = home / ".codex/agents/aiqt-signal-research-reviewer.toml"
+    legacy = home / ".codex/agents/aiqt-signal-researcher.toml"
+    assert executor.exists()
+    assert reviewer.exists()
+    assert not legacy.exists()
+
     skill_dir = home / ".agents/skills/aiqt-signal-researcher"
     assert (skill_dir / "signal-research/SKILL.md").exists()
     assert (skill_dir / "AIQT_MANAGED").exists()
-    toml = (home / ".codex/agents/aiqt-signal-researcher.toml").read_text(encoding="utf-8")
-    assert "[[skills.config]]" in toml
-    assert str(skill_dir / "signal-research/SKILL.md") in toml
+
+    executor_text = executor.read_text(encoding="utf-8")
+    reviewer_text = reviewer.read_text(encoding="utf-8")
+    assert 'name = "signal-research-executor"' in executor_text
+    assert "You are the AIQT Signal Research Executor." in executor_text
+    assert 'name = "signal-research-reviewer"' in reviewer_text
+    assert "You are the AIQT Signal Research Reviewer." in reviewer_text
+    assert str(skill_dir / "signal-research/SKILL.md") in executor_text
+    assert str(skill_dir / "signal-research/SKILL.md") in reviewer_text
+
+
+def test_codex_install_removes_legacy_managed_bundle_agent(tmp_path) -> None:
+    home = tmp_path / "home"
+    legacy = home / ".codex/agents/aiqt-signal-researcher.toml"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text(
+        'name = "aiqt-signal-researcher"\n'
+        '[aiqt]\nmanaged = true\nbundle = "signal-researcher"\n',
+        encoding="utf-8",
+    )
+    env = os.environ.copy()
+    env["HOME"] = str(home)
+    env["AIQT_HOME"] = str(tmp_path / "aiqt")
+
+    result = run_cli(
+        env, tmp_path, "install", "--platform", "codex", "--bundle", "signal-researcher"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert not legacy.exists()
+
+
+def test_codex_install_preserves_unmanaged_agent_file(tmp_path) -> None:
+    home = tmp_path / "home"
+    unmanaged = home / ".codex/agents/aiqt-custom.toml"
+    unmanaged.parent.mkdir(parents=True)
+    unmanaged.write_text('name = "custom"\n', encoding="utf-8")
+    env = os.environ.copy()
+    env["HOME"] = str(home)
+    env["AIQT_HOME"] = str(tmp_path / "aiqt")
+
+    result = run_cli(
+        env, tmp_path, "install", "--platform", "codex", "--bundle", "signal-researcher"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert unmanaged.read_text(encoding="utf-8") == 'name = "custom"\n'
 
 
 def test_codex_vertical_bundle_writes_only_skills(tmp_path) -> None:
@@ -64,6 +124,8 @@ def test_codex_uninstall_deletes_managed_targets(tmp_path) -> None:
     assert install.returncode == 0, install.stderr
     uninstall = run_cli(env, tmp_path, "uninstall", "--platform", "codex", "--bundle", "signal-researcher")
     assert uninstall.returncode == 0, uninstall.stderr
+    assert not (home / ".codex/agents/aiqt-signal-research-executor.toml").exists()
+    assert not (home / ".codex/agents/aiqt-signal-research-reviewer.toml").exists()
     assert not (home / ".codex/agents/aiqt-signal-researcher.toml").exists()
     assert not (home / ".agents/skills/aiqt-signal-researcher").exists()
 
