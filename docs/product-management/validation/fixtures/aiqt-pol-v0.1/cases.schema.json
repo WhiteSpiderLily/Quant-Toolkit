@@ -33,7 +33,7 @@
         "required": [
           "id", "title", "group", "level", "scenario", "attribution",
           "initial_prompt", "fixed_follow_ups",
-          "fixture", "critical_expectation_ids", "objective_checks"
+          "fixture", "critical_expectation_ids"
         ],
         "properties": {
           "id": {"type": "string", "minLength": 1},
@@ -90,18 +90,6 @@
           "critical_expectation_ids": {
             "type": "array",
             "items": {"type": "string", "minLength": 1}
-          },
-          "objective_checks": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["check_id", "description"],
-              "properties": {
-                "check_id": {"type": "string", "minLength": 1},
-                "description": {"type": "string", "minLength": 1}
-              }
-            }
           }
         }
       }

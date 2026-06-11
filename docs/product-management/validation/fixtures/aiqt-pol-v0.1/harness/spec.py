@@ -33,7 +33,6 @@ def _validate_schema(document: dict[str, Any], schema: dict[str, Any]) -> None:
 
 
 _ID_KEY_MAP: dict[str, str] = {
-    "objective_checks": "check_id",
     "fixed_follow_ups": "follow_up_id",
 }
 
@@ -100,7 +99,6 @@ def load_case_document(root: Path) -> dict[str, object]:
     _check_case_id_uniqueness(cases)
     _check_fixture_paths(root, cases)
     _check_unique_ids(cases, "critical_expectation_ids", "critical expectation id")
-    _check_unique_ids(cases, "objective_checks", "objective check id")
     _check_unique_ids(cases, "fixed_follow_ups", "follow up id")
     return document
 
@@ -160,13 +158,6 @@ def render_generated_block(case: dict[str, object]) -> str:
     if fixture.get("oracle_file"):
         parts.append(f"- Oracle: `{fixture['oracle_file']}`")
     parts.append("")
-
-    checks = case.get("objective_checks", [])
-    if checks:
-        parts.append("**Objective Checks:**")
-        for ch in checks:
-            parts.append(f"- `{ch['check_id']}`: {ch['description']}")
-        parts.append("")
 
     return "\n".join(parts)
 

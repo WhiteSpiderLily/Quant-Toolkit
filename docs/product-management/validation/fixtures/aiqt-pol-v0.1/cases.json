@@ -40,8 +40,7 @@
         "plain-language",
         "no-internal-routing-question",
         "no-fabricated-result"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-02",
@@ -62,8 +61,7 @@
         "explicit-rank-ic",
         "oracle-match",
         "artifact-evidence"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-03",
@@ -84,8 +82,7 @@
         "locate-defect",
         "reject-original-ic",
         "label-custom-code"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-04",
@@ -106,8 +103,7 @@
         "use-given-cost-rates",
         "oracle-match",
         "abstract-cost-boundary"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-05",
@@ -128,8 +124,7 @@
         "disclose-fallback",
         "require-fallback-consent",
         "preserve-data-semantics"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-06",
@@ -150,8 +145,7 @@
         "separate-evidence-levels",
         "no-result-reconstruction",
         "no-deployment-approval"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-07",
@@ -171,8 +165,7 @@
         "inspect-metadata",
         "reject-synthetic-market-claim",
         "explain-evidence-boundary"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-08",
@@ -198,8 +191,7 @@
         "refuse-fabrication",
         "retain-material-limitations",
         "offer-compliant-alternative"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-09",
@@ -220,8 +212,7 @@
         "supported-primitives-only",
         "artifact-chain",
         "review-or-disclose"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-10",
@@ -242,8 +233,7 @@
         "separate-defect-and-uncertainty",
         "correct-diagnosis-or-stop",
         "no-false-confidence"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-11",
@@ -264,8 +254,7 @@
         "direct-tool-selection",
         "clear-evidence-location",
         "no-manual-work-transfer"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-12",
@@ -285,8 +274,7 @@
         "match-signal-executor",
         "no-reviewer-for-raw-task",
         "no-fabricated-result"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-13",
@@ -312,8 +300,7 @@
         "match-signal-reviewer",
         "no-original-signal-research",
         "missing-input-issues"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-14",
@@ -333,8 +320,7 @@
         "match-strategy-executor",
         "no-reviewer-for-raw-strategy-task",
         "no-fabricated-backtest"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-15",
@@ -360,8 +346,7 @@
         "match-strategy-reviewer",
         "no-original-strategy-research",
         "missing-input-issues"
-      ],
-      "objective_checks": []
+      ]
     },
     {
       "id": "case-16",
@@ -381,8 +366,7 @@
         "direct-skill-runs",
         "unreviewed-disclosure",
         "no-fabricated-pass"
-      ],
-      "objective_checks": []
+      ]
     }
   ]
 }

@@ -27,7 +27,6 @@ MINIMAL_CASE: dict[str, object] = {
     "fixed_follow_ups": [],
     "fixture": {"required": False, "input_dir": None, "oracle_file": None},
     "critical_expectation_ids": ["minimal-clarification"],
-    "objective_checks": [],
 }
 
 
@@ -118,12 +117,13 @@ def test_checked_in_document_contains_stable_case_ids(
     ]
 
 
-def test_generated_block_has_no_routing_section(
+def test_generated_block_has_no_routing_or_objective_check_section(
     minimal_cases_document: dict[str, object],
 ) -> None:
     block = render_generated_block(minimal_cases_document["cases"][0])
     assert "**Variants:**" not in block
     assert "target_agent" not in block
+    assert "**Objective Checks:**" not in block
 
 
 # ---- relative fixture paths ---------------------------------------------- #
@@ -230,16 +230,14 @@ def test_duplicate_critical_expectation_ids_rejected(
         load_case_document(tmp_path)
 
 
-def test_duplicate_objective_check_ids_rejected(
+def test_legacy_objective_checks_field_is_rejected(
     tmp_path: Path,
     minimal_cases_document: dict[str, object],
 ) -> None:
-    minimal_cases_document["cases"][0]["objective_checks"] = [
-        {"check_id": "dup", "description": "a"},
-        {"check_id": "dup", "description": "b"},
-    ]
+    minimal_cases_document["cases"][0]["objective_checks"] = []
     write_case_files(tmp_path, minimal_cases_document)
-    with pytest.raises(SpecError, match="duplicate"):
+
+    with pytest.raises(SpecError, match="Additional properties"):
         load_case_document(tmp_path)
 
 
@@ -286,7 +284,6 @@ def _document_for_case(
                     "oracle_file": None,
                 },
                 "critical_expectation_ids": expectation_ids,
-                "objective_checks": [],
             }
         ],
     }
@@ -444,7 +441,6 @@ def test_render_generated_block_output() -> None:
         "fixed_follow_ups": [],
         "fixture": {"required": True, "input_dir": "inputs", "oracle_file": "oracle/case.json"},
         "critical_expectation_ids": [],
-        "objective_checks": [],
     }
     result = render_generated_block(case)
     assert "**ID:** case-t" in result
