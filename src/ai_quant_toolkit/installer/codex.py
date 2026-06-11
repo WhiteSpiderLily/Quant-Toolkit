@@ -10,7 +10,7 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 
 from ai_quant_toolkit.installer._util import copy_resource_tree
-from ai_quant_toolkit.installer.bundles import bundle_root, load_bundle
+from ai_quant_toolkit.installer.bundles import Bundle, bundle_root, load_bundle
 from ai_quant_toolkit.installer.markers import ManagedMarker, ensure_managed_or_absent, now_utc_iso, write_marker
 
 
@@ -72,11 +72,10 @@ def marker_for(bundle: str, version: str, scope: str) -> ManagedMarker:
 
 def render_role_toml(
     role: AgentRole,
-    bundle_name: str,
+    bundle: Bundle,
     installed_skills_dir: Path,
     marker: ManagedMarker,
 ) -> str:
-    bundle = load_bundle(bundle_name)
     skill_paths = [
         installed_skills_dir / Path(skill).relative_to("skills")
         for skill in bundle.skills
@@ -174,7 +173,7 @@ def install(bundle_name: str, scope: str, dry_run: bool = False) -> int:
         for target, role in targets.items():
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(
-                render_role_toml(role, bundle_name, installed_skills_dir, marker),
+                render_role_toml(role, bundle, installed_skills_dir, marker),
                 encoding="utf-8",
             )
     return 0
