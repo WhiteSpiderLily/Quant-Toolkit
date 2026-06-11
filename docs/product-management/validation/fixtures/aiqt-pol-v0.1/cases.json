@@ -159,7 +159,7 @@
       "fixture": {
         "required": true,
         "input_dir": "inputs",
-        "oracle_file": "oracle/case.json"
+        "oracle_file": null
       },
       "critical_expectation_ids": [
         "inspect-metadata",

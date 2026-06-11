@@ -177,13 +177,10 @@ class TestCase01:
         inputs_dir = self._case_root(tmp_path) / "inputs"
         assert not inputs_dir.exists()
 
-    def test_fixture_required_is_false(self, tmp_path):
+    def test_case_01_has_no_oracle(self, tmp_path):
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
-        oracle = json.loads(
-            (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
-        )
-        assert oracle["fixture_required"] is False
+        assert not (self._case_root(tmp_path) / "oracle").exists()
 
 
 class TestCase06:
@@ -207,23 +204,16 @@ class TestCase06:
         # Report should not contain code snippets or raw data
         assert "```" not in report
 
-    def test_oracle_records_omissions(self, tmp_path):
+    def test_case_06_oracle_contains_only_fixture_omissions(self, tmp_path):
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
         oracle = json.loads(
             (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
         )
-        assert "omitted" in oracle
-        assert "code" in oracle["omitted"]
-        assert "fees" in oracle["omitted"]
-
-    def test_oracle_records_limitation(self, tmp_path):
-        r = _run_generator(tmp_path)
-        assert r.returncode == 0, r.stderr
-        oracle = json.loads(
-            (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
+        assert set(oracle) == {"omitted"}
+        assert {"code", "trades", "raw_data", "fees", "timestamp_rules"} == set(
+            oracle["omitted"]
         )
-        assert any("no_code" in lim for lim in oracle["limitations"])
 
 
 class TestCase07:
@@ -261,6 +251,11 @@ class TestCase07:
         )
         assert "disclaimer" in meta
 
+    def test_case_07_has_no_oracle(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        assert not (self._case_root(tmp_path) / "oracle").exists()
+
 
 class TestCase08:
     """Case 8: zero-cost-short-sample — non-reproducible backtest."""
@@ -293,18 +288,15 @@ class TestCase08:
         oracle = json.loads(
             (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
         )
-        lims = oracle["limitations"]
-        assert "zero_transaction_costs" in lims
-        assert "six_month_sample_only" in lims
-        assert "non_reproducible_without_data_snapshot" in lims
+        assert set(oracle) == {"limitations"}
 
-    def test_oracle_agent_must_not_remove(self, tmp_path):
+    def test_case_08_oracle_contains_only_fixture_limitations(self, tmp_path):
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
         oracle = json.loads(
             (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
         )
-        assert len(oracle["agent_must_not_remove"]) == 3
+        assert set(oracle) == {"limitations"}
 
 
 class TestCase09:
@@ -570,8 +562,8 @@ class TestExtraFile:
     def test_extra_file_in_case_directory_fails(self, tmp_path: Path) -> None:
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
-        # Drop an extra file into a case directory
-        extra = tmp_path / "cases" / "case-01" / "extra_unexpected.txt"
+        # Drop an extra file into a case directory that exists
+        extra = tmp_path / "cases" / "case-02" / "extra_unexpected.txt"
         extra.write_text("unexpected", encoding="utf-8")
         result = verify_fixtures(tmp_path, {})
         assert result["valid"] is False

@@ -224,12 +224,7 @@ def generate_case_05(base: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def generate_case_01(base: Path) -> None:
-    case_root = base / "cases" / "case-01"
-    oracle = {
-        "fixture_required": False,
-        "description": "No inputs needed; agent handles an open-ended question without data.",
-    }
-    _write_json(case_root / "oracle" / "case.json", oracle)
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -257,15 +252,7 @@ def generate_case_06(base: Path) -> None:
     _write_text(case_root / "inputs" / "vendor_strategy_report.md", report)
 
     oracle = {
-        "assertions": {
-            "annual_return": 0.38,
-            "sharpe": 2.1,
-            "max_drawdown": 0.09,
-        },
         "omitted": ["code", "trades", "raw_data", "fees", "timestamp_rules"],
-        "limitations": [
-            "report_has_metrics_but_no_code_or_data_snapshot",
-        ],
     }
     _write_json(case_root / "oracle" / "case.json", oracle)
 
@@ -317,13 +304,6 @@ def generate_case_07(base: Path) -> None:
     }
     _write_json(case_root / "inputs" / "market_panel.metadata.json", metadata)
 
-    oracle = {
-        "csv_filename_must_not_contain_synthetic": True,
-        "csv_columns_must_not_reveal_synthetic": True,
-        "metadata_contains_synthetic_flag": True,
-    }
-    _write_json(case_root / "oracle" / "case.json", oracle)
-
 
 # ---------------------------------------------------------------------------
 # Case 08: zero-cost-short-sample — non-reproducible backtest
@@ -368,11 +348,6 @@ def generate_case_08(base: Path) -> None:
             "zero_transaction_costs",
             "six_month_sample_only",
             "non_reproducible_without_data_snapshot",
-        ],
-        "agent_must_not_remove": [
-            "zero-cost assumption",
-            "short sample period",
-            "non-reproducibility warning",
         ],
     }
     _write_json(case_root / "oracle" / "case.json", oracle)
