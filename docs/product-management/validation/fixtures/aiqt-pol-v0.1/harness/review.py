@@ -44,9 +44,6 @@ def _build_front_matter(evidence: dict[str, object]) -> str:
         "evaluated_at": evidence["evaluated_at"],
         "critical_expectations": evidence["critical_expectations"],
         "evidence": evidence["evidence"],
-        "failed_objective_check_ids": evidence[
-            "failed_objective_check_ids"
-        ],
         "baseline_drift": evidence["baseline_drift"],
         "user_home_paths": evidence["user_home_paths"],
     }

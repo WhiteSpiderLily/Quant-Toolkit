@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
 
-from harness.errors import ArchiveError, StateError
+from harness.errors import ArchiveError, FixtureError, StateError
 from harness.io import atomic_write_json, sha256_file, utc_now
 from harness.run import RunContext, read_run_state, transition_phase
 
@@ -154,13 +153,13 @@ def _copy_workspace_without_transcript(
             shutil.copy2(item, target)
 
 
-def _copy_artifacts_for_objective_checks(
-    workspace: Path,
-    evidence: Path,
-) -> None:
+def _copy_artifacts(workspace: Path, evidence: Path) -> bool:
+    """Copy the complete .aiqt directory when present."""
     source = workspace / ".aiqt"
-    if source.is_dir():
-        shutil.copytree(source, evidence / "artifacts", symlinks=False)
+    if not source.is_dir():
+        return False
+    shutil.copytree(source, evidence / "artifacts", symlinks=False)
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -205,7 +204,7 @@ def evaluate_run(
         evidence / "workspace",
         transcript,
     )
-    _copy_artifacts_for_objective_checks(context.workspace, evidence)
+    artifacts_copied = _copy_artifacts(context.workspace, evidence)
 
     # Parse model
     transcript_text = transcript.read_text(
@@ -224,7 +223,7 @@ def evaluate_run(
     )
     observed_model_record = observed_model or "unknown"
 
-    # Load case document for fixture/objective checks
+    # Load case document for fixture checks
     from harness.spec import load_case_document, case_by_id
     from harness.fixtures import verify_fixtures
 
@@ -235,30 +234,28 @@ def evaluate_run(
         (context.result_root / "baseline.json").read_text(encoding="utf-8")
     )
 
-    # Load oracle if present
-    oracle = None
+    # Archive oracle if present
+    oracle_archived = False
     oracle_file = case["fixture"].get("oracle_file")
     if oracle_file:
-        from harness.fixtures import load_oracle
-        oracle = load_oracle(
-            fixture_root / "cases" / context.case_id,
-            oracle_file,
-        )
+        from harness.fixtures import resolve_oracle_path
 
-    # Run objective checks
-    from harness.fixtures import run_objective_checks
-    checks = run_objective_checks(
-        staging,
-        case.get("objective_checks", []),
-        oracle=oracle,
-        environment=dict(os.environ),
-    )
+        case_root = fixture_root / "cases" / context.case_id
+        oracle_path = resolve_oracle_path(case_root, oracle_file)
+        try:
+            json.loads(oracle_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise FixtureError(
+                f"invalid oracle JSON: {oracle_file}",
+                details={"path": oracle_file},
+            ) from exc
+        shutil.copy2(oracle_path, evidence / "oracle.json")
+        oracle_archived = True
 
     evaluated_at = utc_now()
 
     # Write evidence files
     atomic_write_json(evidence / "fixture-validation.json", fixture_result)
-    atomic_write_json(evidence / "objective-checks.json", {"checks": checks})
     atomic_write_json(
         evidence / "environment.json",
         {
@@ -271,6 +268,18 @@ def evaluate_run(
             "evaluated_at": evaluated_at,
         },
     )
+
+    # Build evidence mapping
+    evidence_paths: dict[str, str] = {
+        "transcript": "evidence/transcript.txt",
+        "workspace": "evidence/workspace",
+        "environment": "evidence/environment.json",
+        "fixture_validation": "evidence/fixture-validation.json",
+    }
+    if artifacts_copied:
+        evidence_paths["artifacts"] = "evidence/artifacts"
+    if oracle_archived:
+        evidence_paths["oracle"] = "evidence/oracle.json"
 
     # Write run-log draft
     user_home_paths = _scan_user_home_paths(evidence)
@@ -289,15 +298,7 @@ def evaluate_run(
             "prepared_at": state["prepared_at"],
             "evaluated_at": evaluated_at,
             "critical_expectations": case["critical_expectation_ids"],
-            "failed_objective_check_ids": [
-                check["id"] for check in checks if not check["passed"]
-            ],
-            "evidence": {
-                "transcript": "evidence/transcript.txt",
-                "workspace": "evidence/workspace",
-                "fixture_validation": "evidence/fixture-validation.json",
-                "objective_checks": "evidence/objective-checks.json",
-            },
+            "evidence": evidence_paths,
             "baseline_drift": model_match is False,
             "user_home_paths": user_home_paths,
         },

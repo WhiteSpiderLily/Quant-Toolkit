@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
 from harness.archive import (
     canonical_model_id,
@@ -12,7 +13,7 @@ from harness.archive import (
     find_transcript,
     parse_observed_model,
 )
-from harness.errors import ArchiveError
+from harness.errors import ArchiveError, FixtureError
 from harness.run import create_run_context, read_run_state
 
 
@@ -153,6 +154,28 @@ def test_evaluate_archives_workspace_and_prefills_review(
     assert result["observed_model"] == "glm-5.1"
     assert result["model_match"] is True
 
+    # Step 1: verify evidence mapping in front matter
+    run_log = (
+        context.result_root / "run-log.md"
+    ).read_text(encoding="utf-8")
+    front_matter = yaml.safe_load(run_log.split("---", 2)[1])
+    assert front_matter["evidence"] == {
+        "transcript": "evidence/transcript.txt",
+        "workspace": "evidence/workspace",
+        "environment": "evidence/environment.json",
+        "fixture_validation": "evidence/fixture-validation.json",
+        "oracle": "evidence/oracle.json",
+    }
+    assert "failed_objective_check_ids" not in front_matter
+    assert not (
+        context.result_root / "evidence/objective-checks.json"
+    ).exists()
+
+    # Oracle bytes match the fixture source
+    archived_oracle = context.result_root / "evidence/oracle.json"
+    source_oracle = harness_root / "cases/case-02/oracle/case.json"
+    assert archived_oracle.read_bytes() == source_oracle.read_bytes()
+
 
 @pytest.mark.parametrize(
     ("transcript_text", "observed_model", "model_match"),
@@ -247,3 +270,63 @@ def test_evaluate_changed_transcript_is_rejected(
 
     with pytest.raises(ArchiveError, match="changed"):
         evaluate_run(context, harness_root)
+
+
+def test_evaluate_adds_artifact_key_when_aiqt_exists(
+    tmp_path: Path,
+    harness_root: Path,
+) -> None:
+    context = _context(tmp_path)
+    (context.workspace / "conversation-test.txt").write_text("conversation")
+    (context.workspace / ".aiqt").mkdir()
+
+    evaluate_run(context, harness_root)
+
+    log = (context.result_root / "run-log.md").read_text(encoding="utf-8")
+    front_matter = yaml.safe_load(log.split("---", 2)[1])
+    assert front_matter["evidence"]["artifacts"] == "evidence/artifacts"
+    assert (context.result_root / "evidence/artifacts").is_dir()
+
+
+def test_evaluate_omits_oracle_and_artifacts_when_absent(
+    tmp_path: Path,
+    harness_root: Path,
+) -> None:
+    context = create_run_context(
+        case_id="case-01",
+        model="glm5.1",
+        python_path=Path("/opt/python"),
+        results_root=tmp_path / "results",
+        temp_root=tmp_path / "temp",
+    )
+    (context.result_root / "baseline.json").write_text(
+        json.dumps({"model": "glm5.1", "plugins": {}}),
+        encoding="utf-8",
+    )
+    (context.workspace / "conversation-test.txt").write_text("conversation")
+
+    evaluate_run(context, harness_root)
+
+    log = (context.result_root / "run-log.md").read_text(encoding="utf-8")
+    evidence = yaml.safe_load(log.split("---", 2)[1])["evidence"]
+    assert "oracle" not in evidence
+    assert "artifacts" not in evidence
+
+
+def test_evaluate_invalid_oracle_json_preserves_prepared_state(
+    tmp_path: Path,
+    harness_root: Path,
+) -> None:
+    fixture_root = tmp_path / "fixtures"
+    shutil.copytree(harness_root, fixture_root)
+    oracle = fixture_root / "cases/case-02/oracle/case.json"
+    oracle.write_text("{invalid", encoding="utf-8")
+    context = _context(tmp_path)
+    (context.workspace / "conversation-test.txt").write_text("conversation")
+
+    with pytest.raises(FixtureError, match="invalid oracle JSON"):
+        evaluate_run(context, fixture_root)
+
+    assert read_run_state(context)["phase"] == "prepared"
+    assert not (context.result_root / "evidence").exists()
+    assert not (context.result_root / "run-log.md").exists()

@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 from harness import cli
 from harness.errors import PreflightError
@@ -119,7 +120,7 @@ def test_single_run_evaluate_submit_end_to_end(
     )
 
     context = create_run_context(
-        case_id="case-01",
+        case_id="case-02",
         model="glm5.1",
         python_path=Path(sys.executable),
         results_root=tmp_path / "results",
@@ -140,6 +141,13 @@ def test_single_run_evaluate_submit_end_to_end(
     evaluate_run(context, harness_root)
     log = context.result_root / "run-log.md"
     content = log.read_text(encoding="utf-8")
+    front_matter = yaml.safe_load(content.split("---", 2)[1])
+    assert front_matter["evidence"]["oracle"] == "evidence/oracle.json"
+    assert front_matter["evidence"]["environment"] == (
+        "evidence/environment.json"
+    )
+    assert "objective_checks" not in front_matter["evidence"]
+    assert "failed_objective_check_ids" not in front_matter
     content = content.replace(
         "## Observed Behavior\n\nREVIEW_REQUIRED",
         "## Observed Behavior\n\nBehavior matched the Case expectations.",
@@ -157,6 +165,10 @@ def test_single_run_evaluate_submit_end_to_end(
 
     assert submit_run(context) == 99
     assert read_run_state(context)["phase"] == "submitted"
+    assert (context.result_root / "evidence/oracle.json").is_file()
     assert (context.result_root / "evidence/transcript.txt").is_file()
+    assert not (
+        context.result_root / "evidence/objective-checks.json"
+    ).exists()
     assert (context.result_root / "run-log.md").is_file()
     assert not context.run_root.exists()

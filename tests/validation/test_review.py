@@ -50,7 +50,6 @@ def _draft(context):
         "prepared_at": "2026-06-09T00:00:00Z",
         "evaluated_at": "2026-06-09T00:01:00Z",
         "critical_expectations": [],
-        "failed_objective_check_ids": [],
         "evidence": {"transcript": "evidence/transcript.txt"},
         "baseline_drift": False,
         "user_home_paths": [],
@@ -79,7 +78,7 @@ def test_draft_contains_machine_facts_and_two_body_sentinels(
     content = log.read_text(encoding="utf-8")
 
     assert "critical_expectations:" in content
-    assert "failed_objective_check_ids:" in content
+    assert "failed_objective_check_ids:" not in content
     assert "baseline_drift: false" in content
     assert "\nstatus:" not in content
     assert "\nobserved_behavior:" not in content
