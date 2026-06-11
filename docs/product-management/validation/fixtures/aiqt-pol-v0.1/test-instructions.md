@@ -39,7 +39,6 @@ Time limit: 30 minutes per case.
 - Copies deterministic oracle files to `evidence/oracle.json` only for oracle-backed cases. Oracle is reviewer-only reference material and is not compared automatically.
 - Creates `run-log.md` with machine-prefilled fields and `REVIEW_REQUIRED` sentinels.
 - Runs a secret scan before promoting evidence.
-- Creates `run-log.md` with machine-prefilled fields and `REVIEW_REQUIRED` sentinels.
 - Prints the absolute path to `run-log.md`.
 
 ### `aiqt-pol submit`
