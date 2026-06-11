@@ -572,6 +572,33 @@ def test_build_rejects_invalid_agent_vertical_skills_config(
     assert message in result.stderr
 
 
+def test_repository_executor_agents_define_structured_statuses() -> None:
+    executor_files = sorted(
+        (ROOT / "plugins/agent-plugins").glob("*/agents/*-executor.md")
+    )
+    assert executor_files
+    for path in executor_files:
+        text = path.read_text(encoding="utf-8")
+        assert "DONE" in text
+        assert "DONE_WITH_CONCERNS" in text
+        assert "NEEDS_CONTEXT" in text
+        assert "BLOCKED" in text
+        assert "## Skills this agent uses" not in text
+
+
+def test_repository_reviewer_agents_require_actual_evidence() -> None:
+    reviewer_files = sorted(
+        (ROOT / "plugins/agent-plugins").glob("*/agents/*-reviewer.md")
+    )
+    assert reviewer_files
+    for path in reviewer_files:
+        text = path.read_text(encoding="utf-8")
+        assert "Do not trust the Executor report" in text
+        assert "actual evidence" in text
+        assert "PASS" in text
+        assert "ISSUES:" in text
+
+
 def test_build_requires_agent_vertical_skills_config(tmp_path: Path) -> None:
     seed_primitive_package(tmp_path)
     write(
