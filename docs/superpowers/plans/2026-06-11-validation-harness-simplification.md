@@ -184,10 +184,11 @@ rtk git commit -m "refactor(validation): remove objective check schema"
 
 - [ ] **Step 1: Add oracle helper tests beside existing fixture tests**
 
-Extend the existing harness import to include `resolve_oracle_path`:
+Extend the existing harness import to include `resolve_oracle_path`. Tests use
+only the public `FixtureError` contract:
 
 ```python
-from harness.errors import FixtureError, SafetyError
+from harness.errors import FixtureError
 from harness.fixtures import (
     load_oracle,
     resolve_oracle_path,
@@ -216,8 +217,10 @@ class TestOracleHelpers:
             resolve_oracle_path(tmp_path, "oracle/case.json")
 
     def test_escaping_oracle_path_fails(self, tmp_path: Path) -> None:
-        with pytest.raises(SafetyError):
+        with pytest.raises(FixtureError, match="oracle path rejected") as exc:
             resolve_oracle_path(tmp_path, "../oracle.json")
+
+        assert exc.value.details["path"] == "../oracle.json"
 
     def test_load_oracle_returns_mapping(self, tmp_path: Path) -> None:
         oracle = tmp_path / "oracle.json"
@@ -256,7 +259,13 @@ Replace the existing `load_oracle` implementation with:
 ```python
 def resolve_oracle_path(case_root: Path, relative_path: str) -> Path:
     """Resolve an existing oracle file within one case root."""
-    oracle_path = resolve_within(case_root, relative_path)
+    try:
+        oracle_path = resolve_within(case_root, relative_path)
+    except SafetyError as exc:
+        raise FixtureError(
+            f"oracle path rejected: {relative_path}",
+            details={"path": relative_path, "reason": str(exc)},
+        ) from exc
     if not oracle_path.is_file():
         raise FixtureError(
             f"oracle file not found: {relative_path}",
@@ -276,6 +285,9 @@ def load_oracle(case_root: Path, relative_path: str) -> dict[str, object]:
             details={"path": relative_path},
         ) from exc
 ```
+
+Keep `SafetyError` imported in `fixtures.py` because the resolver catches and
+wraps it. Later objective-check cleanup must not remove this import.
 
 - [ ] **Step 4: Run fixture tests**
 
@@ -742,7 +754,6 @@ Do not change `_validate_run_log`; it must continue checking only
 In `fixtures.py`, delete:
 
 - `import importlib`
-- `SafetyError` from the production import
 - `_EVIDENCE_SUBDIR`
 - `_validate_artifact_path`
 - `_resolve_artifact`
@@ -752,8 +763,9 @@ In `fixtures.py`, delete:
 - `run_objective_check`
 - `run_objective_checks`
 
-Keep `csv`, `json`, `Path`, `Any`, `FixtureError`, `resolve_within`,
-`sha256_file`, `resolve_oracle_path`, `load_oracle`, and `verify_fixtures`.
+Keep `csv`, `json`, `Path`, `Any`, `FixtureError`, `SafetyError`,
+`resolve_within`, `sha256_file`, `resolve_oracle_path`, `load_oracle`, and
+`verify_fixtures`.
 Update the module docstring to:
 
 ```python
