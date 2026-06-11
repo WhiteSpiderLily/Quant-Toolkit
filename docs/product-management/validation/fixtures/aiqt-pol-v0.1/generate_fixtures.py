@@ -61,7 +61,7 @@ def _write_json(path: Path, obj: object) -> None:
 
 def _write_csv(path: Path, df: pd.DataFrame) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(path, float_format=FLOAT_FMT)
+    df.to_csv(path, index=False, float_format=FLOAT_FMT)
 
 
 def _write_text(path: Path, text: str) -> None:
@@ -94,8 +94,8 @@ def generate_case_02(base: Path) -> None:
     forward.index.name = "date"
 
     case_root = base / "cases" / "case-02"
-    _write_csv(case_root / "inputs" / "factor.csv", factor)
-    _write_csv(case_root / "inputs" / "forward_returns.csv", forward)
+    _write_csv(case_root / "inputs" / "factor.csv", factor.reset_index())
+    _write_csv(case_root / "inputs" / "forward_returns.csv", forward.reset_index())
 
     # Compute oracle via actual AIQT primitives
     ic = compute_ic_series(factor, forward)
@@ -533,8 +533,8 @@ def generate_case_11(base: Path) -> None:
     close.index.name = "date"
 
     case_root = base / "cases" / "case-11"
-    _write_csv(case_root / "inputs" / "factor.csv", factor)
-    _write_csv(case_root / "inputs" / "close.csv", close)
+    _write_csv(case_root / "inputs" / "factor.csv", factor.reset_index())
+    _write_csv(case_root / "inputs" / "close.csv", close.reset_index())
 
     brief = (
         "# Research Brief\n"

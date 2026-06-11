@@ -64,14 +64,14 @@ class TestCase02:
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
         import pandas as pd
-        factor = pd.read_csv(self._case_root(tmp_path) / "inputs" / "factor.csv", index_col=0)
+        factor = pd.read_csv(self._case_root(tmp_path) / "inputs" / "factor.csv").set_index("date")
         assert factor.shape[0] == 90
 
     def test_symbol_count(self, tmp_path):
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
         import pandas as pd
-        factor = pd.read_csv(self._case_root(tmp_path) / "inputs" / "factor.csv", index_col=0)
+        factor = pd.read_csv(self._case_root(tmp_path) / "inputs" / "factor.csv").set_index("date")
         assert factor.shape[1] == 18
 
     def test_date_column_is_wide(self, tmp_path):
@@ -393,7 +393,7 @@ class TestCase11:
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
         import pandas as pd
-        factor = pd.read_csv(self._case_root(tmp_path) / "inputs" / "factor.csv", index_col=0)
+        factor = pd.read_csv(self._case_root(tmp_path) / "inputs" / "factor.csv").set_index("date")
         assert factor.shape == (75, 16)
 
     def test_brief_contains_complete_semantics(self, tmp_path):
@@ -478,6 +478,14 @@ class TestManifest:
         for entry in manifest["files"]:
             assert len(entry["sha256"]) == 64, f"bad sha256 length: {entry['path']}"
             assert all(c in "0123456789abcdef" for c in entry["sha256"])
+
+    def test_all_csv_inputs_use_explicit_columns(self, tmp_path):
+        root = self._run_full(tmp_path)
+        manifest = json.loads((root / "manifest.json").read_text())
+        csv_entries = [entry for entry in manifest["files"] if entry["kind"] == "csv"]
+        assert csv_entries
+        for entry in csv_entries:
+            assert entry["columns"][0] not in {"", "Unnamed: 0"}, entry["path"]
 
 
 # ---------------------------------------------------------------------------
