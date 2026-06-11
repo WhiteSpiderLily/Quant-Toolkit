@@ -162,6 +162,8 @@ def install(bundle_name: str, scope: str, dry_run: bool = False) -> int:
             for agent_path in bundle.agents
         ]
         targets = {role_agent_path(role.name): role for role in roles}
+        if len(targets) != len(roles):
+            raise ValueError(f"duplicate agent role name in bundle '{bundle_name}'")
         for target in targets:
             if target.exists() and managed_agent_bundle(target) != bundle_name:
                 raise FileExistsError(f"target exists but is not AIQT-managed: {target}")
