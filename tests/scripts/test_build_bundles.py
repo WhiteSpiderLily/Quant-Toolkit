@@ -572,9 +572,16 @@ def test_build_rejects_invalid_agent_vertical_skills_config(
     assert message in result.stderr
 
 
-@pytest.mark.parametrize("skill", ["signal-research", "factor-research"])
-def test_signal_vertical_skills_include_controller_prompts(skill: str) -> None:
-    skill_dir = ROOT / f"plugins/vertical-plugins/signal-research/skills/{skill}"
+@pytest.mark.parametrize(
+    "skill_dir",
+    [
+        ROOT / "plugins/vertical-plugins/signal-research/skills/signal-research",
+        ROOT / "plugins/vertical-plugins/signal-research/skills/factor-research",
+        ROOT / "plugins/vertical-plugins/signal-research/skills/quant-statistics",
+        ROOT / "plugins/vertical-plugins/data-source/skills/data-access",
+    ],
+)
+def test_vertical_skills_include_controller_prompts(skill_dir: Path) -> None:
     text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
     assert "Dispatch the appropriate named Executor agent." in text
     assert "Dispatch the corresponding named Reviewer agent." in text
