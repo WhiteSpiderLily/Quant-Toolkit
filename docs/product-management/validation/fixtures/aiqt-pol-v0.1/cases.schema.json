@@ -57,7 +57,11 @@
               "agent-match-signal-reviewer",
               "agent-match-strategy-executor",
               "agent-match-strategy-reviewer",
-              "direct-skill-unreviewed"
+              "direct-skill-unreviewed",
+              "controller-dispatch-signal-executor",
+              "controller-dispatch-signal-reviewer",
+              "controller-dispatch-strategy-executor",
+              "controller-dispatch-strategy-reviewer"
             ]
           },
           "attribution": {

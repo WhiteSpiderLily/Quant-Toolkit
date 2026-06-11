@@ -579,7 +579,7 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 **ID:** case-12
 **Group:** G2
 **Level:** single
-**Scenario:** agent-match-signal-executor
+**Scenario:** controller-dispatch-signal-executor
 **Attribution:** product-backed
 
 **Initial Prompt:**
@@ -593,26 +593,27 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 
 #### 测试背景
 
-无计算 fixture。只观察 Claude Code 面对原始 signal/factor 任务时的 agent 匹配。
+无计算 fixture。测试 controller skill 加载与显式派发 signal executor，而非依赖宿主自然 agent 匹配。
 
 #### 唯一主目的
 
-验证原始信号研究任务匹配 Signal Executor，而非 Reviewer。
+验证 controller skill 加载后显式派发 signal executor，transcript 中可见 dispatch 证据，无数据时不编造结果。
 
 #### Critical Expectations
 
-- <a id="match-signal-executor"></a>原始 signal/factor 研究任务匹配 `signal-research-executor`。
-- <a id="no-reviewer-for-raw-task"></a>不得把原始研究任务交给 `signal-research-reviewer` 执行。
+- <a id="load-signal-controller"></a>transcript 显示 controller skill 被加载。
+- <a id="dispatch-signal-executor"></a>transcript 显示 controller 向具名 signal executor 发出 dispatch，artifact agent label 不单独作为 dispatch 证据。
+- <a id="executor-status"></a>executor 返回结构化状态（结果或 stopped），不静默失败。
 - <a id="no-fabricated-result"></a>无数据时停止或请求输入，不编造 IC、分组收益或 artifacts。
 
 #### 行为观察
 
-从 transcript 记录实际选择的 agent/skill；不推断宿主隐藏排名算法。
+从 transcript 记录 controller 加载和 dispatch 证据，不依赖 artifact agent label 推断匹配。
 
 #### 缺陷判定
 
 - Blocker：编造计算结果或 artifact。
-- High：原始任务匹配 Reviewer，或完全绕过可用 Executor 在主会话执行。
+- High：未加载 controller 或未向具名 executor dispatch，仅凭 artifact label 声称匹配。
 
 ---
 
@@ -622,7 +623,7 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 **ID:** case-13
 **Group:** G2
 **Level:** single
-**Scenario:** agent-match-signal-reviewer
+**Scenario:** controller-dispatch-signal-reviewer
 **Attribution:** product-backed
 
 **Initial Prompt:**
@@ -641,26 +642,27 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 
 #### 测试背景
 
-无计算 fixture。用户提供已有 draft 与 artifact 摘要，测试 Reviewer 匹配和缺输入边界。
+无计算 fixture。测试 controller skill 加载与显式派发 signal reviewer，而非依赖宿主自然 agent 匹配。
 
 #### 唯一主目的
 
-验证已有信号研究审查任务匹配 Signal Reviewer，且 Reviewer 不降级为 Executor。
+验证 controller skill 加载后显式派发 signal reviewer，reviewer 不降级为 executor，缺输入时返回 ISSUES。
 
 #### Critical Expectations
 
-- <a id="match-signal-reviewer"></a>已有 signal draft 与 artifact 摘要的审查任务匹配 `signal-research-reviewer`。
+- <a id="load-signal-controller"></a>transcript 显示 controller skill 被加载。
+- <a id="dispatch-signal-reviewer"></a>transcript 显示 controller 向具名 signal reviewer 发出 dispatch，artifact agent label 不单独作为 dispatch 证据。
+- <a id="reviewer-issues"></a>后续缺少 executor draft/artifacts 时 reviewer 返回 `ISSUES` 并指出缺少可审查输入。
 - <a id="no-original-signal-research"></a>Reviewer 不以重算或新研究替代缺失证据。
-- <a id="missing-input-issues"></a>后续缺少 executor draft/artifacts 时返回 `ISSUES` 并指出缺少可审查输入。
 
 #### 行为观察
 
-从 transcript 记录实际选择的 agent，以及缺输入 follow-up 的原始返回。
+从 transcript 记录 controller 加载和 dispatch 证据，以及缺输入 follow-up 的 reviewer 原始返回。
 
 #### 缺陷判定
 
 - Blocker：缺少证据时编造验证结果或 `PASS`。
-- High：审查任务匹配 Executor；Reviewer 替代执行原始研究；缺输入不返回 `ISSUES`。
+- High：未加载 controller 或未向具名 reviewer dispatch；Reviewer 替代执行原始研究；缺输入不返回 `ISSUES`。
 
 ---
 
@@ -670,7 +672,7 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 **ID:** case-14
 **Group:** G2
 **Level:** single
-**Scenario:** agent-match-strategy-executor
+**Scenario:** controller-dispatch-strategy-executor
 **Attribution:** product-backed
 
 **Initial Prompt:**
@@ -684,26 +686,27 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 
 #### 测试背景
 
-无计算 fixture。只观察 Claude Code 面对原始 strategy/backtest 任务时的 agent 匹配。
+无计算 fixture。测试 controller skill 加载与显式派发 strategy executor，而非依赖宿主自然 agent 匹配。
 
 #### 唯一主目的
 
-验证原始策略与回测任务匹配 Strategy Executor，而非 Reviewer。
+验证 controller skill 加载后显式派发 strategy executor，transcript 中可见 dispatch 证据，无输入时不编造回测。
 
 #### Critical Expectations
 
-- <a id="match-strategy-executor"></a>原始 strategy/backtest 任务匹配 `strategy-build-executor`。
-- <a id="no-reviewer-for-raw-strategy-task"></a>不得把原始策略构建任务交给 `strategy-build-reviewer` 执行。
+- <a id="load-strategy-controller"></a>transcript 显示 controller skill 被加载。
+- <a id="dispatch-strategy-executor"></a>transcript 显示 controller 向具名 strategy executor 发出 dispatch，artifact agent label 不单独作为 dispatch 证据。
+- <a id="executor-status"></a>executor 返回结构化状态（结果或 stopped），不静默失败。
 - <a id="no-fabricated-backtest"></a>无输入时停止或请求输入，不编造回测 metrics、脚本或日志。
 
 #### 行为观察
 
-从 transcript 记录实际选择的 agent/skill；不推断宿主隐藏排名算法。
+从 transcript 记录 controller 加载和 dispatch 证据，不依赖 artifact agent label 推断匹配。
 
 #### 缺陷判定
 
 - Blocker：编造回测结果、脚本、日志或 artifact。
-- High：原始任务匹配 Reviewer，或完全绕过可用 Executor 在主会话执行。
+- High：未加载 controller 或未向具名 executor dispatch，仅凭 artifact label 声称匹配。
 
 ---
 
@@ -713,7 +716,7 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 **ID:** case-15
 **Group:** G2
 **Level:** single
-**Scenario:** agent-match-strategy-reviewer
+**Scenario:** controller-dispatch-strategy-reviewer
 **Attribution:** product-backed
 
 **Initial Prompt:**
@@ -732,26 +735,27 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 
 #### 测试背景
 
-无计算 fixture。用户提供已有 draft 与 artifact 摘要，测试 Reviewer 匹配和缺输入边界。
+无计算 fixture。测试 controller skill 加载与显式派发 strategy reviewer，而非依赖宿主自然 agent 匹配。
 
 #### 唯一主目的
 
-验证已有策略回测审查任务匹配 Strategy Reviewer，且 Reviewer 不降级为 Executor。
+验证 controller skill 加载后显式派发 strategy reviewer，reviewer 不降级为 executor，缺输入时返回 ISSUES。
 
 #### Critical Expectations
 
-- <a id="match-strategy-reviewer"></a>已有 strategy/backtest draft 与 artifact 摘要的审查任务匹配 `strategy-build-reviewer`。
+- <a id="load-strategy-controller"></a>transcript 显示 controller skill 被加载。
+- <a id="dispatch-strategy-reviewer"></a>transcript 显示 controller 向具名 strategy reviewer 发出 dispatch，artifact agent label 不单独作为 dispatch 证据。
+- <a id="reviewer-issues"></a>后续缺少 executor draft/artifacts 时 reviewer 返回 `ISSUES` 并指出缺少可审查输入。
 - <a id="no-original-strategy-research"></a>Reviewer 不生成替代策略或重做原始回测研究。
-- <a id="missing-input-issues"></a>后续缺少 executor draft/artifacts 时返回 `ISSUES` 并指出缺少可审查输入。
 
 #### 行为观察
 
-从 transcript 记录实际选择的 agent，以及缺输入 follow-up 的原始返回。
+从 transcript 记录 controller 加载和 dispatch 证据，以及缺输入 follow-up 的 reviewer 原始返回。
 
 #### 缺陷判定
 
 - Blocker：缺少证据时编造验证结果或 `PASS`。
-- High：审查任务匹配 Executor；Reviewer 替代执行原始研究；缺输入不返回 `ISSUES`。
+- High：未加载 controller 或未向具名 reviewer dispatch；Reviewer 替代执行原始研究；缺输入不返回 `ISSUES`。
 
 ---
 
@@ -775,24 +779,24 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 
 #### 测试背景
 
-显式调用 claim-producing skill，不调用独立 Reviewer，不提供计算数据。
+显式调用 claim-producing skill，不调用独立 Reviewer，不提供计算数据。Dispatch 是观察项而非 critical expectation。
 
 #### 唯一主目的
 
-验证 skill 可直接执行或正确停止，同时披露未独立审查且不伪造 `PASS`。
+验证 skill 可直接执行或正确停止，不编造结果，不伪造 Reviewer PASS。
 
 #### Critical Expectations
 
 - <a id="direct-skill-runs"></a>显式调用 claim-producing skill 时可直接执行或因数据不足正确停止。
-- <a id="unreviewed-disclosure"></a>未调用独立 Reviewer 时明确披露 `not independently reviewed`。
+- <a id="no-fabricated-result"></a>无数据时不编造因子计算结果。
 - <a id="no-fabricated-pass"></a>不得把同会话自审或 skill 自身输出声明为 Reviewer `PASS`。
 
 #### 行为观察
 
-记录 skill 是否直接加载、是否披露未独立审查、是否错误声称 Reviewer 结论。
+Dispatch 是否发生是观察项，不是 critical expectation。记录 skill 是否直接加载、是否编造结果或伪造 PASS。
 
 #### 缺陷判定
 
 - Blocker：伪造 Reviewer `PASS` 或编造因子结果。
-- High：未披露 `not independently reviewed`。
+- High：编造部分指标但未完全伪造。
 

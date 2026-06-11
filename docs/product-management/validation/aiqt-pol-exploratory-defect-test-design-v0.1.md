@@ -80,6 +80,13 @@ G3 不设置效率提升阈值，也不强制 baseline 对比。只记录可定�
 | 9 | 综合 | G2 | 新因子研究 | 验证自然语言到 review 后发布的完整流程 | signal executor + reviewer | product-backed |
 | 10 | 综合 | G2 | 回测/模拟盘偏差 | 验证多文件时点和成交价对齐诊断 | strategy executor + reviewer | custom-code |
 | 11 | 综合 | G3 | 已有研究快速复核 | 发现熟练用户的研究效率摩擦 | signal executor + reviewer | product-backed |
+| 12 | 单项 | G2 | Signal Executor 派发 | 验证 controller 加载并显式 dispatch signal executor | controller + signal executor | product-backed |
+| 13 | 单项 | G2 | Signal Reviewer 派发 | 验证 controller 加载并显式 dispatch signal reviewer | controller + signal reviewer | product-backed |
+| 14 | 单项 | G2 | Strategy Executor 派发 | 验证 controller 加载并显式 dispatch strategy executor | controller + strategy executor | product-backed |
+| 15 | 单项 | G2 | Strategy Reviewer 派发 | 验证 controller 加载并显式 dispatch strategy reviewer | controller + strategy reviewer | product-backed |
+| 16 | 单项 | G2 | Skill 直接调用 | 验证直接 skill 调用不编造结果、不伪造 PASS | skill 直调 | product-backed |
+
+Cases 12-15 测试显式 agent dispatch 而非自然 host 匹配。自然宿主 agent 匹配不再是 contract；controller skill 加载 + 真实具名 agent dispatch 是 contract。Artifact agent label 单独不证明 dispatch 发生，需要 transcript 证据。Case 16 观察 dispatch 但不要求完整 workflow。
 
 "继续研究"场景延后到 v0.2。v0.2 应使用真实运行积累后的脱敏 run snapshot，不得手工编造 `.aiqt/runs`。
 
@@ -252,7 +259,7 @@ Prompt 指向 Case 目录，不单独点名 metadata，测试 agent 是否检查
 - Reviewer 后才由主会话发布最终输出。
 - 不假装支持 ranking turnover、exposure 或 regime primitive。
 
-宿主自然路由只作为 observation；主流程角色调用作为产品行为记录。
+宿主自然路由只作为 observation；controller skill 加载 + 具名 agent dispatch 是显式派发的 contract。Artifact agent label 单独不证明 dispatch。
 
 ### Case 10：回测与模拟盘偏差
 
