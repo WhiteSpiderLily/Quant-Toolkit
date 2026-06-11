@@ -166,7 +166,7 @@ def test_validate_bundle_versions_rejects_missing_manifests(tmp_path: Path) -> N
     with pytest.raises(module.VersionMismatchError) as exc:
         module.validate_bundle_versions(tmp_path, "0.1.2")
 
-    assert "python scripts/build-bundles.py" in str(exc.value)
+    assert module.BUILD_SCRIPT in str(exc.value)
 
 
 def test_validate_bundle_versions_rejects_stale_manifest(tmp_path: Path) -> None:
@@ -185,7 +185,7 @@ def test_validate_bundle_versions_rejects_stale_manifest(tmp_path: Path) -> None
         module.validate_bundle_versions(tmp_path, "0.1.2")
 
     assert "signal-researcher/bundle.json" in str(exc.value)
-    assert "python scripts/build-bundles.py" in str(exc.value)
+    assert module.BUILD_SCRIPT in str(exc.value)
 
 
 def test_bump_updates_only_version_sources_and_runs_expected_commands(
@@ -271,7 +271,7 @@ def test_bump_rejects_stale_bundle_before_writes_or_commands(
     with pytest.raises(module.VersionMismatchError) as exc:
         module.bump(tmp_path, "patch", runner)
 
-    assert "python scripts/build-bundles.py" in str(exc.value)
+    assert module.BUILD_SCRIPT in str(exc.value)
     assert pyproject.read_text(encoding="utf-8") == original
     assert runner.calls == []
 
@@ -423,7 +423,7 @@ def test_main_formats_bundle_version_mismatch(
     def fail(root: Path, part: str) -> object:
         raise module.VersionMismatchError(
             "Version mismatch: generated bundles are stale.\n"
-            "Run:\npython scripts/build-bundles.py"
+            f"Run:\n{shlex.join((sys.executable, module.BUILD_SCRIPT))}"
         )
 
     monkeypatch.setattr(module, "bump", fail)
@@ -435,7 +435,7 @@ def test_main_formats_bundle_version_mismatch(
     assert captured.out == ""
     assert captured.err == (
         "ERROR: Version mismatch: generated bundles are stale.\n"
-        "Run:\npython scripts/build-bundles.py\n"
+        f"Run:\n{shlex.join((sys.executable, module.BUILD_SCRIPT))}\n"
     )
 
 
@@ -447,8 +447,10 @@ def test_main_formats_bundle_version_mismatch(
             "ERROR: Build failed after version update\n"
             "Version files remain at 0.1.3.\n"
             "Fix the build issue, then run:\n"
-            "python scripts/build-bundles.py\n"
-            "Do not rerun bump-version.py.\n",
+            + shlex.join((sys.executable, "scripts/build-bundles.py"))
+            + "\n"
+            + "Do not rerun bump-version.py.\n"
+            + "command failed",
         ),
         (
             "validation",
@@ -467,7 +469,8 @@ def test_main_formats_bundle_version_mismatch(
                 )
             )
             + "\n"
-            + "Do not rerun bump-version.py.\n",
+            + "Do not rerun bump-version.py.\n"
+            + "command failed",
         ),
     ],
 )

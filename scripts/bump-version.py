@@ -100,6 +100,8 @@ VERSION_SOURCES = (
     ),
 )
 
+BUILD_SCRIPT = "scripts/build-bundles.py"
+
 
 def next_version(version: str, part: str) -> str:
     match = VERSION_RE.fullmatch(version)
@@ -171,7 +173,7 @@ def read_current_version(root: Path) -> str:
             for path, versions in source_versions.items()
         )
         raise VersionMismatchError(f"Version mismatch: {details}")
-    version = distinct.pop()
+    version = next(iter(distinct))
     return version
 
 
@@ -179,7 +181,7 @@ def validate_bundle_versions(root: Path, current_version: str) -> None:
     manifests = sorted(
         (root / "src/ai_quant_toolkit/bundles").glob("*/bundle.json")
     )
-    recovery = "Run:\npython scripts/build-bundles.py"
+    recovery = f"Run:\n{shlex.join((sys.executable, BUILD_SCRIPT))}"
     if not manifests:
         raise VersionMismatchError(
             f"Version mismatch: no generated bundle manifests found.\n{recovery}"
@@ -198,8 +200,6 @@ def validate_bundle_versions(root: Path, current_version: str) -> None:
             f"{current_version}: {', '.join(stale)}\n{recovery}"
         )
 
-
-BUILD_COMMAND = ("scripts/build-bundles.py",)
 VALIDATION_ARGS = (
     "-m",
     "pytest",
@@ -305,7 +305,7 @@ def bump(
         new_version,
     )
 
-    build_command = (sys.executable, BUILD_COMMAND[0])
+    build_command = (sys.executable, BUILD_SCRIPT)
     run_checked(
         stage="build",
         command=build_command,
@@ -348,7 +348,7 @@ def print_post_bump_error(error: PostBumpCommandError) -> None:
             file=sys.stderr,
         )
         print("Fix the build issue, then run:", file=sys.stderr)
-        print("python scripts/build-bundles.py", file=sys.stderr)
+        print(format_command((sys.executable, BUILD_SCRIPT)), file=sys.stderr)
     else:
         print("ERROR: Validation failed after version update", file=sys.stderr)
         print(
@@ -359,6 +359,8 @@ def print_post_bump_error(error: PostBumpCommandError) -> None:
         print("Fix the failure and rerun:", file=sys.stderr)
         print(format_command(error.command), file=sys.stderr)
     print("Do not rerun bump-version.py.", file=sys.stderr)
+    if error.stderr:
+        print(error.stderr, end="", file=sys.stderr)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
