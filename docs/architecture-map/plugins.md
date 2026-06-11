@@ -2,7 +2,13 @@
 
 ## 概要
 
-`plugins/` 是 AIQT agent/skill 插件源目录，负责声明可安装插件的能力边界、agent 协作协议、skill 真源和证据落盘协议。模块主线是扩展点驱动的声明装配，加上构建脚本的调用驱动同步：vertical skill 真源经 `scripts/build-bundles.py` 校验、复制到 agent plugin 和 package bundle；构建脚本先校验 repository-local schemas 和所有构建输入，再生成垂直 `assets/primitives.json`，然后计算最终 tree hash；现有目录复制机制将资产生成产物传播到 agent plugin 和 package bundle；生成的资产不是 schema SSOT，不可手工编辑；agent controller 通过 Executor/Reviewer/PASS 状态门控发布；各 skill 通过 `python -m ai_quant_toolkit artifact ...` 把数据、脚本、日志和 agent summary 写入当前 AIQT run。模块边界是 Markdown/JSON/plain-text manifest、AIQT CLI/primitives 指针和 artifact CLI 指令；资源风险集中在构建期目录重建、hash 校验、artifact run/call 写入、installer 用户目录写入和 live provider fallback。当前没有真实 hook 调度，hooks 为空预留，且构建脚本不复制 hooks。
+`plugins/` 是 AIQT agent/skill 插件源目录，负责声明可安装插件的能力边界、agent 协作协议、skill 真源和证据落盘协议。
+
+模块主线是扩展点驱动的声明装配，加上构建脚本的调用驱动同步。Vertical skill 真源经 `scripts/build-bundles.py` 校验后复制到 agent plugin 和 package bundle。构建脚本先校验 repository-local schemas 和所有构建输入，再生成垂直 `assets/primitives.json`，然后计算最终 tree hash。现有目录复制机制将资产生成产物传播到 agent plugin 和 package bundle；生成的资产不是 schema SSOT，不可手工编辑。
+
+Agent controller 通过 Executor/Reviewer/PASS 状态门控发布。各 skill 通过 `python -m ai_quant_toolkit artifact ...` 把数据、脚本、日志和 agent summary 写入当前 AIQT run。
+
+模块边界是 Markdown/JSON/plain-text manifest、AIQT CLI/primitives 指针和 artifact CLI 指令。资源风险集中在构建期目录重建、hash 校验、artifact run/call 写入、installer 用户目录写入和 live provider fallback。当前没有真实 hook 调度，hooks 为空预留，且构建脚本不复制 hooks。
 
 ## 目录树
 

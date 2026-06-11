@@ -173,7 +173,7 @@ BOOLEAN = {"type": "boolean"}
 NULLABLE_NUMBER = {"anyOf": [{"type": "number"}, {"type": "null"}]}
 NULLABLE_INTEGER = {"anyOf": [{"type": "integer"}, {"type": "null"}]}
 
-PRIMITIVE_SCHEMAS: list[dict] = [
+PRIMITIVE_SCHEMAS: list[dict[str, object]] = [
     _entry(
         "ai_quant_toolkit.statistics.returns",
         "simple_returns",

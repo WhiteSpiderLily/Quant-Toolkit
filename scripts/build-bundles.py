@@ -236,7 +236,8 @@ def load_primitive_catalog(root: Path) -> PrimitiveCatalog:
     for cache_dir in Path(source_root).rglob("__pycache__"):
         if cache_dir.is_dir():
             shutil.rmtree(cache_dir)
-    sys.path.insert(0, source_root)
+    if source_root not in sys.path:
+        sys.path.insert(0, source_root)
     from ai_quant_toolkit._primitive_schemas import PRIMITIVE_SCHEMAS, validate_primitive_schemas
     from ai_quant_toolkit._registry import REGISTRY
 
@@ -352,6 +353,7 @@ def sync_primitive_assets(
     catalog: PrimitiveCatalog,
 ) -> None:
     pending_deletes: list[Path] = []
+    # (module, name) pairs are unique: validated by validate_primitive_schemas().
     schemas_by_pair = {
         (str(schema["module"]), str(schema["name"])): schema
         for schema in catalog.schemas
