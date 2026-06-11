@@ -67,7 +67,7 @@ graph TB
 | 主导模型 | 适用路径 | 证据锚点 | 为什么是主导 |
 |----------|----------|----------|--------------|
 | 调用驱动 | 顶层 CLI、data CLI、doctor、primitive registry | `src/ai_quant_toolkit/_cli.py:build_parser/main`、`data/_cli.py:cmd_fetch_ohlcv`、`_registry.py:REGISTRY` | caller 通过命令和参数选择目标函数；函数 return/exit code 决定下一步。 |
-| 扩展点驱动 | Claude/Codex bundle 安装 | `installer/claude.py:generate_marketplace/install`、`installer/codex.py:render_agent_toml/install`、`bundles/*/bundle.json` | 安装器把静态资源放到宿主平台约定目录；宿主后续加载 agent/skill。 |
+| 扩展点驱动 | Claude/Codex bundle 安装 | `installer/claude.py:generate_marketplace/install`、`installer/codex.py:render_role_toml/install`、`bundles/*/bundle.json` | 安装器把静态资源放到宿主平台约定目录；宿主后续加载 agent/skill。 |
 | 数据驱动 | OHLCV 标准化与研究 primitive | `data/normalization.py:normalize_ohlcv`、`statistics/*`、`factors/*` | DataFrame/Series 到达后沿固定处理函数转换，输出继续作为研究输入。 |
 | 状态驱动 | artifact run/call 写入 | `artifacts/_store.py:close_run/reopen_run/_ensure_writable_run` | run/call 状态决定写入、关闭、重开是否允许。 |
 
