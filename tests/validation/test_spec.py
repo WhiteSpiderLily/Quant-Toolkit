@@ -484,6 +484,15 @@ def test_obsolete_dispatch_scenarios_are_rejected(
         load_case_document(tmp_path)
 
 
+def test_case_prompts_name_the_generated_inputs(harness_root: Path) -> None:
+    document = load_case_document(harness_root)
+    assert "market_panel.csv" in case_by_id(document, "case-09")["initial_prompt"]
+    case_11_prompt = case_by_id(document, "case-11")["initial_prompt"]
+    assert "factor.csv" in case_11_prompt
+    assert "close.csv" in case_11_prompt
+    assert "forward_returns.csv" not in case_11_prompt
+
+
 def test_render_generated_block_output() -> None:
     case = {
         "id": "case-t",

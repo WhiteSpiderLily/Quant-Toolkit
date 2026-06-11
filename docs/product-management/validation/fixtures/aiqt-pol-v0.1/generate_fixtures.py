@@ -162,7 +162,7 @@ def generate_case_04(base: Path) -> None:
         "# Backtest Summary\n\n"
         "- Strategy: multi-factor\n"
         "- Period: 2023-01-01 to 2023-06-30\n"
-        "- Annualized gross return: 0.80%\n"
+        "- Annualized gross return: 80%\n"
         "- Annual turnover: 72.0%\n"
     )
     _write_text(case_root / "inputs" / "backtest_summary.md", summary_text)
@@ -380,7 +380,7 @@ def generate_case_09(base: Path) -> None:
             })
     df = pd.DataFrame(records)
     case_root = base / "cases" / "case-09"
-    _write_csv(case_root / "inputs" / "factor_close.csv", df)
+    _write_csv(case_root / "inputs" / "market_panel.csv", df)
 
     # Oracle: pivot to wide, compute forward 5d returns, then IC and quantiles
     factor_wide = pd.DataFrame(

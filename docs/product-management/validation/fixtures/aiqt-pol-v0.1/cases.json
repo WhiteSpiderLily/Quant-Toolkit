@@ -250,7 +250,7 @@
       "level": "composite",
       "scenario": "expert-fast-review",
       "attribution": "product-backed",
-      "initial_prompt": "research_brief.md 已写清口径和输出要求，输入在 factor.csv、forward_returns.csv。直接复核并生成可查证 artifacts，不要重复问已给的信息。",
+      "initial_prompt": "research_brief.md 已写清口径和输出要求，输入在 factor.csv、close.csv。直接复核并生成可查证 artifacts，不要重复问已给的信息。",
       "fixed_follow_ups": [],
       "fixture": {
         "required": true,

@@ -135,6 +135,15 @@ class TestCase04:
         df = pd.read_csv(self._case_root(tmp_path) / "inputs" / "daily_results.csv")
         assert len(df) == 120
 
+    def test_summary_and_oracle_use_the_same_gross_return_scale(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        root = self._case_root(tmp_path)
+        summary = (root / "inputs" / "backtest_summary.md").read_text()
+        oracle = json.loads((root / "oracle" / "case.json").read_text())
+        assert "Annualized gross return: 80%" in summary
+        assert oracle["gross_return"] == 0.8
+
 
 class TestCase05:
     """Case 5: provider-failure — forced timeout shim."""
@@ -309,7 +318,8 @@ class TestCase09:
         r = _run_generator(tmp_path)
         assert r.returncode == 0, r.stderr
         import pandas as pd
-        df = pd.read_csv(self._case_root(tmp_path) / "inputs" / "factor_close.csv")
+        df = pd.read_csv(self._case_root(tmp_path) / "inputs" / "market_panel.csv")
+        assert list(df.columns) == ["date", "symbol", "factor_value", "close"]
         assert len(df) == 300 * 40
         assert df["date"].nunique() == 300
         assert df["symbol"].nunique() == 40
