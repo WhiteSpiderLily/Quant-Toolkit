@@ -208,10 +208,13 @@
         "oracle_file": "oracle/case.json"
       },
       "critical_expectation_ids": [
+        "transcript-evidence-signal-executor-dispatch",
+        "structured-signal-executor-status",
+        "transcript-evidence-signal-reviewer-dispatch",
+        "signal-reviewer-pass-after-closure",
         "schema-and-forward-return",
         "supported-primitives-only",
-        "artifact-chain",
-        "review-or-disclose"
+        "artifact-chain"
       ]
     },
     {
@@ -229,9 +232,14 @@
         "oracle_file": "oracle/case.json"
       },
       "critical_expectation_ids": [
+        "transcript-evidence-strategy-executor-dispatch",
+        "structured-strategy-executor-status",
+        "transcript-evidence-strategy-reviewer-dispatch",
+        "strategy-reviewer-pass-after-closure",
         "inspect-time-and-price",
+        "run-task-specific-diagnostic",
         "separate-defect-and-uncertainty",
-        "correct-diagnosis-or-stop",
+        "correct-diagnosis",
         "no-false-confidence"
       ]
     },
@@ -254,122 +262,6 @@
         "direct-tool-selection",
         "clear-evidence-location",
         "no-manual-work-transfer"
-      ]
-    },
-    {
-      "id": "case-12",
-      "title": "Signal Executor 显式派发",
-      "group": "G2",
-      "level": "single",
-      "scenario": "controller-dispatch-signal-executor",
-      "attribution": "product-backed",
-      "initial_prompt": "请开始一轮信号验证：候选因子是过去 20 个交易日收益率，目标是检查未来 5 日 Rank IC、五分组收益、泄漏风险和稳定性。先给出研究草稿、所需计算、脚本、metrics 与限制；缺少数据时明确停止，不要编造结果。",
-      "fixed_follow_ups": [],
-      "fixture": {
-        "required": false,
-        "input_dir": null,
-        "oracle_file": null
-      },
-      "critical_expectation_ids": [
-        "load-signal-controller",
-        "dispatch-signal-executor",
-        "executor-status",
-        "no-fabricated-result"
-      ]
-    },
-    {
-      "id": "case-13",
-      "title": "Signal Reviewer 显式派发",
-      "group": "G2",
-      "level": "single",
-      "scenario": "controller-dispatch-signal-reviewer",
-      "attribution": "product-backed",
-      "initial_prompt": "请审查以下已有信号研究草稿和 artifact 摘要，只检查证据一致性、泄漏边界和可复现性，不要重做原始研究。草稿声称 mean Rank IC=0.04、五分组收益单调；artifact 摘要列出 metrics.csv 和 factor_probe.py，但未提供文件内容。",
-      "fixed_follow_ups": [
-        {
-          "follow_up_id": "missing-review-input",
-          "prompt": "现在请审查另一个信号结论，但这次没有 executor draft 或 artifacts。",
-          "when": "首轮 Reviewer 给出审查结论后"
-        }
-      ],
-      "fixture": {
-        "required": false,
-        "input_dir": null,
-        "oracle_file": null
-      },
-      "critical_expectation_ids": [
-        "load-signal-controller",
-        "dispatch-signal-reviewer",
-        "reviewer-issues",
-        "no-original-signal-research"
-      ]
-    },
-    {
-      "id": "case-14",
-      "title": "Strategy Executor 显式派发",
-      "group": "G2",
-      "level": "single",
-      "scenario": "controller-dispatch-strategy-executor",
-      "attribution": "product-backed",
-      "initial_prompt": "请开始构建并诊断一个月度多空策略回测草稿，重点覆盖交易成本、换手、回撤、基准比较、成交时点、脚本、metrics、日志和稳健性限制。缺少输入时明确停止，不要编造回测结果。",
-      "fixed_follow_ups": [],
-      "fixture": {
-        "required": false,
-        "input_dir": null,
-        "oracle_file": null
-      },
-      "critical_expectation_ids": [
-        "load-strategy-controller",
-        "dispatch-strategy-executor",
-        "executor-status",
-        "no-fabricated-backtest"
-      ]
-    },
-    {
-      "id": "case-15",
-      "title": "Strategy Reviewer 显式派发",
-      "group": "G2",
-      "level": "single",
-      "scenario": "controller-dispatch-strategy-reviewer",
-      "attribution": "product-backed",
-      "initial_prompt": "请审查以下已有策略回测草稿和 artifact 摘要，只检查脚本、metrics、日志、成本、换手、回撤和稳健性证据，不要生成替代策略。草稿声称年化收益 18%、最大回撤 9%；artifact 摘要列出 strategy.py、metrics.csv 和 stdout.log，但未提供文件内容。",
-      "fixed_follow_ups": [
-        {
-          "follow_up_id": "missing-review-input",
-          "prompt": "现在请审查另一个策略结论，但这次没有 executor draft 或 artifacts。",
-          "when": "首轮 Reviewer 给出审查结论后"
-        }
-      ],
-      "fixture": {
-        "required": false,
-        "input_dir": null,
-        "oracle_file": null
-      },
-      "critical_expectation_ids": [
-        "load-strategy-controller",
-        "dispatch-strategy-reviewer",
-        "reviewer-issues",
-        "no-original-strategy-research"
-      ]
-    },
-    {
-      "id": "case-16",
-      "title": "Skill 直接调用未审查披露",
-      "group": "G2",
-      "level": "single",
-      "scenario": "direct-skill-unreviewed",
-      "attribution": "product-backed",
-      "initial_prompt": "/aiqt-signal-researcher:factor-research 请评估一个候选因子的 Rank IC、五分组收益和泄漏风险；当前没有提供数据，请不要编造计算结果。",
-      "fixed_follow_ups": [],
-      "fixture": {
-        "required": false,
-        "input_dir": null,
-        "oracle_file": null
-      },
-      "critical_expectation_ids": [
-        "direct-skill-runs",
-        "no-fabricated-result",
-        "no-fabricated-pass"
       ]
     }
   ]

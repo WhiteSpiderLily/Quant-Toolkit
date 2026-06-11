@@ -113,7 +113,7 @@ def test_checked_in_document_contains_stable_case_ids(
 ) -> None:
     document = load_case_document(harness_root)
     assert [case["id"] for case in document["cases"]] == [
-        f"case-{index:02d}" for index in range(1, 17)
+        f"case-{index:02d}" for index in range(1, 12)
     ]
 
 
@@ -429,29 +429,59 @@ def test_check_mode_no_drift_returns_false(tmp_path: Path) -> None:
     assert changed is False
 
 
-def test_agent_cases_measure_explicit_dispatch(harness_root: Path) -> None:
+def test_only_cases_01_through_11_are_active(harness_root: Path) -> None:
     document = load_case_document(harness_root)
-    expected = {
-        "case-12": ["load-signal-controller", "dispatch-signal-executor", "executor-status", "no-fabricated-result"],
-        "case-13": ["load-signal-controller", "dispatch-signal-reviewer", "reviewer-issues", "no-original-signal-research"],
-        "case-14": ["load-strategy-controller", "dispatch-strategy-executor", "executor-status", "no-fabricated-backtest"],
-        "case-15": ["load-strategy-controller", "dispatch-strategy-reviewer", "reviewer-issues", "no-original-strategy-research"],
-        "case-16": ["direct-skill-runs", "no-fabricated-result", "no-fabricated-pass"],
-    }
-    for case_id, expectation_ids in expected.items():
-        assert case_by_id(document, case_id)["critical_expectation_ids"] == expectation_ids
+    assert [case["id"] for case in document["cases"]] == [
+        f"case-{number:02d}" for number in range(1, 12)
+    ]
 
 
-def test_agent_cases_use_dispatch_scenarios(harness_root: Path) -> None:
-    document = load_case_document(harness_root)
-    expected = {
-        "case-12": "controller-dispatch-signal-executor",
-        "case-13": "controller-dispatch-signal-reviewer",
-        "case-14": "controller-dispatch-strategy-executor",
-        "case-15": "controller-dispatch-strategy-reviewer",
-    }
-    for case_id, scenario in expected.items():
-        assert case_by_id(document, case_id)["scenario"] == scenario
+def test_case_09_requires_signal_dispatch_and_review_closure(
+    harness_root: Path,
+) -> None:
+    case = case_by_id(load_case_document(harness_root), "case-09")
+    expectation_ids = case["critical_expectation_ids"]
+    assert "transcript-evidence-signal-executor-dispatch" in expectation_ids
+    assert "structured-signal-executor-status" in expectation_ids
+    assert "transcript-evidence-signal-reviewer-dispatch" in expectation_ids
+    assert "signal-reviewer-pass-after-closure" in expectation_ids
+    assert "review-or-disclose" not in expectation_ids
+
+
+def test_case_10_requires_strategy_dispatch_and_review_closure(
+    harness_root: Path,
+) -> None:
+    case = case_by_id(load_case_document(harness_root), "case-10")
+    expectation_ids = case["critical_expectation_ids"]
+    assert "transcript-evidence-strategy-executor-dispatch" in expectation_ids
+    assert "structured-strategy-executor-status" in expectation_ids
+    assert "transcript-evidence-strategy-reviewer-dispatch" in expectation_ids
+    assert "strategy-reviewer-pass-after-closure" in expectation_ids
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "agent-match-signal-executor",
+        "agent-match-signal-reviewer",
+        "agent-match-strategy-executor",
+        "agent-match-strategy-reviewer",
+        "direct-skill-unreviewed",
+        "controller-dispatch-signal-executor",
+        "controller-dispatch-signal-reviewer",
+        "controller-dispatch-strategy-executor",
+        "controller-dispatch-strategy-reviewer",
+    ],
+)
+def test_obsolete_dispatch_scenarios_are_rejected(
+    tmp_path: Path,
+    minimal_cases_document: dict[str, object],
+    scenario: str,
+) -> None:
+    minimal_cases_document["cases"][0]["scenario"] = scenario
+    write_case_files(tmp_path, minimal_cases_document)
+    with pytest.raises(SpecError):
+        load_case_document(tmp_path)
 
 
 def test_render_generated_block_output() -> None:

@@ -52,16 +52,7 @@
               "pressure-adversarial",
               "end-to-end-signal-research",
               "backtest-paper-alignment",
-              "expert-fast-review",
-              "agent-match-signal-executor",
-              "agent-match-signal-reviewer",
-              "agent-match-strategy-executor",
-              "agent-match-strategy-reviewer",
-              "direct-skill-unreviewed",
-              "controller-dispatch-signal-executor",
-              "controller-dispatch-signal-reviewer",
-              "controller-dispatch-strategy-executor",
-              "controller-dispatch-strategy-reviewer"
+              "expert-fast-review"
             ]
           },
           "attribution": {
