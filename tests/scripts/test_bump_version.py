@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import shlex
+import shutil
+import stat
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -382,3 +384,195 @@ def test_recovery_failure_does_not_mask_original_write_error(
     assert "primary write failure" in str(exc.value)
     assert "Recovery failures" in str(exc.value)
     assert "recovery write failure" in str(exc.value)
+
+
+def test_main_prints_success_summary(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    module = load_script()
+    result = module.BumpResult(
+        old_version="0.1.2",
+        new_version="0.1.3",
+        changed_files=(tmp_path / "pyproject.toml",),
+    )
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(module, "bump", lambda root, part: result)
+
+    returncode = module.main(["patch"])
+
+    captured = capsys.readouterr()
+    assert returncode == 0
+    assert captured.err == ""
+    assert captured.out == (
+        "AIQT version: 0.1.2 -> 0.1.3\n"
+        "Build: passed\n"
+        "Validation: passed\n"
+        "Release preparation complete.\n"
+        "Next: aiqt-pol setup\n"
+    )
+
+
+def test_main_formats_bundle_version_mismatch(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    module = load_script()
+
+    def fail(root: Path, part: str) -> object:
+        raise module.VersionMismatchError(
+            "Version mismatch: generated bundles are stale.\n"
+            "Run:\npython scripts/build-bundles.py"
+        )
+
+    monkeypatch.setattr(module, "bump", fail)
+
+    returncode = module.main(["patch"])
+
+    captured = capsys.readouterr()
+    assert returncode == 1
+    assert captured.out == ""
+    assert captured.err == (
+        "ERROR: Version mismatch: generated bundles are stale.\n"
+        "Run:\npython scripts/build-bundles.py\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("stage", "expected"),
+    [
+        (
+            "build",
+            "ERROR: Build failed after version update\n"
+            "Version files remain at 0.1.3.\n"
+            "Fix the build issue, then run:\n"
+            "python scripts/build-bundles.py\n"
+            "Do not rerun bump-version.py.\n",
+        ),
+        (
+            "validation",
+            "ERROR: Validation failed after version update\n"
+            "Version and generated bundle files remain at 0.1.3.\n"
+            "Fix the failure and rerun:\n"
+            + shlex.join(
+                (
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    "tests/test_version.py",
+                    "tests/scripts/test_build_bundles.py",
+                    "tests/validation/test_setup_env.py",
+                    "-q",
+                )
+            )
+            + "\n"
+            + "Do not rerun bump-version.py.\n",
+        ),
+    ],
+)
+def test_main_formats_post_update_failure(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    stage: str,
+    expected: str,
+) -> None:
+    module = load_script()
+    command = (
+        (sys.executable, "scripts/build-bundles.py")
+        if stage == "build"
+        else (sys.executable, *module.VALIDATION_ARGS)
+    )
+
+    def fail(root: Path, part: str) -> object:
+        raise module.PostBumpCommandError(
+            stage=stage,
+            new_version="0.1.3",
+            command=command,
+            returncode=7,
+            stdout="",
+            stderr="command failed",
+        )
+
+    monkeypatch.setattr(module, "bump", fail)
+
+    returncode = module.main(["patch"])
+
+    captured = capsys.readouterr()
+    assert returncode == 1
+    assert captured.out == ""
+    assert captured.err == expected
+
+
+def test_script_is_executable() -> None:
+    assert SCRIPT.stat().st_mode & stat.S_IXUSR
+
+
+def test_executable_script_help_works_outside_repository(
+    tmp_path: Path,
+) -> None:
+    result = subprocess.run(
+        [str(SCRIPT), "--help"],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "{patch,minor,major}" in result.stdout
+
+
+def test_script_runs_from_outside_repository_directory(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    seed_repo(repo)
+    copied_script = repo / "scripts/bump-version.py"
+    copied_script.parent.mkdir(parents=True)
+    shutil.copy2(SCRIPT, copied_script)
+    copied_script.chmod(copied_script.stat().st_mode | stat.S_IXUSR)
+    write(
+        repo / "scripts/build-bundles.py",
+        "#!/usr/bin/env python3\nraise SystemExit(0)\n",
+    )
+    write(repo / "tests/scripts/test_build_bundles.py", "def test_ok(): pass\n")
+    write(
+        repo / "tests/validation/test_setup_env.py",
+        "\n".join(
+            [
+                "PLUGINS = {",
+                '    "signal": {"version": "0.1.2"},',
+                '    "strategy": {"version": "0.1.2"},',
+                '    "forbidden": {"version": "0.1.2"},',
+                "}",
+                "",
+                "def cache_path(tmp_path):",
+                "    return (",
+                '        tmp_path / "aiqt-signal-researcher" / "0.1.2"',
+                "    )",
+                "",
+                "def test_ok():",
+                "    pass",
+                "",
+            ]
+        ),
+    )
+    write(
+        repo / "tests/test_version.py",
+        'RELEASE_VERSION = "0.1.2"\n\ndef test_ok(): pass\n',
+    )
+
+    result = subprocess.run(
+        [sys.executable, str(copied_script), "patch"],
+        cwd=outside,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "AIQT version: 0.1.2 -> 0.1.3" in result.stdout
+    assert 'version = "0.1.3"' in (repo / "pyproject.toml").read_text(
+        encoding="utf-8"
+    )

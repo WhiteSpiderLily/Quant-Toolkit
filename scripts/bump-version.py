@@ -326,3 +326,59 @@ def bump(
         new_version=new_version,
         changed_files=changed_files,
     )
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Bump the AIQT release version and validate generated bundles."
+    )
+    parser.add_argument("part", choices=("patch", "minor", "major"))
+    return parser.parse_args(argv)
+
+
+def format_command(command: Sequence[str]) -> str:
+    return shlex.join(command)
+
+
+def print_post_bump_error(error: PostBumpCommandError) -> None:
+    if error.stage == "build":
+        print("ERROR: Build failed after version update", file=sys.stderr)
+        print(
+            f"Version files remain at {error.new_version}.",
+            file=sys.stderr,
+        )
+        print("Fix the build issue, then run:", file=sys.stderr)
+        print("python scripts/build-bundles.py", file=sys.stderr)
+    else:
+        print("ERROR: Validation failed after version update", file=sys.stderr)
+        print(
+            "Version and generated bundle files remain at "
+            f"{error.new_version}.",
+            file=sys.stderr,
+        )
+        print("Fix the failure and rerun:", file=sys.stderr)
+        print(format_command(error.command), file=sys.stderr)
+    print("Do not rerun bump-version.py.", file=sys.stderr)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    try:
+        result = bump(ROOT, args.part)
+    except PostBumpCommandError as error:
+        print_post_bump_error(error)
+        return 1
+    except BumpError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+
+    print(f"AIQT version: {result.old_version} -> {result.new_version}")
+    print("Build: passed")
+    print("Validation: passed")
+    print("Release preparation complete.")
+    print("Next: aiqt-pol setup")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
