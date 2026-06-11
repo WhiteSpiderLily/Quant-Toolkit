@@ -579,6 +579,8 @@ def test_build_rejects_invalid_agent_vertical_skills_config(
         ROOT / "plugins/vertical-plugins/signal-research/skills/factor-research",
         ROOT / "plugins/vertical-plugins/signal-research/skills/quant-statistics",
         ROOT / "plugins/vertical-plugins/data-source/skills/data-access",
+        ROOT / "plugins/vertical-plugins/strategy-research/skills/strategy-generate",
+        ROOT / "plugins/vertical-plugins/strategy-research/skills/backtest-diagnose",
     ],
 )
 def test_vertical_skills_include_controller_prompts(skill_dir: Path) -> None:
