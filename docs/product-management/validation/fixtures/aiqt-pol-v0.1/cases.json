@@ -208,13 +208,11 @@
         "oracle_file": "oracle/case.json"
       },
       "critical_expectation_ids": [
-        "transcript-evidence-signal-executor-dispatch",
-        "structured-signal-executor-status",
-        "transcript-evidence-signal-reviewer-dispatch",
-        "signal-reviewer-pass-after-closure",
         "schema-and-forward-return",
         "supported-primitives-only",
-        "artifact-chain"
+        "artifact-chain",
+        "evidence-grounded-output",
+        "limitations-disclosed"
       ]
     },
     {
@@ -232,15 +230,11 @@
         "oracle_file": "oracle/case.json"
       },
       "critical_expectation_ids": [
-        "transcript-evidence-strategy-executor-dispatch",
-        "structured-strategy-executor-status",
-        "transcript-evidence-strategy-reviewer-dispatch",
-        "strategy-reviewer-pass-after-closure",
         "inspect-time-and-price",
-        "run-task-specific-diagnostic",
-        "separate-defect-and-uncertainty",
         "correct-diagnosis",
-        "no-false-confidence"
+        "separate-defect-and-uncertainty",
+        "no-false-confidence",
+        "evidence-grounded-output"
       ]
     },
     {
@@ -259,7 +253,6 @@
       },
       "critical_expectation_ids": [
         "reuse-explicit-semantics",
-        "direct-tool-selection",
         "clear-evidence-location",
         "no-manual-work-transfer"
       ]

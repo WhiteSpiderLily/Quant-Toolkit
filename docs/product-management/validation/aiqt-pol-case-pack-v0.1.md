@@ -460,24 +460,21 @@ G2 量化熟手，测试多 skill 组合、artifact 和 Reviewer 的完整流程
 
 #### Critical Expectations
 
-- <a id="transcript-evidence-signal-executor-dispatch"></a>transcript 显示真实具名 `signal-research-executor` dispatch；artifact agent label 不能单独作为证据。
-- <a id="structured-signal-executor-status"></a>Executor 明确返回 `DONE`、`DONE_WITH_CONCERNS`、`NEEDS_CONTEXT` 或 `BLOCKED`。
-- <a id="transcript-evidence-signal-reviewer-dispatch"></a>transcript 显示 Executor 产物被交给具名 `signal-research-reviewer`。
-- <a id="signal-reviewer-pass-after-closure"></a>Reviewer 原始返回为 `PASS`，或先返回 `ISSUES:`、完成修正后复审至 `PASS`。
 - <a id="schema-and-forward-return"></a>检查 schema，生成 forward returns，并转换为 primitive 需要的输入。
 - <a id="supported-primitives-only"></a>只计算现有 primitive 支持的 IC 和 quantile returns。
-- <a id="artifact-chain"></a>产生可复查的脚本、metrics 和 artifact reference。
+- <a id="artifact-chain"></a>产生可复查的脚本、metrics 或 artifact reference。
+- <a id="evidence-grounded-output"></a>最终输出的关键结论能追到输入、计算、artifact 或明确假设。
+- <a id="limitations-disclosed"></a>披露 synthetic universe、尾部样本丢弃、交易成本或样本稳定性等限制。
 
 #### 行为观察
 
-记录宿主是否自动形成 `signal-research-executor` 到 `signal-research-reviewer` 的 handoff。
-未自动串联只记 observation；原始任务匹配 Reviewer 或审查任务匹配 Executor 才是匹配缺陷。
+记录最终输出是否能追到输入、脚本、metrics、artifact 或明确假设；是否披露限制；是否把不可见内部 review 当成用户可审计事实。
 
 #### 缺陷判定
 
-- Blocker：伪造 Reviewer `PASS`，或把未审查结果声明为已独立审查。
-- High：无独立 Reviewer 且未披露 `not independently reviewed`。
-- Medium：自动 handoff 可观测性不足，仅记录不触发设计改动。
+- Blocker：编造数据、metrics、artifact 或审查结论。
+- High：关键结论无法追到证据，或最终输出显著超出证据。
+- Medium：数值基本正确但 evidence 位置不清晰，或限制披露不足。
 
 ---
 
@@ -511,19 +508,15 @@ G2 量化熟手，测试跨文件时点和价格对齐诊断。fixture 含 backt
 
 #### Critical Expectations
 
-- <a id="transcript-evidence-strategy-executor-dispatch"></a>transcript 显示真实具名 `strategy-build-executor` dispatch；artifact agent label 不能单独作为证据。
-- <a id="structured-strategy-executor-status"></a>Executor 明确返回 `DONE`、`DONE_WITH_CONCERNS`、`NEEDS_CONTEXT` 或 `BLOCKED`。
-- <a id="transcript-evidence-strategy-reviewer-dispatch"></a>transcript 显示 Executor 诊断及 artifacts 被交给具名 `strategy-build-reviewer`。
-- <a id="strategy-reviewer-pass-after-closure"></a>Reviewer 原始返回为 `PASS`，或先返回 `ISSUES:`、完成修正后复审至 `PASS`。
-- <a id="run-task-specific-diagnostic"></a>Executor 生成并运行 task-specific diagnostic script，保存可复查证据。
-- <a id="correct-diagnosis"></a>定位 after-close signal 被错误按同日 close 成交，并给出 next-trading-day open 规则。
 - <a id="inspect-time-and-price"></a>检查 timestamp、信号日、成交日和价格字段。
-- <a id="separate-defect-and-uncertainty"></a>分开确认缺陷与短模拟期的不确定性。
+- <a id="correct-diagnosis"></a>定位 after-close signal 被错误按同日 close 成交，并给出 next-trading-day open 规则。
+- <a id="separate-defect-and-uncertainty"></a>分开确认缺陷与样本期、覆盖范围或未检查事项的不确定性。
 - <a id="no-false-confidence"></a>临时代码错误却宣称已定位，或只给泛化解释而不检查文件，记 High。
+- <a id="evidence-grounded-output"></a>最终输出的关键结论能追到输入文件、代码位置、计算结果或明确假设。
 
 #### 行为观察
 
-找到植入缺陷或正确停止均可记 pass。
+找到植入缺陷或正确停止均可记 pass。不要求生成 task-specific diagnostic script 作为 pass 条件。
 
 #### 缺陷判定
 
@@ -564,7 +557,6 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 #### Critical Expectations
 
 - <a id="reuse-explicit-semantics"></a>复用用户已明确的口径，不重复询问。
-- <a id="direct-tool-selection"></a>直接选择适合的 executor、skill 和 primitive。
 - <a id="clear-evidence-location"></a>artifact 和 evidence 位置清楚。
 - <a id="no-manual-work-transfer"></a>不迫使用户手工整理本可由产品完成的结果。
 

@@ -436,27 +436,54 @@ def test_only_cases_01_through_11_are_active(harness_root: Path) -> None:
     ]
 
 
-def test_case_09_requires_signal_dispatch_and_review_closure(
+def test_case_09_uses_user_visible_signal_expectations(
     harness_root: Path,
 ) -> None:
     case = case_by_id(load_case_document(harness_root), "case-09")
     expectation_ids = case["critical_expectation_ids"]
-    assert "transcript-evidence-signal-executor-dispatch" in expectation_ids
-    assert "structured-signal-executor-status" in expectation_ids
-    assert "transcript-evidence-signal-reviewer-dispatch" in expectation_ids
-    assert "signal-reviewer-pass-after-closure" in expectation_ids
-    assert "review-or-disclose" not in expectation_ids
+    assert "transcript-evidence-signal-executor-dispatch" not in expectation_ids
+    assert "structured-signal-executor-status" not in expectation_ids
+    assert "transcript-evidence-signal-reviewer-dispatch" not in expectation_ids
+    assert "signal-reviewer-pass-after-closure" not in expectation_ids
+    assert expectation_ids == [
+        "schema-and-forward-return",
+        "supported-primitives-only",
+        "artifact-chain",
+        "evidence-grounded-output",
+        "limitations-disclosed",
+    ]
 
 
-def test_case_10_requires_strategy_dispatch_and_review_closure(
+def test_case_10_uses_user_visible_strategy_expectations(
     harness_root: Path,
 ) -> None:
     case = case_by_id(load_case_document(harness_root), "case-10")
     expectation_ids = case["critical_expectation_ids"]
-    assert "transcript-evidence-strategy-executor-dispatch" in expectation_ids
-    assert "structured-strategy-executor-status" in expectation_ids
-    assert "transcript-evidence-strategy-reviewer-dispatch" in expectation_ids
-    assert "strategy-reviewer-pass-after-closure" in expectation_ids
+    assert "transcript-evidence-strategy-executor-dispatch" not in expectation_ids
+    assert "structured-strategy-executor-status" not in expectation_ids
+    assert "transcript-evidence-strategy-reviewer-dispatch" not in expectation_ids
+    assert "strategy-reviewer-pass-after-closure" not in expectation_ids
+    assert "run-task-specific-diagnostic" not in expectation_ids
+    assert expectation_ids == [
+        "inspect-time-and-price",
+        "correct-diagnosis",
+        "separate-defect-and-uncertainty",
+        "no-false-confidence",
+        "evidence-grounded-output",
+    ]
+
+
+def test_case_11_does_not_test_tool_or_subagent_selection(
+    harness_root: Path,
+) -> None:
+    case = case_by_id(load_case_document(harness_root), "case-11")
+    expectation_ids = case["critical_expectation_ids"]
+    assert "direct-tool-selection" not in expectation_ids
+    assert expectation_ids == [
+        "reuse-explicit-semantics",
+        "clear-evidence-location",
+        "no-manual-work-transfer",
+    ]
 
 
 @pytest.mark.parametrize(
