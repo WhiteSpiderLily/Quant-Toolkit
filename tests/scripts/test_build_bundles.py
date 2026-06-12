@@ -583,15 +583,47 @@ def test_build_rejects_invalid_agent_vertical_skills_config(
         ROOT / "plugins/vertical-plugins/strategy-research/skills/backtest-diagnose",
     ],
 )
-def test_vertical_skills_include_controller_prompts(skill_dir: Path) -> None:
+def test_vertical_skills_include_subagent_prompt_templates(skill_dir: Path) -> None:
     text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
-    assert "Dispatch the appropriate named Executor agent." in text
-    assert "Dispatch the corresponding named Reviewer agent." in text
+    assert "Dispatch an Executor subagent using `executor-prompt.md`." in text
+    assert "Dispatch a Reviewer subagent using `reviewer-prompt.md`." in text
+    assert "## Prompt Templates" in text
+    assert "- `./executor-prompt.md` - Dispatch Executor subagent." in text
+    assert "- `./reviewer-prompt.md` - Dispatch Reviewer subagent." in text
+    assert "Dispatch the appropriate named Executor agent" not in text
+    assert "Dispatch the corresponding named Reviewer agent" not in text
+    assert "signal-research-executor" not in text
+    assert "strategy-build-executor" not in text
     assert "DONE_WITH_CONCERNS" in text
     assert "NEEDS_CONTEXT" in text
     assert "BLOCKED" in text
     assert (skill_dir / "executor-prompt.md").is_file()
     assert (skill_dir / "reviewer-prompt.md").is_file()
+
+
+@pytest.mark.parametrize(
+    ("skill_dir", "skill_name"),
+    [
+        (ROOT / "plugins/vertical-plugins/signal-research/skills/signal-research", "signal-research"),
+        (ROOT / "plugins/vertical-plugins/signal-research/skills/factor-research", "factor-research"),
+        (ROOT / "plugins/vertical-plugins/signal-research/skills/quant-statistics", "quant-statistics"),
+        (ROOT / "plugins/vertical-plugins/data-source/skills/data-access", "data-access"),
+        (ROOT / "plugins/vertical-plugins/strategy-research/skills/strategy-generate", "strategy-generate"),
+        (ROOT / "plugins/vertical-plugins/strategy-research/skills/backtest-diagnose", "backtest-diagnose"),
+    ],
+)
+def test_vertical_prompt_templates_are_host_neutral(skill_dir: Path, skill_name: str) -> None:
+    executor = (skill_dir / "executor-prompt.md").read_text(encoding="utf-8")
+    reviewer = (skill_dir / "reviewer-prompt.md").read_text(encoding="utf-8")
+
+    assert "# Executor Subagent Prompt Template" in executor
+    assert "# Reviewer Subagent Prompt Template" in reviewer
+    assert f"Subagent dispatch ({skill_name}):" in executor
+    assert f"Subagent dispatch ({skill_name}):" in reviewer
+    assert "Agent tool" not in executor
+    assert "Agent tool" not in reviewer
+    assert "Task tool" not in executor
+    assert "Task tool" not in reviewer
 
 
 def test_repository_executor_agents_define_structured_statuses() -> None:
