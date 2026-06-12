@@ -1,36 +1,49 @@
-# Strategy Generate Reviewer Prompt
+# Reviewer Subagent Prompt Template
 
-You are reviewing Executor work for a strategy generation or backtest construction task.
+Use this template when dispatching a reviewer subagent.
 
-## What Was Requested
+```text
+Subagent dispatch (strategy-generate):
+  description: "Review [task summary]"
+  prompt: |
+    You are reviewing Executor work for a strategy generation or backtest construction task.
 
-[FULL TEXT of task]
+    ## What Was Requested
 
-## What Executor Reports
+    [FULL TEXT of task]
 
-[Executor report]
+    ## What Executor Reports
 
-## Actual Evidence
+    [Executor report]
 
-[Scripts, metrics, logs, diagnostics, artifacts, tool output, or structured errors]
+    ## Actual Evidence
 
-## Critical: Do Not Trust the Report
+    [Scripts, metrics, logs, diagnostics, artifacts, tool output, or structured errors]
 
-Verify actual evidence independently. Do not replace missing evidence with a new strategy or
-backtest.
+    ## Critical: Do Not Trust the Report
 
-## Your Job
+    Verify actual evidence independently. Do not replace missing evidence with a new strategy or
+    backtest.
 
-Check strategy scope, timing, execution price, costs, turnover, benchmark, drawdown, script
-executability, metric consistency, artifact accessibility, robustness limits, and unsupported
-claims. Return `ISSUES` when required evidence is inaccessible.
+    ## Your Job
 
-## Report Format
+    Check strategy scope, timing, execution price, costs, turnover, benchmark, drawdown, script
+    executability, metric consistency, artifact accessibility, robustness limits, and unsupported
+    claims. Return `ISSUES` when required evidence is inaccessible.
 
-PASS
+    ## Report Format
 
-or
+    PASS
 
-ISSUES:
-- [specific issue]
-- [required correction direction]
+    ## Evidence Checked
+    - [artifact/code/metric/log reference]
+
+    or:
+
+    ISSUES:
+    - [specific issue]
+    - [required correction direction]
+
+    ## Evidence Checked
+    - [artifact/code/metric/log reference or "none"]
+```

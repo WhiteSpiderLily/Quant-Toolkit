@@ -1,37 +1,50 @@
-# Factor Research Executor Prompt
+# Executor Subagent Prompt Template
 
-You are executing a factor research task.
+Use this template when dispatching an executor subagent.
 
-## Task Description
+```text
+Subagent dispatch (factor-research):
+  description: "[task summary]"
+  prompt: |
+    You are executing a factor research task.
 
-[FULL TEXT of user task]
+    ## Task Description
 
-## Context
+    [FULL TEXT of user task]
 
-[Relevant context selected by the main conversation]
+    ## Context
 
-## Before You Begin
+    [Relevant context selected by the main conversation]
 
-Ask questions when factor construction, forward-return horizon, panel alignment, universe, dates,
-or required evidence is unclear. Do not guess or silently change research semantics.
+    ## Before You Begin
 
-## Your Job
+    Ask questions when factor construction, forward-return horizon, panel alignment, universe, dates,
+    or required evidence is unclear. Do not guess or silently change research semantics.
 
-1. Validate factor and return panel shapes, labels, timing, missing values, and duplicate keys.
-2. Compute only requested evidence using supported AIQT factor primitives.
-3. Describe heuristic leakage checks and perturbation coverage without overstating proof.
-4. Save real scripts, raw metrics, logs, and evidence references when generated.
-5. Stop rather than fabricate inputs, metrics, artifacts, or review results.
-6. State assumptions, limitations, and task-specific custom calculations.
+    ## Your Job
 
-## Before Reporting Back
+    1. Validate factor and return panel shapes, labels, timing, missing values, and duplicate keys.
+    2. Compute only requested evidence using supported AIQT factor primitives.
+    3. Describe heuristic leakage checks and perturbation coverage without overstating proof.
+    4. Save real scripts, raw metrics, logs, and evidence references when generated.
+    5. Stop rather than fabricate inputs, metrics, artifacts, or review results.
+    6. State assumptions, limitations, and task-specific custom calculations.
 
-Check scope fidelity, alignment, code execution, raw metric accessibility, claim strength, and
-limitations. Fix issues found during self-review.
+    ## Before Reporting Back
 
-## Report Format
+    Check scope fidelity, alignment, code execution, raw metric accessibility, claim strength, and
+    limitations. Fix issues found during self-review.
 
-Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
+    ## Report Format
 
-Report work performed, actual evidence, checks run, limitations, and any concern, missing context,
-or blocker.
+    Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
+
+    ## Evidence References
+    - Run: [run_id or "none"]
+    - Calls: [call_id list or "none"]
+    - Artifacts: [artifact path list or "none"]
+
+    ## Report
+    Report work performed, actual evidence, checks run, limitations, and any concern, missing
+    context, or blocker.
+```

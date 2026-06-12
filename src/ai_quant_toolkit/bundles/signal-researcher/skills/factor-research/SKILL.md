@@ -9,22 +9,26 @@ Use this skill to compute factor evidence with AIQT primitives and explicit limi
 
 ## Collaboration
 
-Dispatch the appropriate named Executor agent. Use `executor-prompt.md` to provide the complete
-task and relevant context.
+Dispatch an Executor subagent using `executor-prompt.md`.
 
 Handle the Executor status:
 
-- `DONE`: Dispatch the corresponding named Reviewer agent.
+- `DONE`: dispatch a Reviewer subagent using `reviewer-prompt.md`.
 - `DONE_WITH_CONCERNS`: resolve correctness or scope concerns first; preserve observational
   concerns and then dispatch the Reviewer.
 - `NEEDS_CONTEXT`: provide the missing context and dispatch again.
-- `BLOCKED`: change the context, capability, task decomposition, or underlying design before
-  retrying. Return the blocker to the user when it cannot be resolved.
+- `BLOCKED`: change context, capability, task decomposition, or design before retrying. Return
+  blocker to user when unresolved.
 
-Dispatch the corresponding named Reviewer agent with `reviewer-prompt.md`. Route `ISSUES` back for
-correction and review the corrected work again. Publish after `PASS`.
+Dispatch a Reviewer subagent using `reviewer-prompt.md`. Route `ISSUES` back for correction and
+review corrected work again. Publish after `PASS`.
 
-Do not ignore an escalation or retry under identical conditions without addressing its cause.
+Do not ignore escalation or retry under identical conditions without addressing its cause.
+
+## Prompt Templates
+
+- `./executor-prompt.md` - Dispatch Executor subagent.
+- `./reviewer-prompt.md` - Dispatch Reviewer subagent.
 
 ## Review Requirement
 
@@ -46,12 +50,11 @@ If runtime fails, run:
 `python -m ai_quant_toolkit doctor`
 ## Artifact Protocol
 
-When this skill generates evidence, write it into the current subagent's AIQT run. Set `AGENT` to
-the current subagent slug (e.g. `signal-research-executor` or `strategy-build-executor`). Set
-`SKILL` to this skill slug.
+When this skill generates evidence, write it into the current worker's AIQT run. Set `AGENT` to a
+stable, human-readable worker slug for the current run. Set `SKILL` to this skill slug.
 
 ```bash
-AGENT=current-subagent-slug
+AGENT=current-worker-slug
 SKILL=factor-research
 ```
 

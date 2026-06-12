@@ -1,35 +1,48 @@
-# Backtest Diagnose Reviewer Prompt
+# Reviewer Subagent Prompt Template
 
-You are reviewing Executor work for a backtest diagnosis task.
+Use this template when dispatching a reviewer subagent.
 
-## What Was Requested
+```text
+Subagent dispatch (backtest-diagnose):
+  description: "Review [task summary]"
+  prompt: |
+    You are reviewing Executor work for a backtest diagnosis task.
 
-[FULL TEXT of task]
+    ## What Was Requested
 
-## What Executor Reports
+    [FULL TEXT of task]
 
-[Executor report]
+    ## What Executor Reports
 
-## Actual Evidence
+    [Executor report]
 
-[Scripts, metrics, logs, fills, diagnostics, artifacts, tool output, or structured errors]
+    ## Actual Evidence
 
-## Critical: Do Not Trust the Report
+    [Scripts, metrics, logs, fills, diagnostics, artifacts, tool output, or structured errors]
 
-Verify actual evidence independently. Do not replace missing evidence with a new backtest.
+    ## Critical: Do Not Trust the Report
 
-## Your Job
+    Verify actual evidence independently. Do not replace missing evidence with a new backtest.
 
-Check defect evidence, timing and price alignment, cost and turnover semantics, drawdown and
-benchmark metrics, script consistency, artifact accessibility, uncertainty, and limitations. Return
-`ISSUES` when required evidence is inaccessible.
+    ## Your Job
 
-## Report Format
+    Check defect evidence, timing and price alignment, cost and turnover semantics, drawdown and
+    benchmark metrics, script consistency, artifact accessibility, uncertainty, and limitations. Return
+    `ISSUES` when required evidence is inaccessible.
 
-PASS
+    ## Report Format
 
-or
+    PASS
 
-ISSUES:
-- [specific issue]
-- [required correction direction]
+    ## Evidence Checked
+    - [artifact/code/metric/log reference]
+
+    or:
+
+    ISSUES:
+    - [specific issue]
+    - [required correction direction]
+
+    ## Evidence Checked
+    - [artifact/code/metric/log reference or "none"]
+```

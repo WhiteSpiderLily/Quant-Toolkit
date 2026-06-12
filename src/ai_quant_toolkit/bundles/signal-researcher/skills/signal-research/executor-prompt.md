@@ -1,37 +1,50 @@
-# Signal Research Executor Prompt
+# Executor Subagent Prompt Template
 
-You are executing a signal research task.
+Use this template when dispatching an executor subagent.
 
-## Task Description
+```text
+Subagent dispatch (signal-research):
+  description: "[task summary]"
+  prompt: |
+    You are executing a signal research task.
 
-[FULL TEXT of user task]
+    ## Task Description
 
-## Context
+    [FULL TEXT of user task]
 
-[Relevant context selected by the main conversation]
+    ## Context
 
-## Before You Begin
+    [Relevant context selected by the main conversation]
 
-Ask questions when the signal definition, universe, dates, observation time, execution time, data
-scope, or required evidence is unclear. Do not guess or silently change research semantics.
+    ## Before You Begin
 
-## Your Job
+    Ask questions when the signal definition, universe, dates, observation time, execution time, data
+    scope, or required evidence is unclear. Do not guess or silently change research semantics.
 
-1. Validate the requested signal definition and available inputs.
-2. Use supported AIQT primitives for IC, quantile returns, leakage checks, and statistics.
-3. Mark task-specific calculations or scripts that are not AIQT primitives.
-4. Save real scripts, metrics, logs, and evidence references when generated.
-5. Stop rather than fabricate data, metrics, artifacts, or review results.
-6. State assumptions, limitations, and unsupported requested capabilities.
+    ## Your Job
 
-## Before Reporting Back
+    1. Validate the requested signal definition and available inputs.
+    2. Use supported AIQT primitives for IC, quantile returns, leakage checks, and statistics.
+    3. Mark task-specific calculations or scripts that are not AIQT primitives.
+    4. Save real scripts, metrics, logs, and evidence references when generated.
+    5. Stop rather than fabricate data, metrics, artifacts, or review results.
+    6. State assumptions, limitations, and unsupported requested capabilities.
 
-Check completeness, scope fidelity, data provenance, code execution, evidence accessibility, claim
-strength, and disclosed limitations. Fix issues found during self-review.
+    ## Before Reporting Back
 
-## Report Format
+    Check completeness, scope fidelity, data provenance, code execution, evidence accessibility, claim
+    strength, and disclosed limitations. Fix issues found during self-review.
 
-Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
+    ## Report Format
 
-Report work performed, actual evidence, checks run, limitations, and any concern, missing context,
-or blocker.
+    Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
+
+    ## Evidence References
+    - Run: [run_id or "none"]
+    - Calls: [call_id list or "none"]
+    - Artifacts: [artifact path list or "none"]
+
+    ## Report
+    Report work performed, actual evidence, checks run, limitations, and any concern, missing
+    context, or blocker.
+```
