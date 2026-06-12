@@ -1,6 +1,6 @@
 测试时避免并行（可能导致内存爆炸）
 Agent tool 存在且可用，用 select:Agent 加载，避免内联执行
-最多同时3个subagents工作（避免限速）关闭一个后再spawn下一个
+最多同时2个subagents工作（避免限速）关闭一个后再spawn下一个
 
 # AIQT 底层原则
 
@@ -10,10 +10,12 @@ AIQT = 插件 + 计算库 + 数据接入。插件管流程/边界，计算库管
 
 ## 2. 执行模型
 
-- 禁止把 AIQT 设计为固定流水线。研究步骤不预设或强制串联。
+- 禁止把用户研究任务设计为固定流水线。用户交互中的研究步骤不预设或强制串联。
 - skill 产出状态和证据，并推荐下一步动作。
-- Agent plugin 是一组 skills 和 subagents 的工具包，不是流水线或阶段调度器。
+- Agent plugin 是一组 skills 和 subagents 的工具包，不是用户任务的固定流水线或阶段调度器。
+- skill 可定义内部质量流程（如 executor → reviewer）来约束输出质量；这不等于用户任务流水线。
 - 宿主 LLM 根据用户任务，通过工具调用选择并任意组合 skills 和 subagents。
+- skill 不指定具体 agent 名；可提供 executor/reviewer subagent prompt templates 作为内部质量流程。
 
 ## 3. 跨环境
 
@@ -50,7 +52,7 @@ AIQT = 插件 + 计算库 + 数据接入。插件管流程/边界，计算库管
 - normalized schema 是分析真源，不是 provider raw schema。
 - 用户显式输入是 scope 真源，不是 agent 猜测。
 - artifact 是证据真源，不是 summary。
-- review PASS 后输出是发布真源，不是 executor 草稿。
+- 最终用户可见输出是发布真源；reviewer 输出只是主会话生成最终输出的证据之一。
 
 ## 8. Adapter 隔离
 
