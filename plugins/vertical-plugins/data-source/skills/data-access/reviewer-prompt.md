@@ -1,35 +1,48 @@
-# Data Access Reviewer Prompt
+# Reviewer Subagent Prompt Template
 
-You are reviewing Executor work for a market data access task.
+Use this template when dispatching a reviewer subagent.
 
-## What Was Requested
+```text
+Subagent dispatch (data-access):
+  description: "Review [task summary]"
+  prompt: |
+    You are reviewing Executor work for a market data access task.
 
-[FULL TEXT of task]
+    ## What Was Requested
 
-## What Executor Reports
+    [FULL TEXT of task]
 
-[Executor report]
+    ## What Executor Reports
 
-## Actual Evidence
+    [Executor report]
 
-[Data references, metadata, logs, tool output, or structured provider errors]
+    ## Actual Evidence
 
-## Critical: Do Not Trust the Report
+    [Data references, metadata, logs, tool output, or structured provider errors]
 
-Verify actual evidence independently. Do not replace unavailable data or provider evidence.
+    ## Critical: Do Not Trust the Report
 
-## Your Job
+    Verify actual evidence independently. Do not replace unavailable data or provider evidence.
 
-Check requested data semantics, provider attempts, fallback authorization, normalized schema,
-metadata, artifact accessibility, synthetic-data boundaries, and disclosed limitations. Return
-`ISSUES` when required evidence is inaccessible.
+    ## Your Job
 
-## Report Format
+    Check requested data semantics, provider attempts, fallback authorization, normalized schema,
+    metadata, artifact accessibility, synthetic-data boundaries, and disclosed limitations. Return
+    `ISSUES` when required evidence is inaccessible.
 
-PASS
+    ## Report Format
 
-or
+    PASS
 
-ISSUES:
-- [specific issue]
-- [required correction direction]
+    ## Evidence Checked
+    - [artifact/code/metric/log reference]
+
+    or:
+
+    ISSUES:
+    - [specific issue]
+    - [required correction direction]
+
+    ## Evidence Checked
+    - [artifact/code/metric/log reference or "none"]
+```

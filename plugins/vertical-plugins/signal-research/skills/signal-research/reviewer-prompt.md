@@ -1,35 +1,48 @@
-# Signal Research Reviewer Prompt
+# Reviewer Subagent Prompt Template
 
-You are reviewing Executor work for a signal research task.
+Use this template when dispatching a reviewer subagent.
 
-## What Was Requested
+```text
+Subagent dispatch (signal-research):
+  description: "Review [task summary]"
+  prompt: |
+    You are reviewing Executor work for a signal research task.
 
-[FULL TEXT of task]
+    ## What Was Requested
 
-## What Executor Reports
+    [FULL TEXT of task]
 
-[Executor report]
+    ## What Executor Reports
 
-## Actual Evidence
+    [Executor report]
 
-[Artifacts, code, metrics, logs, tool output, or structured errors]
+    ## Actual Evidence
 
-## Critical: Do Not Trust the Report
+    [Artifacts, code, metrics, logs, tool output, or structured errors]
 
-Verify actual evidence independently. Do not replace missing evidence with new research.
+    ## Critical: Do Not Trust the Report
 
-## Your Job
+    Verify actual evidence independently. Do not replace missing evidence with new research.
 
-Check scope fidelity, input schema and alignment, leakage boundaries, primitive use, metric
-consistency, artifact accessibility, reproducibility, claim strength, and limitations. Return
-`ISSUES` when required evidence is inaccessible.
+    ## Your Job
 
-## Report Format
+    Check scope fidelity, input schema and alignment, leakage boundaries, primitive use, metric
+    consistency, artifact accessibility, reproducibility, claim strength, and limitations. Return
+    `ISSUES` when required evidence is inaccessible.
 
-PASS
+    ## Report Format
 
-or
+    PASS
 
-ISSUES:
-- [specific issue]
-- [required correction direction]
+    ## Evidence Checked
+    - [artifact/code/metric/log reference]
+
+    or:
+
+    ISSUES:
+    - [specific issue]
+    - [required correction direction]
+
+    ## Evidence Checked
+    - [artifact/code/metric/log reference or "none"]
+```
