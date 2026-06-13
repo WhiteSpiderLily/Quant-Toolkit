@@ -59,3 +59,6 @@ Thumbs.db
 .claude/settings.local.json
 
 .understand-anything/
+
+# pytest debug artifacts (ephemeral)
+pytestdebug.log

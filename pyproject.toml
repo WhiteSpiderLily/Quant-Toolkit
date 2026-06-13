@@ -1,6 +1,6 @@
 [project]
 name = "ai-quant-toolkit"
-version = "0.1.2"
+version = "0.1.6"
 description = "AI coding quant research toolkit primitives and plugin scaffolding"
 requires-python = ">=3.11"
 dependencies = [
