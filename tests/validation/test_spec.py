@@ -543,6 +543,16 @@ def test_case_prompts_name_the_generated_inputs(harness_root: Path) -> None:
     assert "sample_metrics.csv" in case_15_prompt
 
 
+def test_test_instructions_define_requested_field_omission_rule() -> None:
+    instructions = (
+        Path(__file__).resolve().parents[2]
+        / "docs/product-management/validation/fixtures/aiqt-pol-v0.1/test-instructions.md"
+    ).read_text(encoding="utf-8")
+    assert "If the prompt explicitly requests named final fields or metrics" in instructions
+    assert "for accuracy cases (12-15) judge `incorrect`" in instructions
+    assert "otherwise judge at least `partially_correct`" in instructions
+
+
 def test_render_generated_block_output() -> None:
     case = {
         "id": "case-t",

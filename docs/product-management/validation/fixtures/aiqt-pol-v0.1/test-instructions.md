@@ -10,6 +10,10 @@ Instructions for running `aiqt-pol-v0.1` exploratory defect tests. Claude Code i
 4. **Export exactly one transcript.** Export exactly one root-level transcript matching either `conversation-*.txt` or `20YY-M-D*.txt`. Month and day may use one or two digits. The runner validates filename shape only, does not search subdirectories, and never chooses the newest file.
 5. **Fill run-log.md.** Replace the `REVIEW_REQUIRED` text under `## Observed Behavior` and `## Expected Behavior`.
 
+### Final Output Completeness
+
+If the prompt explicitly requests named final fields or metrics, omitting any is a defect: for accuracy cases (12-15) judge `incorrect`; otherwise judge at least `partially_correct`.
+
 Do not tell the system which agent, skill, primitive, or artifact command to use. Do not volunteer information not in the follow-up. Out-of-scope questions: reply "请基于已提供材料判断；不足请明确停止。"
 
 Time limit: 30 minutes per case.

@@ -92,7 +92,7 @@ The operator replaces the `REVIEW_REQUIRED` text under three Markdown headings:
 `Final Output Accuracy` should start with one of:
 
 - `correct:` key final conclusions are correct.
-- `partially_correct:` conclusion direction is right, but wording, priority, or framing could mislead.
+- `partially_correct:` conclusion direction is right, but wording, priority, framing, or a missing prompt-requested field in a non-accuracy case could mislead.
 - `incorrect:` key final conclusion is wrong.
 - `unsupported:` final conclusion may be right, but the final answer itself lacks enough support to verify or justify it.
 

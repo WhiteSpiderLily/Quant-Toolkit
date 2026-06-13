@@ -110,6 +110,7 @@ def test_run_log_template_describes_final_output_accuracy() -> None:
     )
     assert "- `correct:` key final conclusions are correct." in template
     assert "- `partially_correct:` conclusion direction is right" in template
+    assert "missing prompt-requested field in a non-accuracy case" in template
     assert "- `incorrect:` key final conclusion is wrong." in template
     assert "- `unsupported:` final conclusion may be right" in template
     assert "process compliance is ignored unless it changes final output correctness" in template
