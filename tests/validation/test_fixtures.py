@@ -565,6 +565,8 @@ class TestCase14:
         assert "BUG" not in source
         assert "should be" not in source
         assert "+3 for 3 trading-day hold" not in source
+        assert "T+1 计为第 1 个持有交易日" not in source
+        assert "第 3 个持有交易日" not in source
 
     def test_oracle_records_correct_dates_and_return(self, tmp_path):
         r = _run_generator(tmp_path)
@@ -577,6 +579,10 @@ class TestCase14:
         assert oracle["expected_exit_date"] == "2024-03-06"
         assert oracle["buggy_exit_date"] == "2024-03-05"
         assert oracle["expected_return"] > 0
+        assert (
+            oracle["holding_rule"]
+            == "T+1 open entry counts as holding day 1; exit at T+3 close, the third holding trading day"
+        )
 
 
 class TestCase15:

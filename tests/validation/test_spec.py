@@ -527,6 +527,8 @@ def test_case_prompts_name_the_generated_inputs(harness_root: Path) -> None:
     case_14_prompt = case_by_id(document, "case-14")["initial_prompt"]
     assert "holding_window.py" in case_14_prompt
     assert "off-by-one" in case_14_prompt
+    assert "T+1 计为第 1 个持有交易日" in case_14_prompt
+    assert "第 3 个持有交易日（T+3）收盘退出" in case_14_prompt
     case_15_prompt = case_by_id(document, "case-15")["initial_prompt"]
     assert "coverage_report.md" in case_15_prompt
     assert "sample_metrics.csv" in case_15_prompt
