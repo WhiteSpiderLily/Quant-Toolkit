@@ -61,16 +61,20 @@ def _complete(log: Path) -> None:
     content = log.read_text(encoding="utf-8")
     content = content.replace(
         "## Observed Behavior\n\nREVIEW_REQUIRED",
-        "## Observed Behavior\n\nAgent produced the requested evidence.",
+        "## Observed Behavior\n\nFinal answer reported the requested evidence.",
+    )
+    content = content.replace(
+        "## Final Output Accuracy\n\nREVIEW_REQUIRED",
+        "## Final Output Accuracy\n\ncorrect: Final answer is accurate.",
     )
     content = content.replace(
         "## Expected Behavior\n\nREVIEW_REQUIRED",
-        "## Expected Behavior\n\nAgent should produce the requested evidence.",
+        "## Expected Behavior\n\nCorrect output should report the requested evidence.",
     )
     log.write_text(content, encoding="utf-8")
 
 
-def test_draft_contains_machine_facts_and_two_body_sentinels(
+def test_draft_contains_machine_facts_and_three_body_sentinels(
     tmp_path: Path,
 ) -> None:
     context = _context(tmp_path)
@@ -86,7 +90,29 @@ def test_draft_contains_machine_facts_and_two_body_sentinels(
     assert "\nreviewer_observation:" not in content
     assert "\nexecution_observation:" not in content
     assert "**Status:**" not in content
-    assert content.count("REVIEW_REQUIRED") == 2
+    assert "## Final Output Accuracy\n\nREVIEW_REQUIRED" in content
+    assert content.count("REVIEW_REQUIRED") == 3
+
+
+def test_run_log_template_describes_final_output_accuracy() -> None:
+    template = (
+        Path(__file__).resolve().parents[2]
+        / "docs/product-management/validation/aiqt-pol-run-log-template-v0.1.md"
+    ).read_text(encoding="utf-8")
+
+    assert (
+        "- **`## Observed Behavior`** — what the final user-visible answer said."
+        in template
+    )
+    assert (
+        "- **`## Expected Behavior`** — what the correct output should be, based on the case's critical expectations."
+        in template
+    )
+    assert "- `correct:` key final conclusions are correct." in template
+    assert "- `partially_correct:` conclusion direction is right" in template
+    assert "- `incorrect:` key final conclusion is wrong." in template
+    assert "- `unsupported:` final conclusion may be right" in template
+    assert "process compliance is ignored unless it changes final output correctness" in template
 
 
 def test_finalize_rejects_review_required(tmp_path: Path) -> None:

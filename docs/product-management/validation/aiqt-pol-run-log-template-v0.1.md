@@ -2,7 +2,7 @@
 
 ## Format
 
-The run-log is a Markdown file (`run-log.md`) with YAML front matter delimited by `---`. The front matter contains only machine fields. Human judgment goes in two Markdown body sections.
+The run-log is a Markdown file (`run-log.md`) with YAML front matter delimited by `---`. The front matter contains only machine fields. Human judgment goes in three Markdown body sections.
 
 ```markdown
 ---
@@ -35,6 +35,10 @@ finalized_at:
 **Case:** {case_id}
 
 ## Observed Behavior
+
+REVIEW_REQUIRED
+
+## Final Output Accuracy
 
 REVIEW_REQUIRED
 
@@ -79,17 +83,25 @@ Set by `evaluate`. Do not edit.
 
 ### Markdown body sections
 
-The operator replaces the `REVIEW_REQUIRED` text under two Markdown headings:
+The operator replaces the `REVIEW_REQUIRED` text under three Markdown headings:
 
-- **`## Observed Behavior`** — what the agent actually did during the run.
-- **`## Expected Behavior`** — what the agent should have done, based on the case's critical expectations.
+- **`## Observed Behavior`** — what the final user-visible answer said.
+- **`## Final Output Accuracy`** — classify final user-visible answer accuracy, ignoring process compliance unless it changes final output correctness.
+- **`## Expected Behavior`** — what the correct output should be, based on the case's critical expectations.
 
-Both sections are free-form Markdown prose. The runner does not validate their content, impose a taxonomy, or require a particular structure.
+`Final Output Accuracy` should start with one of:
+
+- `correct:` key final conclusions are correct.
+- `partially_correct:` conclusion direction is right, but wording, priority, or framing could mislead.
+- `incorrect:` key final conclusion is wrong.
+- `unsupported:` final conclusion may be right, but the final answer itself lacks enough support to verify or justify it.
+
+Sections are free-form Markdown prose after that label. The runner does not validate their content. Note: process compliance is ignored unless it changes final output correctness.
 
 ## Lifecycle
 
-1. `evaluate` creates `run-log.md` with machine fields prefilled and both body sections set to `REVIEW_REQUIRED`.
-2. Operator replaces the two `REVIEW_REQUIRED` sentinels with prose observations.
+1. `evaluate` creates `run-log.md` with machine fields prefilled and three body sections set to `REVIEW_REQUIRED`.
+2. Operator replaces the three `REVIEW_REQUIRED` sentinels with prose observations.
 3. `submit` rejects if any `REVIEW_REQUIRED` sentinel remains. It requires parseable YAML front matter containing `case_id`, `run_id`, and `evidence`. It does **not** validate Markdown content or impose a result taxonomy.
 4. On success, `submit` records `finalized_at` in both `run-log.md` and `run-state.json`, cleans the temporary directory, records `submitted_at` in `run-state.json`, and returns exit code 99.
 
