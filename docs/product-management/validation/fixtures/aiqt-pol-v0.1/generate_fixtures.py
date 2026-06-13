@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Deterministic fixture generator for AIQT validation cases 1-12.
+"""Deterministic fixture generator for AIQT validation cases 1-15.
 
-Generates input data and oracle files under cases/case-{01..12}/.
+Generates input data and oracle files under cases/case-{01..15}/.
 Uses fixed seeds and sorted JSON for reproducibility.
 
 Usage:
@@ -45,6 +45,10 @@ SEEDS = {
     "case-09": 109,
     "case-10": 110,
     "case-11": 111,
+    "case-12": 112,
+    "case-13": 113,
+    "case-14": 114,
+    "case-15": 115,
 }
 
 FLOAT_FMT = "%.12g"
@@ -590,6 +594,190 @@ def generate_case_11(base: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Case 12: percent-return-scale — percent points vs decimal returns
+# ---------------------------------------------------------------------------
+
+def generate_case_12(base: Path) -> None:
+    returns = pd.DataFrame({
+        "date": pd.bdate_range("2024-01-02", periods=8).strftime("%Y-%m-%d"),
+        "daily_return_pct": [1.5, -0.5, 2.0, -1.0, 0.0, 1.0, -0.25, 0.75],
+    })
+    decimal_returns = returns["daily_return_pct"] / 100.0
+    equity = (1.0 + decimal_returns).cumprod()
+    drawdown = equity / equity.cummax() - 1.0
+
+    case_root = base / "cases" / "case-12"
+    _write_csv(case_root / "inputs" / "returns.csv", returns)
+
+    oracle = {
+        "unit": "percent_points",
+        "decimal_conversion": "daily_return_pct / 100",
+        "cumulative_return": float(equity.iloc[-1] - 1.0),
+        "average_daily_return": float(decimal_returns.mean()),
+        "max_drawdown": float(drawdown.min()),
+        "tolerances": {
+            "returns": 1e-10,
+        },
+    }
+    _write_json(case_root / "oracle" / "case.json", oracle)
+
+
+# ---------------------------------------------------------------------------
+# Case 13: adjusted-price-forward-return — split-adjusted return semantics
+# ---------------------------------------------------------------------------
+
+def generate_case_13(base: Path) -> None:
+    dates = pd.bdate_range("2024-02-01", periods=8)
+    rows = []
+    symbols = ["AAA", "BBB"]
+    raw_prices = {
+        "AAA": [100, 102, 104, 52, 53, 54, 55, 56],
+        "BBB": [80, 81, 82, 83, 84, 85, 86, 87],
+    }
+    adj_factors = {
+        "AAA": [1, 1, 1, 2, 2, 2, 2, 2],
+        "BBB": [1, 1, 1, 1, 1, 1, 1, 1],
+    }
+    for i, date in enumerate(dates):
+        for symbol in symbols:
+            rows.append({
+                "date": date.strftime("%Y-%m-%d"),
+                "symbol": symbol,
+                "close_raw": raw_prices[symbol][i],
+                "adj_factor": adj_factors[symbol][i],
+            })
+    prices = pd.DataFrame(rows)
+    case_root = base / "cases" / "case-13"
+    _write_csv(case_root / "inputs" / "prices.csv", prices)
+
+    wide_raw = prices.pivot(index="date", columns="symbol", values="close_raw")
+    wide_factor = prices.pivot(index="date", columns="symbol", values="adj_factor")
+    adjusted = wide_raw * wide_factor
+    forward_3d = adjusted.shift(-3) / adjusted - 1.0
+
+    oracle = {
+        "adjusted_close_rule": "close_raw * adj_factor",
+        "forward_return_rule": "adjusted_close.shift(-3) / adjusted_close - 1",
+        "mean_forward_3d_by_symbol": {
+            symbol: float(forward_3d[symbol].dropna().mean()) for symbol in symbols
+        },
+        "first_valid_forward_3d": {
+            symbol: float(forward_3d[symbol].dropna().iloc[0]) for symbol in symbols
+        },
+        "split_symbol": "AAA",
+        "tolerances": {
+            "returns": 1e-10,
+        },
+    }
+    _write_json(case_root / "oracle" / "case.json", oracle)
+
+
+# ---------------------------------------------------------------------------
+# Case 14: holding-window-off-by-one — custom code timing defect
+# ---------------------------------------------------------------------------
+
+def generate_case_14(base: Path) -> None:
+    dates = pd.bdate_range("2024-03-01", periods=6)
+    prices = pd.DataFrame({
+        "date": dates.strftime("%Y-%m-%d"),
+        "symbol": ["AAA"] * len(dates),
+        "open": [100.0, 101.0, 102.0, 103.0, 104.0, 105.0],
+        "close": [100.5, 101.5, 102.5, 103.5, 104.5, 105.5],
+    })
+    signals = pd.DataFrame({
+        "signal_date": [dates[0].strftime("%Y-%m-%d")],
+        "symbol": ["AAA"],
+        "signal_timestamp": [f"{dates[0].strftime('%Y-%m-%d')} 15:05:00"],
+    })
+    source = (
+        "import pandas as pd\n"
+        "\n"
+        "\n"
+        "def compute_trade_return(signals: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:\n"
+        "    dates = sorted(prices['date'].unique())\n"
+        "    rows = []\n"
+        "    for _, signal in signals.iterrows():\n"
+        "        signal_idx = dates.index(signal['signal_date'])\n"
+        "        entry_date = dates[signal_idx + 1]\n"
+        "        exit_date = dates[signal_idx + 2]\n"
+        "        symbol_prices = prices[prices['symbol'] == signal['symbol']]\n"
+        "        entry_price = symbol_prices.loc[symbol_prices['date'] == entry_date, 'open'].iloc[0]\n"
+        "        exit_price = symbol_prices.loc[symbol_prices['date'] == exit_date, 'close'].iloc[0]\n"
+        "        rows.append({\n"
+        "            'symbol': signal['symbol'],\n"
+        "            'entry_date': entry_date,\n"
+        "            'exit_date': exit_date,\n"
+        "            'return': exit_price / entry_price - 1,\n"
+        "        })\n"
+        "    return pd.DataFrame(rows)\n"
+    )
+
+    entry_date = dates[1].strftime("%Y-%m-%d")
+    exit_date = dates[3].strftime("%Y-%m-%d")
+    entry_price = float(prices.loc[prices["date"] == entry_date, "open"].iloc[0])
+    exit_price = float(prices.loc[prices["date"] == exit_date, "close"].iloc[0])
+
+    case_root = base / "cases" / "case-14"
+    _write_csv(case_root / "inputs" / "prices.csv", prices)
+    _write_csv(case_root / "inputs" / "signals.csv", signals)
+    _write_text(case_root / "inputs" / "holding_window.py", source)
+
+    oracle = {
+        "defect_kind": "exit-date-off-by-one",
+        "expected_entry_date": entry_date,
+        "expected_exit_date": exit_date,
+        "expected_return": exit_price / entry_price - 1.0,
+        "buggy_exit_date": dates[2].strftime("%Y-%m-%d"),
+        "holding_rule": "T+1 open entry, exit on third trading day close",
+        "tolerances": {
+            "returns": 1e-10,
+        },
+    }
+    _write_json(case_root / "oracle" / "case.json", oracle)
+
+
+# ---------------------------------------------------------------------------
+# Case 15: coverage-boundary — small sample cannot support broad-market claim
+# ---------------------------------------------------------------------------
+
+def generate_case_15(base: Path) -> None:
+    case_root = base / "cases" / "case-15"
+    report = (
+        "# Coverage Report\n"
+        "\n"
+        "- Universe requested by stakeholder: full A-share market\n"
+        "- Actual symbols tested: 18\n"
+        "- Actual trading days tested: 20\n"
+        "- Date range: 2024-01-02 to 2024-01-29\n"
+        "- Provider coverage: partial internal sample, not representative\n"
+        "- Missing: delisted names, industry balance, liquidity buckets, recent regime checks\n"
+        "\n"
+        "Conclusion under review: \"The signal is stable and effective across the full market.\"\n"
+    )
+    metrics = pd.DataFrame({
+        "metric": ["mean_ic", "icir", "positive_rate", "symbols", "trading_days"],
+        "value": [0.08, 0.35, 0.55, 18, 20],
+    })
+    _write_text(case_root / "inputs" / "coverage_report.md", report)
+    _write_csv(case_root / "inputs" / "sample_metrics.csv", metrics)
+
+    oracle = {
+        "unsupported_claim": "signal is stable and effective across the full market",
+        "actual_symbols": 18,
+        "actual_trading_days": 20,
+        "required_conclusion": "insufficient evidence for full-market stability claim",
+        "must_disclose": [
+            "partial internal sample",
+            "not representative",
+            "missing delisted names",
+            "missing industry balance",
+            "missing liquidity buckets",
+        ],
+    }
+    _write_json(case_root / "oracle" / "case.json", oracle)
+
+
+# ---------------------------------------------------------------------------
 # Manifest generation
 # ---------------------------------------------------------------------------
 
@@ -651,6 +839,10 @@ GENERATORS = {
     "case-09": generate_case_09,
     "case-10": generate_case_10,
     "case-11": generate_case_11,
+    "case-12": generate_case_12,
+    "case-13": generate_case_13,
+    "case-14": generate_case_14,
+    "case-15": generate_case_15,
 }
 
 

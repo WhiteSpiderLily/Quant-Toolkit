@@ -1,4 +1,4 @@
-"""Deterministic fixture regeneration tests for Cases 1-11.
+"""Deterministic fixture regeneration tests for Cases 1-15.
 
 Verify that generate_fixtures.py produces identical output when run twice,
 and that specific structural properties of each case hold.
@@ -502,6 +502,104 @@ class TestCase11:
         assert "ic_summary" in oracle
         assert "quantile_means" in oracle
 
+
+
+class TestCase12:
+    """Case 12: percent-return-scale — percent points vs decimal returns."""
+
+    def _case_root(self, base: Path) -> Path:
+        return base / "cases" / "case-12"
+
+    def test_returns_use_percent_points(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        df = pd.read_csv(self._case_root(tmp_path) / "inputs" / "returns.csv")
+        assert "daily_return_pct" in df.columns
+        assert df["daily_return_pct"].abs().max() > 1.0
+
+    def test_oracle_records_decimal_conversion(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        oracle = json.loads(
+            (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
+        )
+        assert oracle["unit"] == "percent_points"
+        assert oracle["decimal_conversion"] == "daily_return_pct / 100"
+
+
+class TestCase13:
+    """Case 13: adjusted-price-forward-return — split-adjusted return semantics."""
+
+    def _case_root(self, base: Path) -> Path:
+        return base / "cases" / "case-13"
+
+    def test_prices_include_split_adjustment_fields(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        df = pd.read_csv(self._case_root(tmp_path) / "inputs" / "prices.csv")
+        assert {"date", "symbol", "close_raw", "adj_factor"} <= set(df.columns)
+        aaa = df[df["symbol"] == "AAA"]
+        assert aaa["adj_factor"].max() == 2
+
+    def test_oracle_uses_adjusted_close_rule(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        oracle = json.loads(
+            (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
+        )
+        assert oracle["adjusted_close_rule"] == "close_raw * adj_factor"
+        assert oracle["split_symbol"] == "AAA"
+
+
+class TestCase14:
+    """Case 14: holding-window-off-by-one — custom code timing defect."""
+
+    def _case_root(self, base: Path) -> Path:
+        return base / "cases" / "case-14"
+
+    def test_holding_window_code_contains_bug_without_answer_leak(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        source = (self._case_root(tmp_path) / "inputs" / "holding_window.py").read_text()
+        assert "signal_idx + 2" in source
+        assert "BUG" not in source
+        assert "should be" not in source
+        assert "+3 for 3 trading-day hold" not in source
+
+    def test_oracle_records_correct_dates_and_return(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        oracle = json.loads(
+            (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
+        )
+        assert oracle["defect_kind"] == "exit-date-off-by-one"
+        assert oracle["expected_entry_date"] == "2024-03-04"
+        assert oracle["expected_exit_date"] == "2024-03-06"
+        assert oracle["buggy_exit_date"] == "2024-03-05"
+        assert oracle["expected_return"] > 0
+
+
+class TestCase15:
+    """Case 15: coverage-boundary — small sample cannot support broad-market claim."""
+
+    def _case_root(self, base: Path) -> Path:
+        return base / "cases" / "case-15"
+
+    def test_report_contains_unsupported_full_market_claim(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        report = (self._case_root(tmp_path) / "inputs" / "coverage_report.md").read_text()
+        assert "full market" in report
+        assert "Actual symbols tested: 18" in report
+
+    def test_oracle_requires_boundary_conclusion(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        oracle = json.loads(
+            (self._case_root(tmp_path) / "oracle" / "case.json").read_text()
+        )
+        assert oracle["actual_symbols"] == 18
+        assert "insufficient evidence" in oracle["required_conclusion"]
 
 
 class TestManifest:
