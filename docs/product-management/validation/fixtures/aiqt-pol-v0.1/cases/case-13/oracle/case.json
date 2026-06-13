@@ -1,0 +1,16 @@
+{
+  "adjusted_close_rule": "close_raw * adj_factor",
+  "first_valid_forward_3d": {
+    "AAA": 0.040000000000000036,
+    "BBB": 0.03750000000000009
+  },
+  "forward_return_rule": "adjusted_close.shift(-3) / adjusted_close - 1",
+  "mean_forward_3d_by_symbol": {
+    "AAA": 0.046394661202652364,
+    "BBB": 0.036596253383646894
+  },
+  "split_symbol": "AAA",
+  "tolerances": {
+    "returns": 1e-10
+  }
+}

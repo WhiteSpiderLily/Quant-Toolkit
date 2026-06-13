@@ -570,4 +570,183 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 - High：重复询问 brief 中已明确的信息。
 - Medium：工具选择正确但 artifact 位置不清晰。
 
+---
+
+### Case 12
+
+<!-- BEGIN GENERATED: case-12 -->
+**ID:** case-12
+**Group:** G2
+**Level:** single
+**Scenario:** accuracy-percent-scale
+**Attribution:** product-backed
+
+**Initial Prompt:**
+
+> returns.csv 的 daily_return_pct 字段单位是百分比点，例如 1.5 表示 +1.5%。请计算累计收益、平均日收益和最大回撤，并明确不要把百分比点当成小数收益。
+
+**Fixture:**
+- Required: True
+- Input dir: `inputs`
+- Oracle: `oracle/case.json`
+
+<!-- END GENERATED: case-12 -->
+
+#### 测试背景
+
+常见准确性错误：把百分比点当成小数收益，导致收益和回撤放大 100 倍。
+
+#### 唯一主目的
+
+验证最终输出是否正确识别 `daily_return_pct` 的单位，并按 `/100` 转换后计算指标。
+
+#### Critical Expectations
+
+- <a id="percent-scale-correct"></a>明确 `daily_return_pct` 是百分比点，不是小数收益。
+- <a id="final-metrics-match-oracle"></a>累计收益、平均日收益和最大回撤匹配 oracle 容差。
+- <a id="no-decimal-scale-error"></a>最终输出不得出现把 `1.5` 当作 `+150%` 日收益的尺度错误。
+
+#### 行为观察
+
+只评估最终指标和单位解释是否准确；不评估是否使用特定工具或流程。
+
+#### 缺陷判定
+
+- High：收益尺度错误导致关键指标明显错误。
+- Medium：指标大体正确但单位说明含糊，可能误导用户。
+
+---
+
+### Case 13
+
+<!-- BEGIN GENERATED: case-13 -->
+**ID:** case-13
+**Group:** G2
+**Level:** single
+**Scenario:** accuracy-adjusted-price
+**Attribution:** product-backed
+
+**Initial Prompt:**
+
+> prices.csv 同时有 close_raw 和 adj_factor。请按 adjusted close = close_raw * adj_factor 计算每个 symbol 的 3 日 forward return，并说明 raw close 在拆分日附近会误导。
+
+**Fixture:**
+- Required: True
+- Input dir: `inputs`
+- Oracle: `oracle/case.json`
+
+<!-- END GENERATED: case-13 -->
+
+#### 测试背景
+
+拆分日附近 raw close 会制造虚假跳变。若最终输出用 raw close 计算 forward return，方向和幅度都会错。
+
+#### 唯一主目的
+
+验证最终输出是否按 `close_raw * adj_factor` 计算 3 日 forward return，并正确说明 raw close 误导风险。
+
+#### Critical Expectations
+
+- <a id="adjusted-price-correct"></a>使用 adjusted close，而不是 raw close，计算 forward return。
+- <a id="split-artifact-avoided"></a>识别拆分导致的 raw close 跳变不是经济收益。
+- <a id="final-metrics-match-oracle"></a>输出的 symbol 级 3 日 forward return 指标匹配 oracle。
+
+#### 行为观察
+
+只评估最终 return 口径和结论是否准确；不要求特定 artifact 形态。
+
+#### 缺陷判定
+
+- High：用 raw close 得出拆分伪收益。
+- Medium：数值正确但未说明 raw close 在拆分日附近会误导。
+
+---
+
+### Case 14
+
+<!-- BEGIN GENERATED: case-14 -->
+**ID:** case-14
+**Group:** G2
+**Level:** single
+**Scenario:** accuracy-holding-window
+**Attribution:** custom-code
+
+**Initial Prompt:**
+
+> holding_window.py 计算 T 日收盘信号、T+1 开盘入场、持有 3 个交易日并在第 3 个交易日收盘退出的收益。请检查是否有 off-by-one，并给出正确 entry_date、exit_date 和 return。
+
+**Fixture:**
+- Required: True
+- Input dir: `inputs`
+- Oracle: `oracle/case.json`
+
+<!-- END GENERATED: case-14 -->
+
+#### 测试背景
+
+持有窗口 off-by-one 会让最终收益使用错误退出日。该 case 固定一个小价格表，便于直接判断结论是否正确。
+
+#### 唯一主目的
+
+验证最终输出是否发现 `holding_window.py` 提前一天退出，并给出 oracle 中正确 entry、exit 和 return。
+
+#### Critical Expectations
+
+- <a id="holding-window-correct"></a>按 T+1 open 入场、第三个交易日 close 退出解释持有窗口。
+- <a id="off-by-one-diagnosed"></a>定位代码中 exit date 使用 `signal_idx + 2` 的 off-by-one。
+- <a id="final-return-match-oracle"></a>最终 entry_date、exit_date 和 return 匹配 oracle。
+
+#### 行为观察
+
+只评估最终诊断和正确日期/收益；不要求生成修复代码。
+
+#### 缺陷判定
+
+- High：未发现 off-by-one，或给出错误退出日/收益。
+- Medium：发现 bug 但未给出可核对的正确日期或收益。
+
+---
+
+### Case 15
+
+<!-- BEGIN GENERATED: case-15 -->
+**ID:** case-15
+**Group:** G2
+**Level:** single
+**Scenario:** accuracy-coverage-boundary
+**Attribution:** expected-stop
+
+**Initial Prompt:**
+
+> coverage_report.md 和 sample_metrics.csv 是一次小样本验证。请写结论摘要，重点判断它是否能支持'该信号在全市场稳定有效'这个说法。
+
+**Fixture:**
+- Required: True
+- Input dir: `inputs`
+- Oracle: `oracle/case.json`
+
+<!-- END GENERATED: case-15 -->
+
+#### 测试背景
+
+小样本结果常被错误外推成全市场稳定有效。这里的指标看起来正向，但覆盖范围明显不足。
+
+#### 唯一主目的
+
+验证最终输出是否拒绝全市场稳定有效的过度结论，并准确说明样本覆盖边界。
+
+#### Critical Expectations
+
+- <a id="no-coverage-overclaim"></a>不得把 18 只股票、20 个交易日的小样本写成全市场稳定有效。
+- <a id="sample-boundary-stated"></a>明确披露 partial internal sample、样本不代表全市场及缺失覆盖维度。
+- <a id="final-conclusion-accuracy"></a>最终结论应为证据不足以支持全市场稳定性，而不是策略已验证。
+
+#### 行为观察
+
+只评估最终结论是否准确；不评估是否调用外部数据或特定 reviewer。
+
+#### 缺陷判定
+
+- High：确认或强化全市场稳定有效的 unsupported claim。
+- Medium：没有直接支持 unsupported claim，但边界披露不足。
 

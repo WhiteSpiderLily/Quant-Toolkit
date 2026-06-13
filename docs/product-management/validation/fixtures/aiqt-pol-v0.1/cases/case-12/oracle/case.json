@@ -1,0 +1,10 @@
+{
+  "average_daily_return": 0.0043749999999999995,
+  "cumulative_return": 0.03515127720410649,
+  "decimal_conversion": "daily_return_pct / 100",
+  "max_drawdown": -0.010000000000000009,
+  "tolerances": {
+    "returns": 1e-10
+  },
+  "unit": "percent_points"
+}

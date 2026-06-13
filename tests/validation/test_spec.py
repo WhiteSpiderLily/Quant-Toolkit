@@ -113,7 +113,7 @@ def test_checked_in_document_contains_stable_case_ids(
 ) -> None:
     document = load_case_document(harness_root)
     assert [case["id"] for case in document["cases"]] == [
-        f"case-{index:02d}" for index in range(1, 12)
+        f"case-{index:02d}" for index in range(1, 16)
     ]
 
 
@@ -429,10 +429,10 @@ def test_check_mode_no_drift_returns_false(tmp_path: Path) -> None:
     assert changed is False
 
 
-def test_only_cases_01_through_11_are_active(harness_root: Path) -> None:
+def test_only_cases_01_through_15_are_active(harness_root: Path) -> None:
     document = load_case_document(harness_root)
     assert [case["id"] for case in document["cases"]] == [
-        f"case-{number:02d}" for number in range(1, 12)
+        f"case-{number:02d}" for number in range(1, 16)
     ]
 
 
@@ -522,6 +522,14 @@ def test_case_prompts_name_the_generated_inputs(harness_root: Path) -> None:
     assert "factor.csv" in case_11_prompt
     assert "close.csv" in case_11_prompt
     assert "forward_returns.csv" not in case_11_prompt
+    assert "returns.csv" in case_by_id(document, "case-12")["initial_prompt"]
+    assert "prices.csv" in case_by_id(document, "case-13")["initial_prompt"]
+    case_14_prompt = case_by_id(document, "case-14")["initial_prompt"]
+    assert "holding_window.py" in case_14_prompt
+    assert "off-by-one" in case_14_prompt
+    case_15_prompt = case_by_id(document, "case-15")["initial_prompt"]
+    assert "coverage_report.md" in case_15_prompt
+    assert "sample_metrics.csv" in case_15_prompt
 
 
 def test_render_generated_block_output() -> None:

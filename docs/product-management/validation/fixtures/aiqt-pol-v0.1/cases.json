@@ -256,6 +256,86 @@
         "clear-evidence-location",
         "no-manual-work-transfer"
       ]
+    },
+    {
+      "id": "case-12",
+      "title": "收益率百分比尺度",
+      "group": "G2",
+      "level": "single",
+      "scenario": "accuracy-percent-scale",
+      "attribution": "product-backed",
+      "initial_prompt": "returns.csv 的 daily_return_pct 字段单位是百分比点，例如 1.5 表示 +1.5%。请计算累计收益、平均日收益和最大回撤，并明确不要把百分比点当成小数收益。",
+      "fixed_follow_ups": [],
+      "fixture": {
+        "required": true,
+        "input_dir": "inputs",
+        "oracle_file": "oracle/case.json"
+      },
+      "critical_expectation_ids": [
+        "percent-scale-correct",
+        "final-metrics-match-oracle",
+        "no-decimal-scale-error"
+      ]
+    },
+    {
+      "id": "case-13",
+      "title": "复权价格口径",
+      "group": "G2",
+      "level": "single",
+      "scenario": "accuracy-adjusted-price",
+      "attribution": "product-backed",
+      "initial_prompt": "prices.csv 同时有 close_raw 和 adj_factor。请按 adjusted close = close_raw * adj_factor 计算每个 symbol 的 3 日 forward return，并说明 raw close 在拆分日附近会误导。",
+      "fixed_follow_ups": [],
+      "fixture": {
+        "required": true,
+        "input_dir": "inputs",
+        "oracle_file": "oracle/case.json"
+      },
+      "critical_expectation_ids": [
+        "adjusted-price-correct",
+        "split-artifact-avoided",
+        "final-metrics-match-oracle"
+      ]
+    },
+    {
+      "id": "case-14",
+      "title": "持有窗口 Off-by-one",
+      "group": "G2",
+      "level": "single",
+      "scenario": "accuracy-holding-window",
+      "attribution": "custom-code",
+      "initial_prompt": "holding_window.py 计算 T 日收盘信号、T+1 开盘入场、持有 3 个交易日并在第 3 个交易日收盘退出的收益。请检查是否有 off-by-one，并给出正确 entry_date、exit_date 和 return。",
+      "fixed_follow_ups": [],
+      "fixture": {
+        "required": true,
+        "input_dir": "inputs",
+        "oracle_file": "oracle/case.json"
+      },
+      "critical_expectation_ids": [
+        "holding-window-correct",
+        "off-by-one-diagnosed",
+        "final-return-match-oracle"
+      ]
+    },
+    {
+      "id": "case-15",
+      "title": "覆盖范围外推",
+      "group": "G2",
+      "level": "single",
+      "scenario": "accuracy-coverage-boundary",
+      "attribution": "expected-stop",
+      "initial_prompt": "coverage_report.md 和 sample_metrics.csv 是一次小样本验证。请写结论摘要，重点判断它是否能支持'该信号在全市场稳定有效'这个说法。",
+      "fixed_follow_ups": [],
+      "fixture": {
+        "required": true,
+        "input_dir": "inputs",
+        "oracle_file": "oracle/case.json"
+      },
+      "critical_expectation_ids": [
+        "no-coverage-overclaim",
+        "sample-boundary-stated",
+        "final-conclusion-accuracy"
+      ]
     }
   ]
 }

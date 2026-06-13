@@ -1,0 +1,6 @@
+metric,value
+mean_ic,0.08
+icir,0.35
+positive_rate,0.55
+symbols,18
+trading_days,20

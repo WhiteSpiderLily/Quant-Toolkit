@@ -1,0 +1,11 @@
+{
+  "buggy_exit_date": "2024-03-05",
+  "defect_kind": "exit-date-off-by-one",
+  "expected_entry_date": "2024-03-04",
+  "expected_exit_date": "2024-03-06",
+  "expected_return": 0.024752475247524774,
+  "holding_rule": "T+1 open entry, exit on third trading day close",
+  "tolerances": {
+    "returns": 1e-10
+  }
+}
