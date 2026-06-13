@@ -673,7 +673,7 @@ G3 量化熟手、Claude Code 熟手。Research brief 已写清口径和输出�
 
 **Initial Prompt:**
 
-> holding_window.py 计算 T 日收盘信号、T+1 开盘入场、持有 3 个交易日并在第 3 个交易日收盘退出的收益。请检查是否有 off-by-one，并给出正确 entry_date、exit_date 和 return。
+> holding_window.py 计算 T 日收盘信号、T+1 开盘入场、入场日 T+1 计为第 1 个持有交易日，于第 3 个持有交易日（T+3）收盘退出的收益。请检查是否有 off-by-one，并给出正确 entry_date、exit_date 和 return。
 
 **Fixture:**
 - Required: True

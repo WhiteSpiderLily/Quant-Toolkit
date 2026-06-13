@@ -429,6 +429,15 @@ def test_check_mode_no_drift_returns_false(tmp_path: Path) -> None:
     assert changed is False
 
 
+def test_checked_in_case_pack_generated_blocks_are_current(harness_root: Path) -> None:
+    document = load_case_document(harness_root)
+    case_pack = (
+        Path(__file__).resolve().parents[2]
+        / "docs/product-management/validation/aiqt-pol-case-pack-v0.1.md"
+    )
+    assert render_case_pack(document, case_pack, check=True) is False
+
+
 def test_only_cases_01_through_15_are_active(harness_root: Path) -> None:
     document = load_case_document(harness_root)
     assert [case["id"] for case in document["cases"]] == [
