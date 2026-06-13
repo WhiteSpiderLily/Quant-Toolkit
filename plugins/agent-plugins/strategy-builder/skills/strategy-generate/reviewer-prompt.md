@@ -3,7 +3,7 @@
 Use this template when dispatching a reviewer subagent.
 
 ```text
-Subagent dispatch (strategy-generate):
+Load agent (strategy-generate):
   description: "Review [task summary]"
   prompt: |
     You are reviewing Executor work for a strategy generation or backtest construction task.

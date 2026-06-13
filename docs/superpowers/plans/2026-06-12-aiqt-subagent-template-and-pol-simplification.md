@@ -95,8 +95,8 @@ def test_vertical_prompt_templates_are_host_neutral(skill_dir: Path, skill_name:
 
     assert "# Executor Subagent Prompt Template" in executor
     assert "# Reviewer Subagent Prompt Template" in reviewer
-    assert f"Subagent dispatch ({skill_name}):" in executor
-    assert f"Subagent dispatch ({skill_name}):" in reviewer
+    assert f"Load agent ({skill_name}):" in executor
+    assert f"Load agent ({skill_name}):" in reviewer
     assert "Agent tool" not in executor
     assert "Agent tool" not in reviewer
     assert "Task tool" not in executor
@@ -111,7 +111,7 @@ Run:
 pytest tests/scripts/test_build_bundles.py::test_vertical_skills_include_subagent_prompt_templates tests/scripts/test_build_bundles.py::test_vertical_prompt_templates_are_host_neutral -v
 ```
 
-Expected: FAIL because skill SKILL.md files still mention named Executor/Reviewer agents (content assertions fail). The `is_file()` assertions pass since prompt templates existed pre-plan; only the `Subagent dispatch` header assertions in `test_vertical_prompt_templates_are_host_neutral` fail due to missing headers.
+Expected: FAIL because skill SKILL.md files still mention named Executor/Reviewer agents (content assertions fail). The `is_file()` assertions pass since prompt templates existed pre-plan; only the `Load agent` header assertions in `test_vertical_prompt_templates_are_host_neutral` fail due to missing headers.
 
 Do not commit yet; commit the tests together with the implementation once they pass.
 
@@ -237,7 +237,7 @@ Example for `plugins/vertical-plugins/signal-research/skills/factor-research/exe
 Use this template when dispatching an executor subagent.
 
 ```text
-Subagent dispatch (factor-research):
+Load agent (factor-research):
   description: "[task summary]"
   prompt: |
     You are executing a factor research task.
@@ -296,7 +296,7 @@ Example for `plugins/vertical-plugins/signal-research/skills/factor-research/rev
 Use this template when dispatching a reviewer subagent.
 
 ```text
-Subagent dispatch (factor-research):
+Load agent (factor-research):
   description: "Review [task summary]"
   prompt: |
     You are reviewing Executor work for a factor research task.

@@ -108,7 +108,7 @@ the skill name, not an executor-specific agent name:
 Use this template when dispatching an executor subagent.
 
 ```text
-Subagent dispatch (factor-research):
+Load agent (factor-research):
   description: "[task summary]"
   prompt: |
     You are executing a factor research task.
@@ -126,7 +126,7 @@ Subagent dispatch (factor-research):
 ````
 
 For other skills, replace `factor-research` with the skill name, for example `data-access` or
-`backtest-diagnose`. The `Subagent dispatch (...)` label is a prompt-template heading, not host tool
+`backtest-diagnose`. The `Load agent (...)` label is a prompt-template heading, not host tool
 syntax and not a contract that binds the skill to a particular agent.
 
 Executor report formatting remains prompt guidance:
@@ -156,7 +156,7 @@ Each `reviewer-prompt.md` should use the same skill-name convention:
 Use this template when dispatching a reviewer subagent.
 
 ```text
-Subagent dispatch (factor-research):
+Load agent (factor-research):
   description: "Review [task summary]"
   prompt: |
     You are reviewing Executor work for a factor research task.
@@ -332,7 +332,7 @@ pipeline while allowing skills to recommend an internal executor/reviewer review
 - Skills reference executor and reviewer prompt templates.
 - Existing agent bundle role files remain discovery resources, not skill bindings.
 - Artifact `AGENT` values are generic worker labels, not skill-to-agent proof.
-- Prompt templates use host-neutral `Subagent dispatch (<skill-name>)` examples.
+- Prompt templates use host-neutral `Load agent (<skill-name>)` examples.
 - Executor/reviewer status and evidence sections remain prompt guidance, not PoL assertions.
 - PoL fixtures no longer test subagent internals or concrete agent-name binding.
 - Case 9 and Case 10 dispatch/status/closure expectations are replaced with user-visible quality expectations.

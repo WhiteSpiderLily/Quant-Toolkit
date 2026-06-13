@@ -3,7 +3,7 @@
 Use this template when dispatching an executor subagent.
 
 ```text
-Subagent dispatch (data-access):
+Load agent (data-access):
   description: "[task summary]"
   prompt: |
     You are executing a market data access task.

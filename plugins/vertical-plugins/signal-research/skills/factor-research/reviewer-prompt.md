@@ -3,7 +3,7 @@
 Use this template when dispatching a reviewer subagent.
 
 ```text
-Subagent dispatch (factor-research):
+Load agent (factor-research):
   description: "Review [task summary]"
   prompt: |
     You are reviewing Executor work for a factor research task.

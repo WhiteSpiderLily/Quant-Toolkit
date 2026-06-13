@@ -3,7 +3,7 @@
 Use this template when dispatching a reviewer subagent.
 
 ```text
-Subagent dispatch (data-access):
+Load agent (data-access):
   description: "Review [task summary]"
   prompt: |
     You are reviewing Executor work for a market data access task.

@@ -3,7 +3,7 @@
 Use this template when dispatching a reviewer subagent.
 
 ```text
-Subagent dispatch (backtest-diagnose):
+Load agent (backtest-diagnose):
   description: "Review [task summary]"
   prompt: |
     You are reviewing Executor work for a backtest diagnosis task.

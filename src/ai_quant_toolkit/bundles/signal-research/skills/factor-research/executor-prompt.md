@@ -3,7 +3,7 @@
 Use this template when dispatching an executor subagent.
 
 ```text
-Subagent dispatch (factor-research):
+Load agent (factor-research):
   description: "[task summary]"
   prompt: |
     You are executing a factor research task.

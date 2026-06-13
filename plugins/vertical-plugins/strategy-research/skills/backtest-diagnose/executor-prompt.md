@@ -3,7 +3,7 @@
 Use this template when dispatching an executor subagent.
 
 ```text
-Subagent dispatch (backtest-diagnose):
+Load agent (backtest-diagnose):
   description: "[task summary]"
   prompt: |
     You are executing a backtest diagnosis task.

@@ -618,8 +618,8 @@ def test_vertical_prompt_templates_are_host_neutral(skill_dir: Path, skill_name:
 
     assert "# Executor Subagent Prompt Template" in executor
     assert "# Reviewer Subagent Prompt Template" in reviewer
-    assert f"Subagent dispatch ({skill_name}):" in executor
-    assert f"Subagent dispatch ({skill_name}):" in reviewer
+    assert f"Load agent ({skill_name}):" in executor
+    assert f"Load agent ({skill_name}):" in reviewer
     assert "Agent tool" not in executor
     assert "Agent tool" not in reviewer
     assert "Task tool" not in executor

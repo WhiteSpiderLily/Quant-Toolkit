@@ -98,6 +98,12 @@ Write the agent summary after completing or stopping:
 python -m ai_quant_toolkit artifact agent write-summary --agent "$AGENT" --status completed --content "$SUMMARY_MD" --json
 ```
 
+After writing the summary, perform a main-conversation summary self-check before publishing. Verify
+that every material claim is traceable to completed artifacts, code, logs, metrics, provider output,
+or explicit assumptions; numeric values match raw evidence; attachment paths are locatable; and
+review status wording is accurate. If the self-check fails, revise the summary or stop. This
+self-check does not replace independent review.
+
 `--content` is passed through the host shell. Keep inline content short and shell-safe. Do not put
 multiline Markdown, backticks, or generated source code in a quoted shell argument.
 

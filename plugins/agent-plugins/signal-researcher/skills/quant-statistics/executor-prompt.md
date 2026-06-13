@@ -3,7 +3,7 @@
 Use this template when dispatching an executor subagent.
 
 ```text
-Subagent dispatch (quant-statistics):
+Load agent (quant-statistics):
   description: "[task summary]"
   prompt: |
     You are executing a quantitative statistics task.

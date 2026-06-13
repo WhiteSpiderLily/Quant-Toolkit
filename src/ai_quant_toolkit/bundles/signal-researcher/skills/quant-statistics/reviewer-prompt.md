@@ -3,7 +3,7 @@
 Use this template when dispatching a reviewer subagent.
 
 ```text
-Subagent dispatch (quant-statistics):
+Load agent (quant-statistics):
   description: "Review [task summary]"
   prompt: |
     You are reviewing Executor work for a quantitative statistics task.

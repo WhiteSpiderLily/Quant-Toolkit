@@ -3,7 +3,7 @@
 Use this template when dispatching an executor subagent.
 
 ```text
-Subagent dispatch (signal-research):
+Load agent (signal-research):
   description: "[task summary]"
   prompt: |
     You are executing a signal research task.

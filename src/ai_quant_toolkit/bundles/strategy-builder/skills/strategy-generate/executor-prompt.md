@@ -3,7 +3,7 @@
 Use this template when dispatching an executor subagent.
 
 ```text
-Subagent dispatch (strategy-generate):
+Load agent (strategy-generate):
   description: "[task summary]"
   prompt: |
     You are executing a strategy generation or backtest construction task.
