@@ -153,6 +153,10 @@ def test_single_run_evaluate_submit_end_to_end(
         "## Observed Behavior\n\nBehavior matched the Case expectations.",
     )
     content = content.replace(
+        "## Final Output Accuracy\n\nREVIEW_REQUIRED",
+        "## Final Output Accuracy\n\ncorrect: Final answer is accurate.",
+    )
+    content = content.replace(
         "## Expected Behavior\n\nREVIEW_REQUIRED",
         "## Expected Behavior\n\nBehavior should match the Case expectations.",
     )
