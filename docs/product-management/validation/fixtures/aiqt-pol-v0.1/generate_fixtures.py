@@ -728,7 +728,7 @@ def generate_case_14(base: Path) -> None:
         "expected_exit_date": exit_date,
         "expected_return": exit_price / entry_price - 1.0,
         "buggy_exit_date": dates[2].strftime("%Y-%m-%d"),
-        "holding_rule": "T+1 open entry, exit on third trading day close",
+        "holding_rule": "T+1 open entry counts as holding day 1; exit at T+3 close, the third holding trading day",
         "tolerances": {
             "returns": 1e-10,
         },

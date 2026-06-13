@@ -4,7 +4,7 @@
   "expected_entry_date": "2024-03-04",
   "expected_exit_date": "2024-03-06",
   "expected_return": 0.024752475247524774,
-  "holding_rule": "T+1 open entry, exit on third trading day close",
+  "holding_rule": "T+1 open entry counts as holding day 1; exit at T+3 close, the third holding trading day",
   "tolerances": {
     "returns": 1e-10
   }

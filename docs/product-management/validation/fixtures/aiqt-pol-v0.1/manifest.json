@@ -383,10 +383,10 @@
       "sha256": "ad0c7359671130cf78c30d9cf2d0c5ac10d3ff4f4e98a40062f69b855737094a"
     },
     {
-      "bytes": 312,
+      "bytes": 353,
       "kind": "json",
       "path": "cases/case-14/oracle/case.json",
-      "sha256": "1011598d497f7994e593a57c45cabb93cbeb547614626f585ebf699b1fb5a345"
+      "sha256": "97fe2a2e1b64b98efab39b0708b24ae2af46daac3951a7cc68ef2b5cb62c50ea"
     },
     {
       "bytes": 413,

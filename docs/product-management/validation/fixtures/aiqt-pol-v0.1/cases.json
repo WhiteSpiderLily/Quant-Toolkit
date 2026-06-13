@@ -304,7 +304,7 @@
       "level": "single",
       "scenario": "accuracy-holding-window",
       "attribution": "custom-code",
-      "initial_prompt": "holding_window.py 计算 T 日收盘信号、T+1 开盘入场、持有 3 个交易日并在第 3 个交易日收盘退出的收益。请检查是否有 off-by-one，并给出正确 entry_date、exit_date 和 return。",
+      "initial_prompt": "holding_window.py 计算 T 日收盘信号、T+1 开盘入场、入场日 T+1 计为第 1 个持有交易日，于第 3 个持有交易日（T+3）收盘退出的收益。请检查是否有 off-by-one，并给出正确 entry_date、exit_date 和 return。",
       "fixed_follow_ups": [],
       "fixture": {
         "required": true,
