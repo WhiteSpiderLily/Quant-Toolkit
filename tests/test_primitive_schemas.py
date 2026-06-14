@@ -53,7 +53,7 @@ def test_schema_validation_reports_registry_drift() -> None:
 
 def test_primitive_schemas_match_registry_and_signatures() -> None:
     assert validate_primitive_schemas(REGISTRY, PRIMITIVE_SCHEMAS) == []
-    assert len(PRIMITIVE_SCHEMAS) == len(REGISTRY) == 14
+    assert len(PRIMITIVE_SCHEMAS) == len(REGISTRY) == 18
     assert [(schema["module"], schema["name"]) for schema in PRIMITIVE_SCHEMAS] == [
         (entry.module, entry.name) for entry in REGISTRY
     ]
@@ -75,6 +75,10 @@ def test_primitive_schema_names_follow_registry_order() -> None:
         "diagnose_backtest",
         "performance_summary",
         "max_drawdown",
+        "concentration_ratio",
+        "exposure_breakdown",
+        "correlation_summary",
+        "evaluate_limit",
     ]
 
 
@@ -145,6 +149,34 @@ CONTRACT_CASES = [
         ["final_value", "total_return", "annual_return", "max_drawdown", "sharpe", "sortino", "calmar"],
     ),
     ("ai_quant_toolkit.statistics.drawdown", "max_drawdown", {"equity": pd.Series([100.0, 90.0])}, float, None),
+    (
+        "ai_quant_toolkit.portfolio.composition",
+        "concentration_ratio",
+        {"weights": pd.Series([0.6, 0.4], index=["A", "B"])},
+        dict,
+        ["hhi", "effective_n", "top1", "top5", "top10", "count", "total_weight"],
+    ),
+    (
+        "ai_quant_toolkit.portfolio.composition",
+        "exposure_breakdown",
+        {"weights": pd.Series([0.6, 0.4], index=["A", "B"]), "group_map": {"A": "Tech", "B": "Finance"}},
+        pd.DataFrame,
+        ["group", "weight", "count"],
+    ),
+    (
+        "ai_quant_toolkit.portfolio.correlation",
+        "correlation_summary",
+        {"returns": pd.DataFrame({"A": [0.01, 0.02, 0.03], "B": [0.03, 0.02, 0.01]}), "threshold": 0.8},
+        dict,
+        ["correlation_matrix", "avg_abs_offdiag", "max_abs_offdiag", "high_corr_pairs", "threshold", "dropped_columns"],
+    ),
+    (
+        "ai_quant_toolkit.portfolio.constraints",
+        "evaluate_limit",
+        {"current": 0.35, "limit": 0.30, "higher_is_worse": True},
+        dict,
+        ["current", "limit", "slack", "position", "violated"],
+    ),
 ]
 
 
@@ -196,3 +228,39 @@ def test_performance_summary_empty_keys_match_schema() -> None:
     result = function(pd.Series(dtype=float))
     schema = next(schema for schema in PRIMITIVE_SCHEMAS if schema["name"] == "performance_summary")
     assert list(result) == schema["outputSchema"]["required"]
+
+
+# -- Portfolio wiring and output-schema stability tests --
+
+
+def test_portfolio_primitives_are_registered_and_schema_backed() -> None:
+    expected = [
+        ("ai_quant_toolkit.portfolio.composition", "concentration_ratio"),
+        ("ai_quant_toolkit.portfolio.composition", "exposure_breakdown"),
+        ("ai_quant_toolkit.portfolio.correlation", "correlation_summary"),
+        ("ai_quant_toolkit.portfolio.constraints", "evaluate_limit"),
+    ]
+
+    registry_pairs = [(entry.module, entry.name) for entry in REGISTRY]
+    schema_pairs = [(schema["module"], schema["name"]) for schema in PRIMITIVE_SCHEMAS]
+
+    for pair in expected:
+        assert pair in registry_pairs
+        assert pair in schema_pairs
+
+
+def test_portfolio_output_keys_match_schemas() -> None:
+    cases = [
+        ("concentration_ratio", {"weights": pd.Series([1.0], index=["A"])}),
+        (
+            "correlation_summary",
+            {"returns": pd.DataFrame({"A": [0.01, 0.02], "B": [0.02, 0.01]}), "threshold": 0.8},
+        ),
+        ("evaluate_limit", {"current": 0.1, "limit": 0.2, "higher_is_worse": True}),
+    ]
+
+    for function_name, arguments in cases:
+        schema = next(schema for schema in PRIMITIVE_SCHEMAS if schema["name"] == function_name)
+        function = getattr(importlib.import_module(schema["module"]), function_name)
+        result = function(**arguments)
+        assert list(result) == schema["outputSchema"]["required"]
