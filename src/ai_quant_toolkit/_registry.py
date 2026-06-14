@@ -25,6 +25,10 @@ REGISTRY: list[PrimitiveEntry] = [
     PrimitiveEntry("ai_quant_toolkit.backtest.diagnostics", "diagnose_backtest"),
     PrimitiveEntry("ai_quant_toolkit.statistics.metrics", "performance_summary"),
     PrimitiveEntry("ai_quant_toolkit.statistics.drawdown", "max_drawdown"),
+    PrimitiveEntry("ai_quant_toolkit.portfolio.composition", "concentration_ratio"),
+    PrimitiveEntry("ai_quant_toolkit.portfolio.composition", "exposure_breakdown"),
+    PrimitiveEntry("ai_quant_toolkit.portfolio.correlation", "correlation_summary"),
+    PrimitiveEntry("ai_quant_toolkit.portfolio.constraints", "evaluate_limit"),
 ]
 
 

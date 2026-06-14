@@ -369,4 +369,105 @@ PRIMITIVE_SCHEMAS: list[dict[str, object]] = [
         ["equity"],
         {"type": "number", "description": "Most negative drawdown value, or 0.0 for empty input."},
     ),
+    _entry(
+        "ai_quant_toolkit.portfolio.composition",
+        "concentration_ratio",
+        "Compute long-only portfolio concentration using HHI, effective N, and top-weight sums.",
+        {"weights": _parameter(SERIES, "pandas.Series: long-only normalized weights indexed by unique asset id/name.")},
+        ["weights"],
+        _object_output(
+            "Dictionary containing portfolio concentration metrics.",
+            {
+                "hhi": _parameter(NUMBER, "Herfindahl-Hirschman Index computed as sum(weight squared)."),
+                "effective_n": _parameter(NUMBER, "Effective number of holdings, computed as 1 / HHI."),
+                "top1": _parameter(NUMBER, "Sum of the largest min(1, n) weights."),
+                "top5": _parameter(NUMBER, "Sum of the largest min(5, n) weights."),
+                "top10": _parameter(NUMBER, "Sum of the largest min(10, n) weights."),
+                "count": _parameter(INTEGER, "Number of assets in weights, including zero-weight assets."),
+                "total_weight": _parameter(NUMBER, "Actual sum of input weights after numeric coercion."),
+            },
+        ),
+    ),
+    _entry(
+        "ai_quant_toolkit.portfolio.composition",
+        "exposure_breakdown",
+        "Compute categorical long-only portfolio exposure by summing weights within each group.",
+        {
+            "weights": _parameter(SERIES, "pandas.Series: long-only normalized weights indexed by unique asset id/name."),
+            "group_map": _parameter({"type": "object"}, "dict or pandas.Series mapping each asset id to a string or integer group."),
+        },
+        ["weights", "group_map"],
+        {
+            "type": "object",
+            "description": "pandas.DataFrame: columns group, weight, count; sorted by weight descending then group ascending.",
+        },
+    ),
+    _entry(
+        "ai_quant_toolkit.portfolio.correlation",
+        "correlation_summary",
+        "Summarize pairwise asset-return correlations and flag pairs above an explicit absolute threshold.",
+        {
+            "returns": _parameter(DATAFRAME, "pandas.DataFrame: rows are observations and columns are unique asset id/name labels."),
+            "threshold": _parameter(NUMBER, "Required absolute-correlation cutoff between 0 and 1 inclusive."),
+        },
+        ["returns", "threshold"],
+        _object_output(
+            "Dictionary containing correlation matrix, off-diagonal summary metrics, flagged pairs, threshold, and dropped columns.",
+            {
+                "correlation_matrix": _parameter(DATAFRAME, "pandas.DataFrame: retained asset labels stringified on index and columns."),
+                "avg_abs_offdiag": _parameter(NUMBER, "Average absolute off-diagonal correlation excluding NaN pairs; 0.0 when none."),
+                "max_abs_offdiag": _parameter(NUMBER, "Maximum absolute off-diagonal correlation excluding NaN pairs; 0.0 when none."),
+                "high_corr_pairs": _parameter(
+                    {
+                        "type": "array",
+                        "items": _object_output(
+                            "Dictionary describing one pair whose absolute correlation meets the threshold.",
+                            {
+                                "asset_a": _parameter(STRING, "Stringified first asset label; lexicographically <= asset_b."),
+                                "asset_b": _parameter(STRING, "Stringified second asset label."),
+                                "corr": _parameter(NUMBER, "Signed Pearson correlation for the pair."),
+                                "abs_corr": _parameter(NUMBER, "Absolute correlation used for thresholding and sorting."),
+                            },
+                        ),
+                    },
+                    "Pairs with abs(corr) >= threshold, sorted by abs_corr descending then asset labels ascending.",
+                ),
+                "threshold": _parameter(NUMBER, "Input threshold after float coercion."),
+                "dropped_columns": _parameter(
+                    {
+                        "type": "array",
+                        "items": _object_output(
+                            "Dictionary describing one dropped returns column.",
+                            {
+                                "column": _parameter(STRING, "Stringified dropped column label."),
+                                "reason": _parameter(STRING, "Drop reason: all_nan or constant."),
+                            },
+                        ),
+                    },
+                    "Columns dropped before correlation because they were all-NaN or constant.",
+                ),
+            },
+        ),
+    ),
+    _entry(
+        "ai_quant_toolkit.portfolio.constraints",
+        "evaluate_limit",
+        "Evaluate one numeric threshold and return slack, position, and violation status.",
+        {
+            "current": _parameter(NUMBER, "Current finite numeric metric value."),
+            "limit": _parameter(NUMBER, "Finite numeric threshold value."),
+            "higher_is_worse": _parameter(BOOLEAN, "When true, current > limit violates; when false, current < limit violates.", default=True),
+        },
+        ["current", "limit"],
+        _object_output(
+            "Dictionary containing threshold evaluation results.",
+            {
+                "current": _parameter(NUMBER, "Current value after float coercion."),
+                "limit": _parameter(NUMBER, "Limit value after float coercion."),
+                "slack": _parameter(NUMBER, "Positive or zero when within limit; negative when violated."),
+                "position": _parameter(STRING, "Position status: over, under, or within."),
+                "violated": _parameter(BOOLEAN, "True when the limit is violated."),
+            },
+        ),
+    ),
 ]

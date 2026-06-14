@@ -688,3 +688,15 @@ def test_build_requires_agent_vertical_skills_config(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "agent vertical skills config not found" in result.stderr
+
+
+def test_real_repo_build_bundles_smoke() -> None:
+    result = subprocess.run(
+        [sys.executable, "scripts/build-bundles.py"],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr + result.stdout
