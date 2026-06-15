@@ -55,6 +55,31 @@ def test_claude_dry_run_generates_marketplace_and_skips_subprocess(tmp_path) -> 
     assert "path" not in data["plugins"][0]
 
 
+def test_claude_marketplace_includes_portfolio_bundles(tmp_path) -> None:
+    env = os.environ.copy()
+    env["AIQT_HOME"] = str(tmp_path / "aiqt")
+
+    result = run_cli(
+        env,
+        "install",
+        "--platform",
+        "claude-code",
+        "--bundle",
+        "portfolio-manager",
+        "--dry-run",
+    )
+
+    assert result.returncode == 0, result.stderr
+    marketplace_root = tmp_path / "aiqt/marketplace"
+    marketplace_json = marketplace_root / ".claude-plugin/marketplace.json"
+    data = json.loads(marketplace_json.read_text(encoding="utf-8"))
+    plugin_names = {plugin["name"] for plugin in data["plugins"]}
+    assert "aiqt-portfolio-manager" in plugin_names
+    assert "aiqt-portfolio-management" in plugin_names
+    assert (marketplace_root / "plugins/aiqt-portfolio-manager/bundle.json").exists()
+    assert (marketplace_root / "plugins/aiqt-portfolio-management/bundle.json").exists()
+
+
 def test_claude_install_missing_cli_fails_after_marketplace_generation(tmp_path) -> None:
     env = os.environ.copy()
     env["AIQT_HOME"] = str(tmp_path / "aiqt")

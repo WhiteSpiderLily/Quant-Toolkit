@@ -90,6 +90,40 @@ def test_data_source_is_accepted_install_bundle(tmp_path, monkeypatch) -> None:
     assert result == 0
 
 
+def test_portfolio_bundles_are_accepted_install_bundles(tmp_path, monkeypatch) -> None:
+    import ai_quant_toolkit._cli as cli
+
+    monkeypatch.setenv("AIQT_HOME", str(tmp_path / "aiqt"))
+    monkeypatch.setattr("ai_quant_toolkit.installer.onboarding.maybe_onboard_tushare", lambda **kw: None)
+    monkeypatch.setattr("ai_quant_toolkit.installer.codex.install", lambda *a, **kw: 0)
+
+    manager = cli.main(
+        [
+            "install",
+            "--platform",
+            "codex",
+            "--bundle",
+            "portfolio-manager",
+            "--dry-run",
+            "--no-input",
+        ]
+    )
+    management = cli.main(
+        [
+            "install",
+            "--platform",
+            "codex",
+            "--bundle",
+            "portfolio-management",
+            "--dry-run",
+            "--no-input",
+        ]
+    )
+
+    assert manager == 0
+    assert management == 0
+
+
 def test_artifact_command_is_registered() -> None:
     result = run_cli("artifact", "--help")
     assert result.returncode == 0
