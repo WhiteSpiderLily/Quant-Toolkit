@@ -31,7 +31,15 @@ def generate_marketplace(aiqt_home: Path, scope: str) -> Path:
         ),
     )
     plugins: list[dict[str, str]] = []
-    for bundle_name in ("signal-researcher", "strategy-builder", "signal-research", "strategy-research", "data-source"):
+    for bundle_name in (
+        "signal-researcher",
+        "strategy-builder",
+        "portfolio-manager",
+        "signal-research",
+        "strategy-research",
+        "portfolio-management",
+        "data-source",
+    ):
         bundle = load_bundle(bundle_name)
         plugin_dir = plugins_dir / bundle.plugin_name
         copy_resource_tree(bundle_root(bundle_name), plugin_dir)

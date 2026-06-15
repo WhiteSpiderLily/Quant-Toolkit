@@ -12,7 +12,15 @@ from ai_quant_toolkit.data._cli import add_data_parser
 
 
 PLATFORMS = ("claude-code", "codex")
-BUNDLES = ("signal-researcher", "strategy-builder", "signal-research", "strategy-research", "data-source")
+BUNDLES = (
+    "signal-researcher",
+    "strategy-builder",
+    "portfolio-manager",
+    "signal-research",
+    "strategy-research",
+    "portfolio-management",
+    "data-source",
+)
 SCOPES = ("user", "project")
 
 
