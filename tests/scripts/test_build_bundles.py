@@ -513,6 +513,7 @@ def test_repository_vertical_skills_use_only_new_primitive_declarations() -> Non
         "quant-statistics",
         "backtest-diagnose",
         "strategy-generate",
+        "portfolio-check",
     }
     for skill_file in skill_files:
         text = skill_file.read_text(encoding="utf-8")
@@ -581,6 +582,7 @@ def test_build_rejects_invalid_agent_vertical_skills_config(
         ROOT / "plugins/vertical-plugins/data-source/skills/data-access",
         ROOT / "plugins/vertical-plugins/strategy-research/skills/strategy-generate",
         ROOT / "plugins/vertical-plugins/strategy-research/skills/backtest-diagnose",
+        ROOT / "plugins/vertical-plugins/portfolio-management/skills/portfolio-check",
     ],
 )
 def test_vertical_skills_include_subagent_prompt_templates(skill_dir: Path) -> None:
@@ -610,6 +612,7 @@ def test_vertical_skills_include_subagent_prompt_templates(skill_dir: Path) -> N
         (ROOT / "plugins/vertical-plugins/data-source/skills/data-access", "data-access"),
         (ROOT / "plugins/vertical-plugins/strategy-research/skills/strategy-generate", "strategy-generate"),
         (ROOT / "plugins/vertical-plugins/strategy-research/skills/backtest-diagnose", "backtest-diagnose"),
+        (ROOT / "plugins/vertical-plugins/portfolio-management/skills/portfolio-check", "portfolio-check"),
     ],
 )
 def test_vertical_prompt_templates_are_host_neutral(skill_dir: Path, skill_name: str) -> None:
@@ -700,3 +703,37 @@ def test_real_repo_build_bundles_smoke() -> None:
     )
 
     assert result.returncode == 0, result.stderr + result.stdout
+
+    portfolio_management = ROOT / "src/ai_quant_toolkit/bundles/portfolio-management"
+    portfolio_management_manifest = json.loads(
+        (portfolio_management / "bundle.json").read_text(encoding="utf-8")
+    )
+    assert portfolio_management_manifest["kind"] == "vertical"
+    assert portfolio_management_manifest["skills"] == ["skills/portfolio-check/SKILL.md"]
+
+    portfolio_manager = ROOT / "src/ai_quant_toolkit/bundles/portfolio-manager"
+    portfolio_manager_manifest = json.loads(
+        (portfolio_manager / "bundle.json").read_text(encoding="utf-8")
+    )
+    assert portfolio_manager_manifest["kind"] == "agent"
+    assert portfolio_manager_manifest["agents"] == [
+        "agents/portfolio-manager-executor.md",
+        "agents/portfolio-manager-reviewer.md",
+    ]
+    assert portfolio_manager_manifest["skills"] == [
+        "skills/portfolio-check/SKILL.md",
+        "skills/data-access/SKILL.md",
+    ]
+    assert "skills/quant-statistics/SKILL.md" not in portfolio_manager_manifest["skills"]
+
+    primitive_asset = (
+        ROOT
+        / "plugins/vertical-plugins/portfolio-management/skills/portfolio-check/assets/primitives.json"
+    )
+    assert primitive_asset.exists()
+    modules = {entry["module"] for entry in json.loads(primitive_asset.read_text(encoding="utf-8"))}
+    assert modules == {
+        "ai_quant_toolkit.portfolio.composition",
+        "ai_quant_toolkit.portfolio.correlation",
+        "ai_quant_toolkit.portfolio.constraints",
+    }
