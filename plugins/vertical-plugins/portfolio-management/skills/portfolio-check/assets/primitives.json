@@ -1,0 +1,254 @@
+[
+  {
+    "module": "ai_quant_toolkit.portfolio.composition",
+    "name": "concentration_ratio",
+    "description": "Compute long-only portfolio concentration using HHI, effective N, and top-weight sums.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "weights": {
+          "type": "object",
+          "description": "pandas.Series: long-only normalized weights indexed by unique asset id/name."
+        }
+      },
+      "required": [
+        "weights"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "Dictionary containing portfolio concentration metrics.",
+      "properties": {
+        "hhi": {
+          "type": "number",
+          "description": "Herfindahl-Hirschman Index computed as sum(weight squared)."
+        },
+        "effective_n": {
+          "type": "number",
+          "description": "Effective number of holdings, computed as 1 / HHI."
+        },
+        "top1": {
+          "type": "number",
+          "description": "Sum of the largest min(1, n) weights."
+        },
+        "top5": {
+          "type": "number",
+          "description": "Sum of the largest min(5, n) weights."
+        },
+        "top10": {
+          "type": "number",
+          "description": "Sum of the largest min(10, n) weights."
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of assets in weights, including zero-weight assets."
+        },
+        "total_weight": {
+          "type": "number",
+          "description": "Actual sum of input weights after numeric coercion."
+        }
+      },
+      "required": [
+        "hhi",
+        "effective_n",
+        "top1",
+        "top5",
+        "top10",
+        "count",
+        "total_weight"
+      ]
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.portfolio.composition",
+    "name": "exposure_breakdown",
+    "description": "Compute categorical long-only portfolio exposure by summing weights within each group.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "weights": {
+          "type": "object",
+          "description": "pandas.Series: long-only normalized weights indexed by unique asset id/name."
+        },
+        "group_map": {
+          "type": "object",
+          "description": "dict or pandas.Series mapping each asset id to a string or integer group."
+        }
+      },
+      "required": [
+        "weights",
+        "group_map"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "pandas.DataFrame: columns group, weight, count; sorted by weight descending then group ascending."
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.portfolio.correlation",
+    "name": "correlation_summary",
+    "description": "Summarize pairwise asset-return correlations and flag pairs above an explicit absolute threshold.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "returns": {
+          "type": "object",
+          "description": "pandas.DataFrame: rows are observations and columns are unique asset id/name labels."
+        },
+        "threshold": {
+          "type": "number",
+          "description": "Required absolute-correlation cutoff between 0 and 1 inclusive."
+        }
+      },
+      "required": [
+        "returns",
+        "threshold"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "Dictionary containing correlation matrix, off-diagonal summary metrics, flagged pairs, threshold, and dropped columns.",
+      "properties": {
+        "correlation_matrix": {
+          "type": "object",
+          "description": "pandas.DataFrame: retained asset labels stringified on index and columns."
+        },
+        "avg_abs_offdiag": {
+          "type": "number",
+          "description": "Average absolute off-diagonal correlation excluding NaN pairs; 0.0 when none."
+        },
+        "max_abs_offdiag": {
+          "type": "number",
+          "description": "Maximum absolute off-diagonal correlation excluding NaN pairs; 0.0 when none."
+        },
+        "high_corr_pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Dictionary describing one pair whose absolute correlation meets the threshold.",
+            "properties": {
+              "asset_a": {
+                "type": "string",
+                "description": "Stringified first asset label; lexicographically <= asset_b."
+              },
+              "asset_b": {
+                "type": "string",
+                "description": "Stringified second asset label."
+              },
+              "corr": {
+                "type": "number",
+                "description": "Signed Pearson correlation for the pair."
+              },
+              "abs_corr": {
+                "type": "number",
+                "description": "Absolute correlation used for thresholding and sorting."
+              }
+            },
+            "required": [
+              "asset_a",
+              "asset_b",
+              "corr",
+              "abs_corr"
+            ]
+          },
+          "description": "Pairs with abs(corr) >= threshold, sorted by abs_corr descending then asset labels ascending."
+        },
+        "threshold": {
+          "type": "number",
+          "description": "Input threshold after float coercion."
+        },
+        "dropped_columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Dictionary describing one dropped returns column.",
+            "properties": {
+              "column": {
+                "type": "string",
+                "description": "Stringified dropped column label."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Drop reason: all_nan or constant."
+              }
+            },
+            "required": [
+              "column",
+              "reason"
+            ]
+          },
+          "description": "Columns dropped before correlation because they were all-NaN or constant."
+        }
+      },
+      "required": [
+        "correlation_matrix",
+        "avg_abs_offdiag",
+        "max_abs_offdiag",
+        "high_corr_pairs",
+        "threshold",
+        "dropped_columns"
+      ]
+    }
+  },
+  {
+    "module": "ai_quant_toolkit.portfolio.constraints",
+    "name": "evaluate_limit",
+    "description": "Evaluate one numeric threshold and return slack, position, and violation status.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "type": "number",
+          "description": "Current finite numeric metric value."
+        },
+        "limit": {
+          "type": "number",
+          "description": "Finite numeric threshold value."
+        },
+        "higher_is_worse": {
+          "type": "boolean",
+          "description": "When true, current > limit violates; when false, current < limit violates.",
+          "default": true
+        }
+      },
+      "required": [
+        "current",
+        "limit"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "description": "Dictionary containing threshold evaluation results.",
+      "properties": {
+        "current": {
+          "type": "number",
+          "description": "Current value after float coercion."
+        },
+        "limit": {
+          "type": "number",
+          "description": "Limit value after float coercion."
+        },
+        "slack": {
+          "type": "number",
+          "description": "Positive or zero when within limit; negative when violated."
+        },
+        "position": {
+          "type": "string",
+          "description": "Position status: over, under, or within."
+        },
+        "violated": {
+          "type": "boolean",
+          "description": "True when the limit is violated."
+        }
+      },
+      "required": [
+        "current",
+        "limit",
+        "slack",
+        "position",
+        "violated"
+      ]
+    }
+  }
+]
