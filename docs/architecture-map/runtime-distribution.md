@@ -23,11 +23,13 @@ src/ai_quant_toolkit/
 │   ├── codex.py            # Codex agent TOML/skills 目录安装和卸载
 │   ├── markers.py          # AIQT_MANAGED marker 读写与安全检查
 │   └── onboarding.py       # 可选 Tushare token 交互/参数写入
-└── bundles/                # package data: 5 个 bundle（agent + vertical），由 build-bundles.py 生成
+└── bundles/                # package data: 7 个 bundle（agent + vertical），由 build-bundles.py 生成
     ├── signal-researcher/  # kind=agent: agents/*.md + skills/*
     ├── strategy-builder/   # kind=agent
+    ├── portfolio-manager/  # kind=agent
     ├── signal-research/    # kind=vertical: skills/*
     ├── strategy-research/  # kind=vertical
+    ├── portfolio-management/  # kind=vertical
     └── data-source/        # kind=vertical
 
 scripts/
@@ -44,7 +46,7 @@ scripts/
 | 诊断 | `cmd_doctor` 调 `_doctor.run()`，输出 Python、依赖（numpy/pandas/akshare/tushare/mootdx/pyarrow）、runtime registry、Claude/Codex 各 bundle 状态。 | stdout JSON/text；importlib.util、filesystem。 | 只读诊断；bundle stale 由版本比较判定。 |
 | Primitive 发现 | `cmd_primitives` 调 `primitives_as_dicts()`；详见 [computation-core.md](computation-core.md)。 | stdout JSON/text。 | registry 动态 import；importability 由 tests 约束。 |
 | Bundle 加载 | `Bundle` dataclass、`load_bundle()`、`bundle_root()` 读取 `bundles/<name>/bundle.json`，保留 `kind/agents/skills/plugin_name/version`。 | importlib.resources package data。 | 同步读取；未知 bundle 抛 `ValueError`。 |
-| Claude 安装 | `generate_marketplace()` 复制全部 5 个 bundle 到 `$AIQT_HOME/marketplace`，写 marketplace/plugin manifest，再 subprocess 调 `claude plugin marketplace add/update/install`。 | 本地 marketplace、外部 `claude` CLI。 | 缺 `claude` 返回 1；subprocess 失败输出 stderr 和全部重试命令。 |
+| Claude 安装 | `generate_marketplace()` 复制全部 7 个 bundle 到 `$AIQT_HOME/marketplace`，写 marketplace/plugin manifest，再 subprocess 调 `claude plugin marketplace add/update/install`。 | 本地 marketplace、外部 `claude` CLI。 | 缺 `claude` 返回 1；subprocess 失败输出 stderr 和全部重试命令。 |
 | Codex 安装 | `install()` 写 `~/.agents/skills/aiqt-<bundle>` skills 目录；`kind=agent` 时为每个 `agents/*.md` 角色生成独立 `~/.codex/agents/aiqt-<role>.toml`，所有 role TOML 共享同一 managed bundle skills 目录；install 时删除该 bundle 不再存在的 obsolete managed TOML。 | 本地 Codex/skills 文件。 | vertical bundle 不写 agent TOML；project scope 返回 1；unmanaged 目标抛 `FileExistsError`；卸载只删 managed。 |
 | Marker 安全 | `ManagedMarker`、`AIQT_MANAGED`、`ensure_managed_or_absent()`。 | JSON marker 文件。 | marker 缺失/坏 JSON 视为 unmanaged，不覆盖不删除。 |
 | Onboarding | `maybe_onboard_tushare()`。 | stdin/getpass/token arg、credentials file。 | `--no-input` 或非 tty 不提示；clear/replace/skip 分支。 |

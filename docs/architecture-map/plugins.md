@@ -35,13 +35,18 @@ plugins/
 │   │       ├── signal-research/SKILL.md
 │   │       ├── factor-research/SKILL.md
 │   │       └── quant-statistics/SKILL.md
-│   └── strategy-research/
+│   ├── strategy-research/
+│   │   ├── .claude-plugin/plugin.json
+│   │   ├── hooks/hooks.json
+│   │   ├── skills.txt
+│   │   └── skills/
+│   │       ├── strategy-generate/SKILL.md
+│   │       └── backtest-diagnose/SKILL.md
+│   └── portfolio-management/
 │       ├── .claude-plugin/plugin.json
-│       ├── hooks/hooks.json
 │       ├── skills.txt
 │       └── skills/
-│           ├── strategy-generate/SKILL.md
-│           └── backtest-diagnose/SKILL.md
+│           └── portfolio-check/SKILL.md
 └── agent-plugins/
     ├── signal-researcher/
     │   ├── .claude-plugin/plugin.json
@@ -51,14 +56,22 @@ plugins/
     │       ├── factor-research/
     │       ├── quant-statistics/
     │       └── signal-research/
-    └── strategy-builder/
+    ├── strategy-builder/
+    │   ├── .claude-plugin/plugin.json
+    │   ├── agents/strategy-builder.md
+    │   └── skills/
+    │       ├── backtest-diagnose/
+    │       ├── data-access/
+    │       ├── quant-statistics/
+    │       └── strategy-generate/
+    └── portfolio-manager/
         ├── .claude-plugin/plugin.json
-        ├── agents/strategy-builder.md
+        ├── agents/
+        │   ├── portfolio-manager-executor.md
+        │   └── portfolio-manager-reviewer.md
         └── skills/
-            ├── backtest-diagnose/
             ├── data-access/
-            ├── quant-statistics/
-            └── strategy-generate/
+            └── portfolio-check/
 ```
 
 ## 功能聚类
@@ -66,7 +79,7 @@ plugins/
 | 聚类 | 核心实体/状态迁移/协作触发点 | 边界/协议 | 资源调度/故障恢复 |
 |---|---|---|---|
 | Vertical skill 真源 | skill 目录是声明和资产真源；`skills.txt` 可筛选进入 vertical bundle 的 skill；同名 skill 出现在多个 vertical 下时构建失败。Vertical `SKILL.md` 可选在最终 `## Primitive modules` 声明精确模块。触发点是构建读取 `vertical-plugins/*/skills/*`。 | Markdown front matter、`SKILL.md`、assets、plain text `skills.txt`。 | 构建期 hash 全目录；缺失 `skills.txt` 条目、symlink、非普通文件、同名冲突都 fail-fast。 |
-| Agent controller 协议 | `signal-researcher` 与 `strategy-builder` 的 `agents/*.md` 各声明命名角色行为（Executor/Reviewer），组成 Stage 循环：收集上下文、派发 executor、交 reviewer、返工，Reviewer PASS 后发布。触发点是 agent 收到用户请求。 | Agent Markdown 只拥有命名角色行为；`vertical-skills.json` 拥有 skill 选择；skill-local prompt templates（`executor-prompt.md`/`reviewer-prompt.md`）包装动态任务上下文。 | Controller 不调度线程/队列；靠状态门禁收敛。Reviewer issues 回 executor，PASS 才 publish。 |
+| Agent controller 协议 | `signal-researcher`、`strategy-builder`、`portfolio-manager` 的 `agents/*.md` 各声明命名角色行为（Executor/Reviewer），组成 Stage 循环：收集上下文、派发 executor、交 reviewer、返工，Reviewer PASS 后发布。触发点是 agent 收到用户请求。 | Agent Markdown 只拥有命名角色行为；`vertical-skills.json` 拥有 skill 选择；skill-local prompt templates（`executor-prompt.md`/`reviewer-prompt.md`）包装动态任务上下文。 | Controller 不调度线程/队列；靠状态门禁收敛。Reviewer issues 回 executor，PASS 才 publish。 |
 | Agent skill 同步副本 | `agent-plugins/*/skills` 是由 vertical skill 复制出的副本；技能集合由 `vertical-skills.json` 配置决定；构建脚本从配置的 vertical skill 目录复制技能。构建生成的 `assets/primitives.json` 随目录复制传播到 agent plugin 和 package bundle。触发点是构建脚本写 staging。 | 目录副本、Markdown skill、assets。 | `reset_dir(staging)` 后复制，hash 验证通过后替换 `skills`；禁止直接编辑副本；生成的资产不是 schema SSOT。 |
 | Data access research guide | `data-access` 规定 local file 优先、doctor 优先、probe 仅在 live status 重要时运行；失败后读 stdout JSON 和 fallback_options。触发点是研究任务需要行情数据。 | AIQT CLI：`data doctor --json`、`data doctor --json --probe`、`data fetch ohlcv ...`；provider 参考 assets。 | live provider 网络不稳定时显式 fallback；每个请求最多三 provider；不改变 universe/date/interval/adjust，不用 synthetic data 做证据。 |
 | Signal/factor/statistics primitives guide | `signal-research`、`factor-research`、`quant-statistics` 只指向 AIQT primitives，并声明工程化 stage 输出由 agent plugin 审核。触发点是信号验证或因子证据需求。 | `python -m ai_quant_toolkit env python`、`primitives list --json`、`doctor`；Python import primitives。 | Runtime fail 进入 doctor；输出必须引用 metrics/artifacts；skill 生成证据时先创建 artifact call。 |
