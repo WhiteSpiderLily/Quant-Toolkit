@@ -82,7 +82,8 @@ The agent plugin adds two role prompts:
 - `portfolio-manager-executor.md`
 - `portfolio-manager-reviewer.md`
 
-Names follow existing agent-file convention: agent name first, role second.
+Names use the explicit `portfolio-manager` prefix and the same `*-executor.md` / `*-reviewer.md`
+suffix pattern as existing agent files.
 
 The executor performs portfolio checks from explicit user inputs and writes evidence into AIQT artifacts. It must include the structured statuses already enforced by repository tests:
 
@@ -332,7 +333,9 @@ Update CLI and installer tests:
 - Add codex dry-run acceptance for `portfolio-management`.
 - Assert `doctor --json` includes both bundles under Claude and Codex statuses.
 - Add a targeted Codex installer test for `portfolio-manager` that verifies two TOMLs and a skills directory containing `portfolio-check` and `data-access`.
-- Add or adjust Claude installer tests if marketplace generation currently asserts exact marketplace contents.
+- Add a Claude marketplace test that verifies `generate_marketplace` writes plugin entries for
+  `portfolio-manager` and `portfolio-management`. This directly covers the hardcoded bundle tuple
+  in `src/ai_quant_toolkit/installer/claude.py`.
 
 Run at minimum:
 
