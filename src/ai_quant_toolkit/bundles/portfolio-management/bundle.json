@@ -1,0 +1,13 @@
+{
+  "agents": [],
+  "bundle": "portfolio-management",
+  "kind": "vertical",
+  "plugin_name": "aiqt-portfolio-management",
+  "skill_sources": {
+    "portfolio-check": "vertical://portfolio-management"
+  },
+  "skills": [
+    "skills/portfolio-check/SKILL.md"
+  ],
+  "version": "0.1.6"
+}
