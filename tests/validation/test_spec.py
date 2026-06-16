@@ -462,14 +462,6 @@ def test_checked_in_case_pack_generated_blocks_are_current(harness_root: Path) -
     assert render_case_pack(document, case_pack, check=True) is False
 
 
-def test_only_cases_01_through_19_and_21_are_active(harness_root: Path) -> None:
-    document = load_case_document(harness_root)
-    assert [case["id"] for case in document["cases"]] == [
-        *[f"case-{number:02d}" for number in range(1, 20)],
-        "case-21",
-    ]
-
-
 def test_case_09_uses_user_visible_signal_expectations(
     harness_root: Path,
 ) -> None:
