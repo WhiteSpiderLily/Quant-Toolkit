@@ -128,6 +128,11 @@ def test_bin_python_wrapper_executable(
         ("case-13", ["prices.csv"]),
         ("case-14", ["signals.csv", "prices.csv", "holding_window.py"]),
         ("case-15", ["coverage_report.md", "sample_metrics.csv"]),
+        ("case-16", ["weights.csv"]),
+        ("case-17", ["weights.csv"]),
+        ("case-18", ["weights.csv", "group_map.json", "sector_caps.json"]),
+        ("case-19", ["returns.csv"]),
+        ("case-21", ["portfolio_check_summary.md"]),
     ],
 )
 def test_prompt_named_files_exist_in_prepared_workspace(

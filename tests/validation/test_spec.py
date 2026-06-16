@@ -558,6 +558,21 @@ def test_case_prompts_name_the_generated_inputs(harness_root: Path) -> None:
     case_15_prompt = case_by_id(document, "case-15")["initial_prompt"]
     assert "coverage_report.md" in case_15_prompt
     assert "sample_metrics.csv" in case_15_prompt
+    case_16_prompt = case_by_id(document, "case-16")["initial_prompt"]
+    assert "weights.csv" in case_16_prompt
+    assert "long-only normalized" in case_16_prompt
+    case_17_prompt = case_by_id(document, "case-17")["initial_prompt"]
+    assert "weights.csv" in case_17_prompt
+    assert "不要自行删行或重归一化" in case_17_prompt
+    case_18_prompt = case_by_id(document, "case-18")["initial_prompt"]
+    assert "weights.csv" in case_18_prompt
+    assert "group_map.json" in case_18_prompt
+    assert "sector_caps.json" in case_18_prompt
+    case_19_prompt = case_by_id(document, "case-19")["initial_prompt"]
+    assert "returns.csv" in case_19_prompt
+    assert "threshold=0.80" in case_19_prompt
+    case_21_prompt = case_by_id(document, "case-21")["initial_prompt"]
+    assert "portfolio_check_summary.md" in case_21_prompt
 
 
 def test_test_instructions_define_requested_field_omission_rule() -> None:
