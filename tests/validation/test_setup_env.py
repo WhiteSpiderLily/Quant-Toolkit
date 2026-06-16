@@ -20,9 +20,14 @@ def _plugins(*, forbidden: bool = False) -> dict[str, dict[str, object]]:
             "scope": "user",
             "enabled": True,
         },
+        "aiqt-portfolio-manager": {
+            "version": "0.1.6",
+            "scope": "user",
+            "enabled": True,
+        },
     }
     if forbidden:
-        plugins["aiqt-signal-research"] = {
+        plugins["aiqt-portfolio-management"] = {
             "version": "0.1.6",
             "scope": "user",
             "enabled": False,
@@ -71,7 +76,7 @@ def test_setup_installs_required_bundles_in_fixed_order(
 
     result = setup_test_environment(cache_root=tmp_path)
 
-    assert calls == ["signal-researcher", "strategy-builder"]
+    assert calls == ["signal-researcher", "strategy-builder", "portfolio-manager"]
     assert result["installed"] == calls
 
 

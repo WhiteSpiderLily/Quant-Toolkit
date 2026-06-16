@@ -13,7 +13,7 @@ from harness.preflight import (
     reject_forbidden_plugins,
 )
 
-_REQUIRED = ("signal-researcher", "strategy-builder")
+_REQUIRED = ("signal-researcher", "strategy-builder", "portfolio-manager")
 
 
 def install_bundle(bundle: str) -> int:

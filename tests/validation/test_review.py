@@ -46,6 +46,11 @@ def _draft(context):
                 "scope": "user",
                 "enabled": True,
             },
+            "aiqt-portfolio-manager": {
+                "version": "0.1.1",
+                "scope": "user",
+                "enabled": True,
+            },
         },
         "prepared_at": "2026-06-09T00:00:00Z",
         "evaluated_at": "2026-06-09T00:01:00Z",

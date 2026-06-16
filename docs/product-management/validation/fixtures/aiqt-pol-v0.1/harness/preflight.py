@@ -14,10 +14,19 @@ from harness.errors import PreflightError
 from harness.io import sha256_file, tree_hashes
 
 # Required agent bundles that must be enabled.
-_REQUIRED_BUNDLES = ("aiqt-signal-researcher", "aiqt-strategy-builder")
+_REQUIRED_BUNDLES = (
+    "aiqt-signal-researcher",
+    "aiqt-strategy-builder",
+    "aiqt-portfolio-manager",
+)
 
 # Forbidden bundles that must not be enabled.
-_FORBIDDEN_BUNDLES = ("aiqt-signal-research", "aiqt-strategy-research", "aiqt-data-source")
+_FORBIDDEN_BUNDLES = (
+    "aiqt-signal-research",
+    "aiqt-strategy-research",
+    "aiqt-data-source",
+    "aiqt-portfolio-management",
+)
 
 
 def parse_plugin_list(text: str) -> dict[str, dict[str, Any]]:

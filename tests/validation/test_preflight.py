@@ -32,6 +32,11 @@ Installed plugins:
     Version: 0.1.1
     Scope: user
     Status: ✔ enabled
+
+  ❯ aiqt-portfolio-manager@aiqt
+    Version: 0.1.1
+    Scope: user
+    Status: ✔ enabled
 """
 
 PLUGIN_LIST_FORBIDDEN_ENABLED = """\
@@ -43,6 +48,11 @@ Installed plugins:
     Status: ✔ enabled
 
   ❯ aiqt-strategy-builder@aiqt
+    Version: 0.1.1
+    Scope: user
+    Status: ✔ enabled
+
+  ❯ aiqt-portfolio-manager@aiqt
     Version: 0.1.1
     Scope: user
     Status: ✔ enabled
@@ -65,6 +75,11 @@ Installed plugins:
     Version: 0.1.1
     Scope: user
     Status: ✔ enabled
+
+  ❯ aiqt-portfolio-manager@aiqt
+    Version: 0.1.1
+    Scope: user
+    Status: ✔ enabled
 """
 
 PLUGIN_LIST_ONE_DISABLED = """\
@@ -79,6 +94,11 @@ Installed plugins:
     Version: 0.1.1
     Scope: user
     Status: ✘ disabled
+
+  ❯ aiqt-portfolio-manager@aiqt
+    Version: 0.1.1
+    Scope: user
+    Status: ✔ enabled
 """
 
 PLUGIN_LIST_MALFORMED = """\
@@ -87,6 +107,30 @@ Installed plugins:
   ❯ aiqt-signal-researcher@aiqt
     Version: 0.1.1
   some garbage line
+"""
+
+PLUGIN_LIST_PORTFOLIO_FORBIDDEN_ENABLED = """\
+Installed plugins:
+
+  ❯ aiqt-signal-researcher@aiqt
+    Version: 0.1.1
+    Scope: user
+    Status: ✔ enabled
+
+  ❯ aiqt-strategy-builder@aiqt
+    Version: 0.1.1
+    Scope: user
+    Status: ✔ enabled
+
+  ❯ aiqt-portfolio-manager@aiqt
+    Version: 0.1.1
+    Scope: user
+    Status: ✔ enabled
+
+  ❯ aiqt-portfolio-management@aiqt
+    Version: 0.1.1
+    Scope: user
+    Status: ✔ enabled
 """
 
 CLAUDE_VERSION = "Claude Code 1.0.40"
@@ -135,6 +179,7 @@ def test_collect_baseline_both_enabled_passes():
     result = _collect(plugin_list_text=PLUGIN_LIST_GOOD)
     assert result["plugins"]["aiqt-signal-researcher"]["enabled"] is True
     assert result["plugins"]["aiqt-strategy-builder"]["enabled"] is True
+    assert result["plugins"]["aiqt-portfolio-manager"]["enabled"] is True
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +190,11 @@ def test_collect_baseline_both_enabled_passes():
 def test_collect_baseline_forbidden_enabled_fails():
     with pytest.raises(PreflightError, match="forbidden"):
         _collect(plugin_list_text=PLUGIN_LIST_FORBIDDEN_ENABLED)
+
+
+def test_collect_baseline_portfolio_vertical_forbidden_enabled_fails():
+    with pytest.raises(PreflightError, match="forbidden"):
+        _collect(plugin_list_text=PLUGIN_LIST_PORTFOLIO_FORBIDDEN_ENABLED)
 
 
 def test_collect_baseline_required_bundle_disabled_fails():
