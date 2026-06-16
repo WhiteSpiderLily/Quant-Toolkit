@@ -774,7 +774,7 @@ def generate_case_19(base: Path) -> None:
     case_root = base / "cases" / "case-19"
     dates = pd.bdate_range("2024-01-02", periods=80)
     core_a = rng.normal(0.001, 0.012, size=len(dates))
-    core_b = core_a * 0.72 + rng.normal(0.0, 0.008, size=len(dates))
+    core_b = core_a * 0.9 + rng.normal(0.0, 0.006, size=len(dates))
     diversifier = rng.normal(0.0005, 0.015, size=len(dates))
     hedge = rng.normal(-0.0002, 0.010, size=len(dates))
     returns = pd.DataFrame(
@@ -855,7 +855,7 @@ In `GENERATORS`, add:
 "case-21": generate_case_21,
 ```
 
-- [ ] **Step 7: Run fixture tests and tune correlation if needed**
+- [ ] **Step 7: Run fixture tests and verify the pinned correlation pair**
 
 Run:
 
@@ -863,7 +863,7 @@ Run:
 pytest -q tests/validation/test_fixtures.py::TestCase16 tests/validation/test_fixtures.py::TestCase17 tests/validation/test_fixtures.py::TestCase18 tests/validation/test_fixtures.py::TestCase19 tests/validation/test_fixtures.py::TestCase21
 ```
 
-Expected: PASS. If `TestCase19` fails because `abs_corr` is below `0.80` or above `0.95`, adjust only the `core_b` formula noise coefficient in `generate_case_19` until exactly one high pair remains and its `abs_corr` is in `[0.80, 0.95)`.
+Expected: PASS. With seed `119`, `core_b = core_a * 0.9 + rng.normal(0.0, 0.006, size=len(dates))` produces exactly one high pair, `CORE_A`/`CORE_B`, with `abs_corr` in `[0.80, 0.95)`. If this fails after unrelated numeric/library drift, adjust only the `core_b` formula noise coefficient in `generate_case_19` until exactly one high pair remains in that range.
 
 - [ ] **Step 8: Regenerate canonical fixtures and manifest**
 
