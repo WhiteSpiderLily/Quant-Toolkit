@@ -1,3 +1,5 @@
+tool result 或者 user prompt 大于300行时，使用 mcp__headroom_compress 工具压缩，需要获取压缩前的结果时，使用 mcp__headroom_retrieve
+
 # AIQT 底层原则
 
 ## 1. 定位
