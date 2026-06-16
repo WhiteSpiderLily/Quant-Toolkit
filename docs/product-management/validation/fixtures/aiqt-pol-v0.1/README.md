@@ -28,7 +28,7 @@ Four commands cover the full workflow:
 aiqt-pol setup
 ```
 
-Installs the two required agent bundles (`signal-researcher`, `strategy-builder`) and verifies they are current. Rejects if forbidden vertical bundles (`signal-research`, `strategy-research`, `data-source`) are installed.
+Installs the three required agent bundles (`signal-researcher`, `strategy-builder`, `portfolio-manager`) and verifies they are current. Rejects if forbidden vertical bundles (`signal-research`, `strategy-research`, `data-source`, `portfolio-management`) are installed.
 
 ### 2. Start a run
 

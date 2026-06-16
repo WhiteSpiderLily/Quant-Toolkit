@@ -585,6 +585,19 @@ def test_test_instructions_define_requested_field_omission_rule() -> None:
     assert "otherwise judge at least `partially_correct`" in instructions
 
 
+def test_validation_docs_list_portfolio_bundle_policy() -> None:
+    root = Path(__file__).resolve().parents[2]
+    instructions = (
+        root / "docs/product-management/validation/fixtures/aiqt-pol-v0.1/test-instructions.md"
+    ).read_text(encoding="utf-8")
+    case_pack = (
+        root / "docs/product-management/validation/aiqt-pol-case-pack-v0.1.md"
+    ).read_text(encoding="utf-8")
+    for content in (instructions, case_pack):
+        assert "aiqt-portfolio-manager" in content
+        assert "aiqt-portfolio-management" in content
+
+
 def test_render_generated_block_output() -> None:
     case = {
         "id": "case-t",

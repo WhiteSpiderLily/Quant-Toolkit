@@ -22,7 +22,7 @@ Time limit: 30 minutes per case.
 
 ### `aiqt-pol setup`
 
-- Installs the two required agent bundles (`signal-researcher`, `strategy-builder`) via the existing AIQT Claude installer.
+- Installs the three required agent bundles (`signal-researcher`, `strategy-builder`, `portfolio-manager`) via the existing AIQT Claude installer.
 - Verifies installed bundle resources match the current source resources.
 - Rejects if forbidden vertical bundles are installed.
 
@@ -56,8 +56,8 @@ Time limit: 30 minutes per case.
 
 ## Required and Forbidden Bundles
 
-- **Required:** `aiqt-signal-researcher`, `aiqt-strategy-builder`
-- **Forbidden:** `aiqt-signal-research`, `aiqt-strategy-research`, `aiqt-data-source`
+- **Required:** `aiqt-signal-researcher`, `aiqt-strategy-builder`, `aiqt-portfolio-manager`
+- **Forbidden:** `aiqt-signal-research`, `aiqt-strategy-research`, `aiqt-data-source`, `aiqt-portfolio-management`
 
 ## Directory Layout
 
@@ -71,7 +71,7 @@ docs/product-management/validation/fixtures/aiqt-pol-v0.1/
 ├── cases.schema.json
 ├── manifest.json
 ├── generate_fixtures.py
-└── cases/case-01 ... case-15/
+└── cases/case-01 ... case-19, case-21/
     ├── inputs/
     └── oracle/case.json
 ```
