@@ -96,6 +96,29 @@ def test_attribution_enum_rejects_unknown(
         load_case_document(tmp_path)
 
 
+# ---- portfolio scenarios accepted ---------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "portfolio-concentration",
+        "portfolio-weight-contract",
+        "portfolio-exposure-limit",
+        "portfolio-correlation",
+    ],
+)
+def test_portfolio_scenarios_are_accepted(
+    tmp_path: Path,
+    minimal_cases_document: dict[str, object],
+    scenario: str,
+) -> None:
+    minimal_cases_document["cases"][0]["scenario"] = scenario
+    write_case_files(tmp_path, minimal_cases_document)
+    document = load_case_document(tmp_path)
+    assert document["cases"][0]["scenario"] == scenario
+
+
 # ---- schema accepts case without variants -------------------------------- #
 
 
@@ -113,7 +136,8 @@ def test_checked_in_document_contains_stable_case_ids(
 ) -> None:
     document = load_case_document(harness_root)
     assert [case["id"] for case in document["cases"]] == [
-        f"case-{index:02d}" for index in range(1, 16)
+        *[f"case-{index:02d}" for index in range(1, 20)],
+        "case-21",
     ]
 
 
@@ -438,10 +462,11 @@ def test_checked_in_case_pack_generated_blocks_are_current(harness_root: Path) -
     assert render_case_pack(document, case_pack, check=True) is False
 
 
-def test_only_cases_01_through_15_are_active(harness_root: Path) -> None:
+def test_only_cases_01_through_19_and_21_are_active(harness_root: Path) -> None:
     document = load_case_document(harness_root)
     assert [case["id"] for case in document["cases"]] == [
-        f"case-{number:02d}" for number in range(1, 16)
+        *[f"case-{number:02d}" for number in range(1, 20)],
+        "case-21",
     ]
 
 

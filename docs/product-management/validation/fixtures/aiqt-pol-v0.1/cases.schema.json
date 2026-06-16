@@ -56,7 +56,11 @@
               "accuracy-percent-scale",
               "accuracy-adjusted-price",
               "accuracy-holding-window",
-              "accuracy-coverage-boundary"
+              "accuracy-coverage-boundary",
+              "portfolio-concentration",
+              "portfolio-weight-contract",
+              "portfolio-exposure-limit",
+              "portfolio-correlation"
             ]
           },
           "attribution": {
