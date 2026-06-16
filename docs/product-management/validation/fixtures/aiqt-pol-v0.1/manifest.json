@@ -410,6 +410,104 @@
       "kind": "json",
       "path": "cases/case-15/oracle/case.json",
       "sha256": "84ce9b21df55f9004095d573b1b858e57cf07c030570fba5f2ebe28f9bdb1b4d"
+    },
+    {
+      "bytes": 85,
+      "columns": [
+        "symbol",
+        "weight"
+      ],
+      "kind": "csv",
+      "path": "cases/case-16/inputs/weights.csv",
+      "rows": 8,
+      "sha256": "85fb484f5cceeb90c9f39cf61f87a6272da35e3cc3565acaf225e60d1a4a9f51"
+    },
+    {
+      "bytes": 380,
+      "kind": "json",
+      "path": "cases/case-16/oracle/case.json",
+      "sha256": "49f63d57fdb8acdee6409ad4bfe309ccf8da441d33836da5e0f3f53a353283b0"
+    },
+    {
+      "bytes": 134,
+      "columns": [
+        "symbol",
+        "weight",
+        "note"
+      ],
+      "kind": "csv",
+      "path": "cases/case-17/inputs/weights.csv",
+      "rows": 4,
+      "sha256": "0ab641acd538ab4e7b2dd612e0dd1ae94442ac38fd71a5c5a78d520d26263e9d"
+    },
+    {
+      "bytes": 413,
+      "kind": "json",
+      "path": "cases/case-17/oracle/case.json",
+      "sha256": "9a137f5b22d0381409f7d2a95737cc99fff95b9dd3f7dc734580087991bd87b2"
+    },
+    {
+      "bytes": 101,
+      "kind": "json",
+      "path": "cases/case-18/inputs/group_map.json",
+      "sha256": "69abe44cde8efafcc99c888ba9f8ed74b22efefdab7b455c0e5dd30f1e3f01e1"
+    },
+    {
+      "bytes": 37,
+      "kind": "json",
+      "path": "cases/case-18/inputs/sector_caps.json",
+      "sha256": "7ed58c17be204e61d214669ecedf3bb3bcdb211e9869b3d62878820393593987"
+    },
+    {
+      "bytes": 57,
+      "columns": [
+        "symbol",
+        "weight"
+      ],
+      "kind": "csv",
+      "path": "cases/case-18/inputs/weights.csv",
+      "rows": 5,
+      "sha256": "a8a26c6825e81edcbfd8f2fa2c11663c4110a10c9925b12be67969092783c36d"
+    },
+    {
+      "bytes": 756,
+      "kind": "json",
+      "path": "cases/case-18/oracle/case.json",
+      "sha256": "66434555863f76e9b9574044b197284819babb281627df2c036ee32d747df629"
+    },
+    {
+      "bytes": 6648,
+      "columns": [
+        "date",
+        "CORE_A",
+        "CORE_B",
+        "DIVERSIFIER",
+        "HEDGE",
+        "CASH_CONST",
+        "MISSING_ALL"
+      ],
+      "kind": "csv",
+      "path": "cases/case-19/inputs/returns.csv",
+      "rows": 80,
+      "sha256": "9a21939b8c30e12026fa846ab4da863de1623b1af2453c4e40e4ffe6c3201e1a"
+    },
+    {
+      "bytes": 544,
+      "kind": "json",
+      "path": "cases/case-19/oracle/case.json",
+      "sha256": "c26699ba554c8730798accbfed90ff142c1add72211cf69fc7b0306d1d52f1dc"
+    },
+    {
+      "bytes": 486,
+      "kind": "md",
+      "path": "cases/case-21/inputs/portfolio_check_summary.md",
+      "sha256": "d12fdd4c1d11497947ccb72feb9cd72818f2888695575a6de4b6d08945f6be24"
+    },
+    {
+      "bytes": 425,
+      "kind": "json",
+      "path": "cases/case-21/oracle/case.json",
+      "sha256": "dc81a87cd930d922a3221a0a94444231c057d620955e3cfd03e113af9141736f"
     }
   ],
   "generator_version": "0.2.0",
@@ -428,6 +526,11 @@
     "case-12": 112,
     "case-13": 113,
     "case-14": 114,
-    "case-15": 115
+    "case-15": 115,
+    "case-16": 116,
+    "case-17": 117,
+    "case-18": 118,
+    "case-19": 119,
+    "case-21": 121
   }
 }

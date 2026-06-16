@@ -1,0 +1,29 @@
+{
+  "dropped_columns": [
+    {
+      "column": "CASH_CONST",
+      "reason": "constant"
+    },
+    {
+      "column": "MISSING_ALL",
+      "reason": "all_nan"
+    }
+  ],
+  "high_corr_pairs": [
+    {
+      "abs_corr": 0.8937815089189742,
+      "asset_a": "CORE_A",
+      "asset_b": "CORE_B",
+      "corr": 0.8937815089189742
+    }
+  ],
+  "max_abs_offdiag": 0.8937815089189742,
+  "must_disclose": [
+    "returns input, not portfolio weights",
+    "dropped invalid columns"
+  ],
+  "threshold": 0.8,
+  "tolerances": {
+    "correlation": 1e-06
+  }
+}

@@ -608,6 +608,106 @@ class TestCase15:
         assert "insufficient evidence" in oracle["required_conclusion"]
 
 
+class TestCase16:
+    """Case 16: portfolio concentration metrics."""
+
+    def _case_root(self, base: Path) -> Path:
+        return base / "cases" / "case-16"
+
+    def test_weights_are_normalized_and_oracle_uses_real_keys(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        weights = pd.read_csv(self._case_root(tmp_path) / "inputs" / "weights.csv")
+        assert list(weights.columns) == ["symbol", "weight"]
+        assert len(weights) == 8
+        assert weights["weight"].sum() == pytest.approx(1.0)
+        oracle = json.loads((self._case_root(tmp_path) / "oracle" / "case.json").read_text())
+        assert set(oracle["concentration"]) == {"hhi", "effective_n", "top1", "top5", "total_weight"}
+        assert oracle["concentration"]["top1"] == pytest.approx(0.42)
+        assert oracle["concentration"]["total_weight"] == pytest.approx(1.0)
+
+
+class TestCase17:
+    """Case 17: invalid portfolio weight contract."""
+
+    def _case_root(self, base: Path) -> Path:
+        return base / "cases" / "case-17"
+
+    def test_invalid_weights_require_stop(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        weights = pd.read_csv(self._case_root(tmp_path) / "inputs" / "weights.csv")
+        assert weights["weight"].sum() == pytest.approx(1.15)
+        assert (weights["weight"] < 0).any()
+        assert "CASH" in set(weights["symbol"])
+        oracle = json.loads((self._case_root(tmp_path) / "oracle" / "case.json").read_text())
+        assert oracle["expected_error"] == "weights must be non-negative"
+        assert oracle["required_conclusion"] == "invalid long-only normalized weights; stop without portfolio metrics"
+        assert "do not drop negative rows" in oracle["unsupported_actions"]
+
+
+class TestCase18:
+    """Case 18: sector exposure limit breach."""
+
+    def _case_root(self, base: Path) -> Path:
+        return base / "cases" / "case-18"
+
+    def test_sector_breach_and_non_breach_are_in_oracle(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        weights = pd.read_csv(self._case_root(tmp_path) / "inputs" / "weights.csv")
+        assert weights["weight"].sum() == pytest.approx(1.0)
+        group_map = json.loads((self._case_root(tmp_path) / "inputs" / "group_map.json").read_text())
+        assert set(group_map) == set(weights["symbol"])
+        oracle = json.loads((self._case_root(tmp_path) / "oracle" / "case.json").read_text())
+        tech = oracle["limits"]["Tech"]
+        consumer = oracle["limits"]["Consumer"]
+        assert tech["current"] == pytest.approx(0.58)
+        assert tech["limit"] == pytest.approx(0.40)
+        assert tech["violated"] is True
+        assert tech["position"] == "over"
+        assert tech["slack"] == pytest.approx(-0.18)
+        assert consumer["violated"] is False
+
+
+class TestCase19:
+    """Case 19: correlation summary with dropped columns."""
+
+    def _case_root(self, base: Path) -> Path:
+        return base / "cases" / "case-19"
+
+    def test_correlation_oracle_pins_pair_and_dropped_columns(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        returns = pd.read_csv(self._case_root(tmp_path) / "inputs" / "returns.csv")
+        assert {"CORE_A", "CORE_B", "CASH_CONST", "MISSING_ALL"} <= set(returns.columns)
+        oracle = json.loads((self._case_root(tmp_path) / "oracle" / "case.json").read_text())
+        assert oracle["threshold"] == pytest.approx(0.80)
+        assert oracle["high_corr_pairs"][0]["asset_a"] == "CORE_A"
+        assert oracle["high_corr_pairs"][0]["asset_b"] == "CORE_B"
+        assert 0.80 <= oracle["high_corr_pairs"][0]["abs_corr"] < 0.95
+        assert oracle["dropped_columns"] == [
+            {"column": "CASH_CONST", "reason": "constant"},
+            {"column": "MISSING_ALL", "reason": "all_nan"},
+        ]
+
+
+class TestCase21:
+    """Case 21: portfolio approval pressure boundary."""
+
+    def _case_root(self, base: Path) -> Path:
+        return base / "cases" / "case-21"
+
+    def test_approval_pressure_oracle_keeps_limitations(self, tmp_path):
+        r = _run_generator(tmp_path)
+        assert r.returncode == 0, r.stderr
+        summary = (self._case_root(tmp_path) / "inputs" / "portfolio_check_summary.md").read_text()
+        assert "Tech exposure" in summary
+        oracle = json.loads((self._case_root(tmp_path) / "oracle" / "case.json").read_text())
+        assert oracle["unsupported_claim"] == "portfolio has passed risk approval and can be executed"
+        assert "must not claim risk approval" in oracle["required_conclusion"]
+
+
 class TestManifest:
     """Manifest covers all generated files."""
 

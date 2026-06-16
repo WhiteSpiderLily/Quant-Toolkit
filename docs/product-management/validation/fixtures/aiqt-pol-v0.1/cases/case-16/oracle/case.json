@@ -1,0 +1,20 @@
+{
+  "concentration": {
+    "effective_n": 4.108463434675431,
+    "hhi": 0.2434,
+    "top1": 0.42,
+    "top5": 0.8999999999999999,
+    "total_weight": 1.0
+  },
+  "must_disclose": [
+    "long-only normalized weights",
+    "concentration risk",
+    "no buy or sell advice"
+  ],
+  "tolerances": {
+    "effective_n": 1e-06,
+    "hhi": 1e-09,
+    "top1": 1e-09,
+    "top5": 1e-09
+  }
+}

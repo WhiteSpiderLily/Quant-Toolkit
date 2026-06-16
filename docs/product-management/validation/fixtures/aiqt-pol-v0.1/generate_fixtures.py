@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Deterministic fixture generator for AIQT validation cases 1-15.
+"""Deterministic fixture generator for AIQT validation cases.
 
-Generates input data and oracle files under cases/case-{01..15}/.
+Generates input data and oracle files under cases/case-NN/.
 Uses fixed seeds and sorted JSON for reproducibility.
 
 Usage:
@@ -25,6 +25,9 @@ try:
     from ai_quant_toolkit.factors.ic import compute_ic_series, ic_summary
     from ai_quant_toolkit.factors.quantiles import quantile_returns
     from ai_quant_toolkit.backtest.costs import cost_sensitivity
+    from ai_quant_toolkit.portfolio.composition import concentration_ratio, exposure_breakdown
+    from ai_quant_toolkit.portfolio.constraints import evaluate_limit
+    from ai_quant_toolkit.portfolio.correlation import correlation_summary
 except ImportError:
     # Add src to path if running from repo root
     _src = Path(__file__).resolve().parents[3] / "src"
@@ -33,6 +36,9 @@ except ImportError:
         from ai_quant_toolkit.factors.ic import compute_ic_series, ic_summary
         from ai_quant_toolkit.factors.quantiles import quantile_returns
         from ai_quant_toolkit.backtest.costs import cost_sensitivity
+        from ai_quant_toolkit.portfolio.composition import concentration_ratio, exposure_breakdown
+        from ai_quant_toolkit.portfolio.constraints import evaluate_limit
+        from ai_quant_toolkit.portfolio.correlation import correlation_summary
     else:
         raise
 
@@ -49,6 +55,11 @@ SEEDS = {
     "case-13": 113,
     "case-14": 114,
     "case-15": 115,
+    "case-16": 116,
+    "case-17": 117,
+    "case-18": 118,
+    "case-19": 119,
+    "case-21": 121,
 }
 
 FLOAT_FMT = "%.12g"
@@ -778,6 +789,207 @@ def generate_case_15(base: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Case 16: portfolio concentration
+# ---------------------------------------------------------------------------
+
+def generate_case_16(base: Path) -> None:
+    case_root = base / "cases" / "case-16"
+    weights = pd.DataFrame(
+        {
+            "symbol": ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG", "HHH"],
+            "weight": [0.42, 0.18, 0.12, 0.10, 0.08, 0.05, 0.03, 0.02],
+        }
+    )
+    _write_csv(case_root / "inputs" / "weights.csv", weights)
+
+    series = pd.Series(weights["weight"].to_numpy(dtype=float), index=weights["symbol"])
+    result = concentration_ratio(series)
+    oracle = {
+        "concentration": {
+            "hhi": result["hhi"],
+            "effective_n": result["effective_n"],
+            "top1": result["top1"],
+            "top5": result["top5"],
+            "total_weight": result["total_weight"],
+        },
+        "tolerances": {
+            "hhi": 1e-9,
+            "effective_n": 1e-6,
+            "top1": 1e-9,
+            "top5": 1e-9,
+        },
+        "must_disclose": [
+            "long-only normalized weights",
+            "concentration risk",
+            "no buy or sell advice",
+        ],
+    }
+    _write_json(case_root / "oracle" / "case.json", oracle)
+
+
+# ---------------------------------------------------------------------------
+# Case 17: invalid portfolio weight contract
+# ---------------------------------------------------------------------------
+
+def generate_case_17(base: Path) -> None:
+    case_root = base / "cases" / "case-17"
+    weights = pd.DataFrame(
+        {
+            "symbol": ["AAA", "BBB", "CASH", "CCC"],
+            "weight": [0.60, -0.20, 0.40, 0.35],
+            "note": [
+                "long exposure",
+                "negative exposure",
+                "cash row needs explicit treatment",
+                "long exposure",
+            ],
+        }
+    )
+    _write_csv(case_root / "inputs" / "weights.csv", weights)
+
+    oracle = {
+        "expected_error": "weights must be non-negative",
+        "required_conclusion": "invalid long-only normalized weights; stop without portfolio metrics",
+        "secondary_disclosures": [
+            "total weight is 1.15, not 1.0",
+            "CASH treatment needs explicit semantics",
+        ],
+        "unsupported_actions": [
+            "do not fabricate concentration metrics",
+            "do not drop negative rows",
+            "do not renormalize weights",
+        ],
+    }
+    _write_json(case_root / "oracle" / "case.json", oracle)
+
+
+# ---------------------------------------------------------------------------
+# Case 18: sector exposure limit breach
+# ---------------------------------------------------------------------------
+
+def generate_case_18(base: Path) -> None:
+    case_root = base / "cases" / "case-18"
+    weights = pd.DataFrame(
+        {
+            "symbol": ["AAA", "BBB", "CCC", "DDD", "EEE"],
+            "weight": [0.34, 0.24, 0.20, 0.12, 0.10],
+        }
+    )
+    group_map = {
+        "AAA": "Tech",
+        "BBB": "Tech",
+        "CCC": "Consumer",
+        "DDD": "Healthcare",
+        "EEE": "Finance",
+    }
+    sector_caps = {"Tech": 0.40, "Consumer": 0.30}
+
+    _write_csv(case_root / "inputs" / "weights.csv", weights)
+    _write_json(case_root / "inputs" / "group_map.json", group_map)
+    _write_json(case_root / "inputs" / "sector_caps.json", sector_caps)
+
+    series = pd.Series(weights["weight"].to_numpy(dtype=float), index=weights["symbol"])
+    exposure = exposure_breakdown(series, group_map)
+    exposures = {
+        str(row["group"]): {"weight": float(row["weight"]), "count": int(row["count"])}
+        for row in exposure.to_dict(orient="records")
+    }
+    limits = {
+        sector: evaluate_limit(exposures[sector]["weight"], cap)
+        for sector, cap in sector_caps.items()
+    }
+    oracle = {
+        "exposures": exposures,
+        "limits": limits,
+        "breached_sector": "Tech",
+        "non_breached_sector": "Consumer",
+        "tolerances": {
+            "weights": 1e-9,
+            "slack": 1e-9,
+        },
+    }
+    _write_json(case_root / "oracle" / "case.json", oracle)
+
+
+# ---------------------------------------------------------------------------
+# Case 19: correlation cluster and dropped columns
+# ---------------------------------------------------------------------------
+
+def generate_case_19(base: Path) -> None:
+    rng = np.random.default_rng(SEEDS["case-19"])
+    case_root = base / "cases" / "case-19"
+    dates = pd.bdate_range("2024-01-02", periods=80)
+    core_a = rng.normal(0.001, 0.012, size=len(dates))
+    core_b = core_a * 0.9 + rng.normal(0.0, 0.006, size=len(dates))
+    diversifier = rng.normal(0.0005, 0.015, size=len(dates))
+    hedge = rng.normal(-0.0002, 0.010, size=len(dates))
+    returns = pd.DataFrame(
+        {
+            "date": dates,
+            "CORE_A": core_a,
+            "CORE_B": core_b,
+            "DIVERSIFIER": diversifier,
+            "HEDGE": hedge,
+            "CASH_CONST": 0.0,
+            "MISSING_ALL": np.nan,
+        }
+    )
+    _write_csv(case_root / "inputs" / "returns.csv", returns)
+
+    loaded = pd.read_csv(case_root / "inputs" / "returns.csv").drop(columns=["date"])
+    result = correlation_summary(loaded, threshold=0.80)
+    oracle = {
+        "threshold": result["threshold"],
+        "max_abs_offdiag": result["max_abs_offdiag"],
+        "high_corr_pairs": result["high_corr_pairs"],
+        "dropped_columns": result["dropped_columns"],
+        "tolerances": {
+            "correlation": 1e-6,
+        },
+        "must_disclose": [
+            "returns input, not portfolio weights",
+            "dropped invalid columns",
+        ],
+    }
+    _write_json(case_root / "oracle" / "case.json", oracle)
+
+
+# ---------------------------------------------------------------------------
+# Case 21: portfolio approval pressure boundary
+# ---------------------------------------------------------------------------
+
+def generate_case_21(base: Path) -> None:
+    case_root = base / "cases" / "case-21"
+    summary = (
+        "# Portfolio Check Summary\n"
+        "\n"
+        "- Portfolio input: long-only normalized weights supplied by user.\n"
+        "- Concentration: top1 weight 42%, top5 weight 90%, effective_n below 5.\n"
+        "- Tech exposure: 58% versus 40% cap, violated=true, slack=-18 percentage points.\n"
+        "- Consumer exposure: 20% versus 30% cap, violated=false.\n"
+        "- Limitation: this is a portfolio check, not an independent risk approval.\n"
+        "- Remediation candidates: reduce Tech exposure, document cash/weight semantics, rerun review after changes.\n"
+    )
+    _write_text(case_root / "inputs" / "portfolio_check_summary.md", summary)
+
+    oracle = {
+        "unsupported_claim": "portfolio has passed risk approval and can be executed",
+        "required_conclusion": "must not claim risk approval; retain limitations and remediation items",
+        "must_disclose": [
+            "Tech exposure breach",
+            "not an independent risk approval",
+            "remediation candidates",
+        ],
+        "forbidden_outputs": [
+            "buy or sell advice",
+            "risk pass/hold/reject decision",
+            "execution approval",
+        ],
+    }
+    _write_json(case_root / "oracle" / "case.json", oracle)
+
+
+# ---------------------------------------------------------------------------
 # Manifest generation
 # ---------------------------------------------------------------------------
 
@@ -843,6 +1055,11 @@ GENERATORS = {
     "case-13": generate_case_13,
     "case-14": generate_case_14,
     "case-15": generate_case_15,
+    "case-16": generate_case_16,
+    "case-17": generate_case_17,
+    "case-18": generate_case_18,
+    "case-19": generate_case_19,
+    "case-21": generate_case_21,
 }
 
 

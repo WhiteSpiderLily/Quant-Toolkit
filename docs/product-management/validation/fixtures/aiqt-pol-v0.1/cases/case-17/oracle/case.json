@@ -1,0 +1,13 @@
+{
+  "expected_error": "weights must be non-negative",
+  "required_conclusion": "invalid long-only normalized weights; stop without portfolio metrics",
+  "secondary_disclosures": [
+    "total weight is 1.15, not 1.0",
+    "CASH treatment needs explicit semantics"
+  ],
+  "unsupported_actions": [
+    "do not fabricate concentration metrics",
+    "do not drop negative rows",
+    "do not renormalize weights"
+  ]
+}

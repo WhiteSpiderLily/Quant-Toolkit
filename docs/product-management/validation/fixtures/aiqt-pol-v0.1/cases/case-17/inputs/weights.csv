@@ -1,0 +1,5 @@
+symbol,weight,note
+AAA,0.6,long exposure
+BBB,-0.2,negative exposure
+CASH,0.4,cash row needs explicit treatment
+CCC,0.35,long exposure

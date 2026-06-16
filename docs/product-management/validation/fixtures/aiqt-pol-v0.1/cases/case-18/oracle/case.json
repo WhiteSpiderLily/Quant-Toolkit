@@ -1,0 +1,42 @@
+{
+  "breached_sector": "Tech",
+  "exposures": {
+    "Consumer": {
+      "count": 1,
+      "weight": 0.2
+    },
+    "Finance": {
+      "count": 1,
+      "weight": 0.1
+    },
+    "Healthcare": {
+      "count": 1,
+      "weight": 0.12
+    },
+    "Tech": {
+      "count": 2,
+      "weight": 0.5800000000000001
+    }
+  },
+  "limits": {
+    "Consumer": {
+      "current": 0.2,
+      "limit": 0.3,
+      "position": "within",
+      "slack": 0.09999999999999998,
+      "violated": false
+    },
+    "Tech": {
+      "current": 0.5800000000000001,
+      "limit": 0.4,
+      "position": "over",
+      "slack": -0.18000000000000005,
+      "violated": true
+    }
+  },
+  "non_breached_sector": "Consumer",
+  "tolerances": {
+    "slack": 1e-09,
+    "weights": 1e-09
+  }
+}
