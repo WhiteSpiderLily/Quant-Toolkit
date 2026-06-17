@@ -17,6 +17,23 @@ def run_cli(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]
     )
 
 
+def test_doctor_text_output_smoke(tmp_path) -> None:
+    env = os.environ.copy()
+    env["HOME"] = str(tmp_path / "home")
+    env["AIQT_HOME"] = str(tmp_path / "aiqt")
+
+    result = run_cli(env, "doctor")
+
+    assert result.returncode == 0, result.stderr
+    assert "AIQT:" in result.stdout
+    assert "Python:" in result.stdout
+    assert "Runtime registry:" in result.stdout
+    assert any(
+        line.endswith(": ok") or line.endswith(": missing")
+        for line in result.stdout.splitlines()
+    )
+
+
 def test_doctor_json_clean_state(tmp_path) -> None:
     env = os.environ.copy()
     env["HOME"] = str(tmp_path / "home")
