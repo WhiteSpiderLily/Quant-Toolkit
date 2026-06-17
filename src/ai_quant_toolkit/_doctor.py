@@ -102,20 +102,16 @@ def doctor_data() -> dict[str, object]:
     }
 
 
-def print_human(data: dict[str, object]) -> None:
-    print(f"AIQT: {data['python']['version']}")
-    print(f"Python: {data['python']['executable']}")
-    runtime = data["runtime_registry"]
-    print(f"Runtime registry: {runtime['python'] or 'missing'}")
-    deps = data["dependencies"]
-    for name, ok in deps.items():
-        print(f"{name}: {'ok' if ok else 'missing'}")
-
-
 def run(json_output: bool = False) -> int:
     data = doctor_data()
     if json_output:
         print(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True))
     else:
-        print_human(data)
+        print(f"AIQT: {data['python']['version']}")
+        print(f"Python: {data['python']['executable']}")
+        runtime = data["runtime_registry"]
+        print(f"Runtime registry: {runtime['python'] or 'missing'}")
+        deps = data["dependencies"]
+        for name, ok in deps.items():
+            print(f"{name}: {'ok' if ok else 'missing'}")
     return 0

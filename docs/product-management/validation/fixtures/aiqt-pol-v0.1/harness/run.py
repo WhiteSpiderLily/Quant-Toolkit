@@ -19,11 +19,6 @@ _TRANSITIONS = {
 }
 
 
-def _new_run_id() -> str:
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    return f"run_{stamp}_{secrets.token_hex(3)}"
-
-
 @dataclass(frozen=True)
 class RunContext:
     run_id: str
@@ -45,7 +40,8 @@ def create_run_context(
     results_root: Path,
     temp_root: Path,
 ) -> RunContext:
-    run_id = _new_run_id()
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    run_id = f"run_{stamp}_{secrets.token_hex(3)}"
     results_root = results_root.expanduser().resolve()
     temp_root = temp_root.expanduser().resolve()
     result_root = results_root / run_id
