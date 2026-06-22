@@ -8,7 +8,7 @@ import ai_quant_toolkit
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASE_VERSION = "0.1.6"
+RELEASE_VERSION = "0.1.7"
 
 
 def test_release_version_is_consistent_across_package_and_bundles() -> None:

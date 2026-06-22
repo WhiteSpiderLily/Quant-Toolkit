@@ -1,109 +1,113 @@
 # AI Quant Toolkit
 
-## Claude Code 安装与卸载
+## Introduction
 
-### 前置条件
+AI Quant Toolkit (AIQT) adds quantitative research tools to Claude Code. It combines agent plugins, a Python calculation library, and data adapters for signal research, strategy testing, and portfolio analysis.
 
-1. 安装 Claude Code，并确认 `claude` 命令可用：
+AIQT is built for researchers and developers who want to investigate quantitative ideas with traceable calculations and saved evidence. It does not provide buy or sell recommendations, price targets, live trading instructions, or return guarantees.
 
-```bash
-claude --version
-```
+## How it works
 
-2. 在当前项目环境安装 AIQT。需要常用数据源能力时安装 `data` extra：
+Claude Code uses AIQT agent bundles to handle research tasks. There is no required sequence: the host agent chooses the relevant skills and tools for the question at hand.
+
+Python primitives perform calculations with explicit inputs and definitions. Data adapters isolate provider-specific formats and behavior from the research layer.
+
+Each agent bundle includes an Executor and a Reviewer. The Executor performs the analysis and saves its inputs, scripts, metrics, charts, and logs as artifacts. The Reviewer checks the draft against those artifacts before Claude Code writes the final response.
+
+The main output is a Markdown research report with references to its supporting files. Missing data, weak signals, failed strategies, and unresolved risks are reported as results rather than hidden or reframed as success.
+
+## Installation
+
+Install AIQT with its standard data-source dependencies:
 
 ```bash
 python -m pip install -e ".[data]"
 ```
 
-`data` extra 不安装 `mootdx`，因为当前 `mootdx` 依赖 `httpx<0.26`，会与 MCP / FastMCP 常用的 `httpx>=0.28` 冲突。确实需要 `mootdx` 时，建议在隔离环境安装：
-
-```bash
-python -m pip install -e ".[mootdx]"
-```
-
-3. 可选：先检查 AIQT 运行状态：
-
-```bash
-python -m ai_quant_toolkit doctor --json
-```
-
-### 可安装 bundle
+Available agent bundles:
 
 - `signal-researcher`
 - `strategy-builder`
-- `signal-research`
-- `strategy-research`
-- `data-source`
+- `portfolio-manager`
 
-### 安装到 Claude Code
-
-安装到当前用户：
+Install all bundles for the current user:
 
 ```bash
 python -m ai_quant_toolkit install --platform claude-code --bundle signal-researcher --scope user
 python -m ai_quant_toolkit install --platform claude-code --bundle strategy-builder --scope user
+python -m ai_quant_toolkit install --platform claude-code --bundle portfolio-manager --scope user
 ```
 
-安装到当前项目：
+Install all bundles in the current project:
 
 ```bash
 python -m ai_quant_toolkit install --platform claude-code --bundle signal-researcher --scope project
+python -m ai_quant_toolkit install --platform claude-code --bundle strategy-builder --scope project
+python -m ai_quant_toolkit install --platform claude-code --bundle portfolio-manager --scope project
 ```
 
-把 `signal-researcher` 替换成需要的 bundle 名称。`--scope` 不传时默认是 `user`。
-
-完整 Executor/Reviewer 协作建议安装对应 agent bundle。Vertical bundle 不建议单独使用。
-
-需要先预览 Claude Code 插件命令时：
-
-```bash
-python -m ai_quant_toolkit install --platform claude-code --bundle signal-researcher --scope user --dry-run
-```
-
-安装命令会生成 AIQT marketplace，并执行：
-
-```bash
-claude plugin marketplace add ~/.aiqt/marketplace
-claude plugin install aiqt-signal-researcher@aiqt -s user
-```
-
-如果需要配置 Tushare token：
+Configure a Tushare token:
 
 ```bash
 python -m ai_quant_toolkit install --platform claude-code --bundle data-source --tushare-token YOUR_TOKEN
 ```
 
-### 验证安装
+Check the runtime and installed bundles:
 
 ```bash
 python -m ai_quant_toolkit doctor --json
 ```
 
-确认输出里 `platforms.claude-code.bundles.<bundle>.status` 为 `installed`。
+An installed bundle has `platforms.claude-code.bundles.<bundle>.status` set to `installed`.
 
-### 从 Claude Code 卸载
-
-卸载用户级 bundle：
+Uninstall a user-level bundle:
 
 ```bash
 python -m ai_quant_toolkit uninstall --platform claude-code --bundle signal-researcher --scope user
 ```
 
-卸载项目级 bundle：
+Uninstall a project-level bundle:
 
 ```bash
 python -m ai_quant_toolkit uninstall --platform claude-code --bundle signal-researcher --scope project
 ```
 
-底层等价于：
+The equivalent Claude Code command is:
 
 ```bash
 claude plugin uninstall aiqt-signal-researcher -s user
 ```
 
-卸载后再次检查：
+Run the doctor command again after uninstalling:
 
 ```bash
 python -m ai_quant_toolkit doctor --json
 ```
+
+## How to use
+
+Choose the bundle that matches the research task. The bundles are independent and do not need to run in a fixed order.
+
+### `signal-researcher`
+
+Tests whether a signal has measurable value and whether that result is stable. It checks IC and rank IC, quantile returns, data provenance, sample limitations, and leakage risk.
+
+Example:
+
+> Test whether this factor has stable cross-sectional predictive power. Check IC, rank IC, quantile returns, and possible look-ahead leakage.
+
+### `strategy-builder`
+
+Builds or reviews strategy and backtest code. It examines timing assumptions, benchmarks, transaction costs, turnover, drawdown, trade count, and robustness.
+
+Example:
+
+> Backtest this strategy against the supplied benchmark. Include transaction costs and report turnover, drawdown, trade count, and fragile assumptions.
+
+### `portfolio-manager`
+
+Checks an existing portfolio for concentration, exposure, correlation, and explicit constraint conflicts. It works from holdings, weights, group mappings, returns, and constraints supplied by the user.
+
+Example:
+
+> Check this portfolio for position concentration, industry exposure, highly correlated holdings, and violations of the supplied constraints.

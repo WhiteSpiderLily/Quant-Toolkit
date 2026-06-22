@@ -96,7 +96,7 @@ VERSION_SOURCES = (
                 r'tmp_path / "aiqt-signal-researcher"\s*/ "([^"]+)"'
             ),
         ),
-        4,
+        5,
     ),
 )
 

@@ -11,24 +11,24 @@ from harness.setup_env import setup_test_environment
 def _plugins(*, forbidden: bool = False) -> dict[str, dict[str, object]]:
     plugins = {
         "aiqt-signal-researcher": {
-            "version": "0.1.6",
+            "version": "0.1.7",
             "scope": "user",
             "enabled": True,
         },
         "aiqt-strategy-builder": {
-            "version": "0.1.6",
+            "version": "0.1.7",
             "scope": "user",
             "enabled": True,
         },
         "aiqt-portfolio-manager": {
-            "version": "0.1.6",
+            "version": "0.1.7",
             "scope": "user",
             "enabled": True,
         },
     }
     if forbidden:
         plugins["aiqt-portfolio-management"] = {
-            "version": "0.1.6",
+            "version": "0.1.7",
             "scope": "user",
             "enabled": False,
         }
@@ -111,7 +111,7 @@ def test_resource_check_rejects_stale_cached_bundle(
 ) -> None:
     from harness.setup_env import verify_installed_resources
 
-    cache = tmp_path / "aiqt-signal-researcher" / "0.1.6"
+    cache = tmp_path / "aiqt-signal-researcher" / "0.1.7"
     cache.mkdir(parents=True)
     (cache / "bundle.json").write_text('{"stale": true}\n')
 

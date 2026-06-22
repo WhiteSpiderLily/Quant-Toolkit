@@ -33,7 +33,7 @@ Installs the three required agent bundles (`signal-researcher`, `strategy-builde
 ### 2. Start a run
 
 ```bash
-aiqt-pol start case-02 --model glm5.1
+aiqt-pol start case-02 --model glm5.2
 ```
 
 `start` validates fixtures, creates an isolated run, and enters a dedicated zsh shell in the workspace. The shell displays the Initial Prompt, permitted Follow-ups, and the `claude` launch command.
