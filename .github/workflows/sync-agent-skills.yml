@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install package dependencies
+        run: python3 -m pip install --disable-pip-version-check "numpy>=1.26" "pandas>=2.0"
       - name: Build AIQT bundles
         run: python3 scripts/build-bundles.py
       - name: Verify generated bundles are committed
